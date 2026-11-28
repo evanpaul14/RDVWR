@@ -9,12 +9,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        # 3.13: the Pi's system Python. 3.14: the Docker image's.
+        python-version: ['3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python-version }}
           cache: pip
 
       - uses: actions/setup-node@v7
