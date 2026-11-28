@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        # 3.13: the Pi's system Python. 3.14: the Docker image's.
+        # 3.14: what the Docker image and the Pi run. 3.13: the oldest still in use (local dev).
         python-version: ['3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
