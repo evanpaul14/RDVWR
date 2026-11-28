@@ -84,11 +84,15 @@ _ANDROID_DEVICES = [
 ]
 # TLS fingerprints Reddit still serves (per Nachtalb/redlib's probes, Nov 2026):
 # Chrome 124-131 and Safari 17-26. Reddit blocks Chrome 132+, every Firefox and
-# OkHttp. Profiles the installed curl_cffi doesn't know are dropped below.
+# OkHttp. Safari 27 (curl_cffi 0.17+) is newer than those probes; Reddit blocks the
+# Chrome profiles about twice as often as the Safari ones, so it widens the better half
+# of the pool, and fingerprint_blocked() benches it if Reddit refuses it. Profiles the
+# installed curl_cffi doesn't know are dropped below.
 _CFFI_WANTED = [
     "chrome124", "chrome131", "chrome131_android",
     "safari170", "safari172_ios", "safari180", "safari180_ios",
     "safari184", "safari184_ios", "safari260", "safari260_ios", "safari2601",
+    "safari270", "safari270_ios",
 ]
 
 
