@@ -70,7 +70,9 @@ export async function setupHls(videoEl, hlsUrl, fallback, audioSrc) {
   }
   if (mediaDisposed(videoEl)) return;
   if (hlsUrl && typeof Hls !== 'undefined' && Hls.isSupported()) {
-    const hls = new Hls({ autoStartLoad: false, startLevel: 999 });
+    // backBufferLength: hls.js keeps everything already played by default, so a long
+    // video would hold its whole decoded-so-far length in memory.
+    const hls = new Hls({ autoStartLoad: false, startLevel: 999, backBufferLength: 30 });
     let active = true;
     const start = () => { if (active && !mediaSleeping(videoEl)) hls.startLoad(); };
     const stop = () => { if (active) hls.stopLoad(); };

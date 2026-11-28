@@ -117,7 +117,9 @@ export function mediaHtml(p, full = false) {
   const preload = full ? 'metadata' : 'none';
   let html = '';
   if (p.is_video) {
-    html = `<div class="${vc}" data-hls="${escHtml(p.hls_url||'')}" data-src="${escHtml(p.video_url||'')}" data-audio="${escHtml(p.audio_url||'')}"`+(p.preview_img?` data-poster="${escHtml(p.preview_img)}"`:'')+`><video controls preload="${preload}" playsinline muted></video></div>`;
+    // Cards get the ~640px thumbnail as poster; the full-size source can be 10-20x larger.
+    const poster = full ? p.preview_img : (p.thumb_url ?? p.preview_img);
+    html = `<div class="${vc}" data-hls="${escHtml(p.hls_url||'')}" data-src="${escHtml(p.video_url||'')}" data-audio="${escHtml(p.audio_url||'')}"`+(poster?` data-poster="${escHtml(poster)}"`:'')+`><video controls preload="${preload}" playsinline muted></video></div>`;
   } else if (p.youtube_id) {
     html = `<div class="${vc}"><iframe src="https://www.youtube-nocookie.com/embed/${escHtml(p.youtube_id)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
   } else if (p.tiktok_id) {
