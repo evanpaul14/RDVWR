@@ -22,6 +22,8 @@ services:
       # Requests per client IP per minute; 0 turns a limit off.
       - RATE_LIMIT=${RATE_LIMIT:-600}
       - RATE_LIMIT_DOWNLOADS=${RATE_LIMIT_DOWNLOADS:-20}
+      # Reddit video downloads (ffmpeg merges) allowed at once per worker.
+      - FFMPEG_MAX_JOBS=${FFMPEG_MAX_JOBS:-2}
       # Outbound proxy for Reddit/media requests (e.g. socks5h://127.0.0.1:9050).
       - ALL_PROXY=${ALL_PROXY:-}
       - HTTP_PROXY=${HTTP_PROXY:-}
@@ -39,6 +41,7 @@ services:
       - RDVWR_DEFAULT_SHOW_AVATARS=${RDVWR_DEFAULT_SHOW_AVATARS:-0}
       - RDVWR_DEFAULT_SHOW_AWARDS=${RDVWR_DEFAULT_SHOW_AWARDS:-1}
       - RDVWR_DEFAULT_LINK_EXTERNAL_MEDIA=${RDVWR_DEFAULT_LINK_EXTERNAL_MEDIA:-0}
+      - RDVWR_DEFAULT_TRANSLATE_BUTTON=${RDVWR_DEFAULT_TRANSLATE_BUTTON:-auto}
       - RDVWR_DEFAULT_NSFW_BLUR=${RDVWR_DEFAULT_NSFW_BLUR:-0}
       - RDVWR_DEFAULT_NSFW_HIDE=${RDVWR_DEFAULT_NSFW_HIDE:-0}
       - RDVWR_DEFAULT_NSFW_SEARCH_HIDE=${RDVWR_DEFAULT_NSFW_SEARCH_HIDE:-0}
