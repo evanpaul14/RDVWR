@@ -297,6 +297,8 @@ body.theme-light {
   }
 }
 html,body { background:var(--bg); color:var(--tx); font-family:var(--sans); min-height:100vh; }
+/* Overlays lock the page behind them; derived from their open state so closing one can't unlock another */
+body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidden; }
 
 /* ── Header ─────────────────────────────────────────────────────────────── */
 .header {

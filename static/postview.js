@@ -227,7 +227,6 @@ export function openPostView(skipAnim=false) {
   } else {
     postView.classList.add('open');
   }
-  document.body.style.overflow = 'hidden';
   const focusEl = document.getElementById('pv-home');
   if (focusEl) focusEl.focus();
 }
@@ -236,9 +235,6 @@ export function closePostView() {
   postView.classList.remove('open');
   postView.style.transform = '';
   postView.style.transition = '';
-  if (!document.getElementById('settings-panel')?.classList.contains('open')) {
-    document.body.style.overflow = '';
-  }
   if (_pvPrevFocus) { _pvPrevFocus.focus(); _pvPrevFocus = null; }
 }
 

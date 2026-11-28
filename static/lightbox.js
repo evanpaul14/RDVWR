@@ -41,13 +41,11 @@ export function openLightbox(src, index = 0) {
     lightboxImg.src = src; _lbReset();
   }
   lightbox.classList.add('open');
-  document.body.style.overflow = 'hidden';
   _lbPrevFocus = document.activeElement;
   document.getElementById('lightbox-close').focus();
 }
 export function closeLightbox() {
   lightbox.classList.remove('open');
-  document.body.style.overflow = '';
   lightboxImg.src = ''; _lbReset();
   _lbGallery = null;
   if (_lbPrevFocus?.isConnected) _lbPrevFocus.focus();

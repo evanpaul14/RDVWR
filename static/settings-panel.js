@@ -114,7 +114,6 @@ function _settingsHtml(importCode = '') {
 function openSettingsPanel(importCode = '') {
   settingsPanel.classList.add('open');
   settingsOverlay.classList.add('open');
-  document.body.style.overflow = 'hidden';
   settingsBody.innerHTML = _settingsHtml(typeof importCode === 'string' ? importCode : '');
   bindSettingEvents();
   if (typeof importCode === 'string' && importCode) settingsBody.querySelector('#s-backup')?.scrollIntoView({ block: 'start' });
@@ -210,7 +209,6 @@ function closeSettingsPanel() {
   settingsOverlay.classList.remove('open');
   settingsPanel.style.transform = '';
   settingsPanel.style.transition = '';
-  if (!postView.classList.contains('open')) document.body.style.overflow = '';
 }
 
 // Settings panel swipe-to-close
