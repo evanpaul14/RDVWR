@@ -219,7 +219,7 @@ class TestSubredditPage:
         resp = client.get("/r/testsub/hot")
         assert resp.status_code == 200
         html = resp.get_data(as_text=True)
-        assert "window.__INITIAL_DATA__" in html and '"_sub": "testsub"' in html
+        assert "window.__INITIAL_DATA__" in html and '"_sub":"testsub"' in html
         ns = _noscript(resp)
         assert "First post" in ns
         assert "Be nice" in ns and "Welcome" in ns

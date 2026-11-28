@@ -4,7 +4,6 @@ processes (multiple gunicorn workers or horizontally-scaled instances). The OAut
 pool in reddit_client is NOT shared this way — each process keeps its own, which is
 harmless (just more rotating identities)."""
 import copy
-import json
 import logging
 import threading
 import time
@@ -12,6 +11,7 @@ from concurrent.futures import Future, TimeoutError as FutureTimeout
 from functools import wraps
 from inspect import signature
 
+import orjson
 import requests
 from flask import Response, jsonify, make_response, request
 
@@ -35,16 +35,16 @@ if REDIS_URL:
 def _redis_cache_encode(value):
     """Cached values are either raw JSON bytes (server_cache) or plain JSON-able
     Python objects (dict/str/None from the smaller route-level caches); tag which so
-    decode knows whether to json.loads it back."""
+    decode knows whether to parse it back."""
     if isinstance(value, bytes):
         return b'B' + value
-    return b'J' + json.dumps(value).encode()
+    return b'J' + orjson.dumps(value)
 
 
 def _redis_cache_decode(raw):
     if raw[:1] == b'B':
         return raw[1:]
-    return json.loads(raw[1:])
+    return orjson.loads(raw[1:])
 
 
 CACHE_MISS = object()

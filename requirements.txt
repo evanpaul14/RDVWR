@@ -2,6 +2,7 @@
 # weekly PR to bump them (.github/dependabot.yml); CI runs the tests on it.
 flask==3.1.3
 flask-compress==1.26
+orjson==3.13.0
 requests==2.34.2
 beautifulsoup4==4.15.0
 curl-cffi==0.17.0
