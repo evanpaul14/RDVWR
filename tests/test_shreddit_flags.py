@@ -3,10 +3,9 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from bs4 import BeautifulSoup
 from app import app
 from parsing import media_detection
-from parsing.shreddit import _parse_shreddit_post
+from parsing.shreddit import _parse_shreddit_post, parse_html
 from routes import home, page_data
 
 HTML = (Path(__file__).parent / 'fixtures' / 'shreddit_feed_flags.html').read_text()
@@ -17,7 +16,7 @@ HTML = (Path(__file__).parent / 'fixtures' / 'shreddit_feed_flags.html').read_te
     ('nsfw subreddit-nsfw', True), ('is-not-brand-safe', False), ('', False),
 ])
 def test_current_and_legacy_boolean_flags(flags, expected):
-    el = BeautifulSoup(f'<shreddit-post id="t3_fixture" {flags}></shreddit-post>', 'html.parser').find('shreddit-post')
+    el = parse_html(f'<shreddit-post id="t3_fixture" {flags}></shreddit-post>').css_first('shreddit-post')
     assert _parse_shreddit_post(el)['over_18'] is expected
 
 

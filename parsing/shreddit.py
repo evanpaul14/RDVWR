@@ -1,5 +1,7 @@
-"""Parsers for shreddit (new-Reddit web component) HTML post markup."""
+"""Parsers for shreddit (new-Reddit web component) HTML post markup, on selectolax's
+lexbor parser."""
 import re
+from selectolax.lexbor import LexborHTMLParser
 from parsing.reddit_html import sanitize_reddit_html
 from datetime import datetime
 from urllib.parse import urlparse
@@ -7,35 +9,110 @@ from parsing.media_detection import (extract_redgifs_id, YOUTUBE_RE, STREAMABLE_
                               GIFV_RE, https_url, proxy_if_reddit_preview, build_reddit_video_urls, proxy_hls)
 
 
+# Shreddit wraps a card's text in an <a> to the post's permalink, around text that has
+# links of its own. An HTML5 parser splits nested <a>s apart (as browsers do), scattering
+# the text across copies of the wrapper, so before parsing, each <a> that has another <a>
+# opened inside it becomes a <rdvwr-a> (its matching </a> too), which nests like any element.
+_LINK_TOKEN = re.compile(r'<script\b.*?</script\s*>|<!--.*?-->|<(/?)a(?=[\s>/])', re.I | re.S)
+NESTING_LINK = 'rdvwr-a'
+LINKS = f'a[href], {NESTING_LINK}[href]'
+
+
+def _rename_nesting_links(html):
+    open_links, renames = [], []   # open_links: [offset of "<a", has a nested <a>]
+    for m in _LINK_TOKEN.finditer(html):
+        if m.group(1) == '':          # <a (None: a skipped script or comment)
+            if open_links:
+                open_links[-1][1] = True
+            open_links.append([m.start(), False])
+        elif m.group(1) and open_links:   # </a>
+            start, nested = open_links.pop()
+            if nested:
+                renames += [(start, 2), (m.start(), 3)]
+    if not renames:
+        return html
+    out, last = [], 0
+    for pos, length in sorted(renames):
+        out += [html[last:pos], f'<{NESTING_LINK}' if length == 2 else f'</{NESTING_LINK}']
+        last = pos + length
+    out.append(html[last:])
+    return ''.join(out)
+
+
+def parse_html(html):
+    """The lexbor tree of a shreddit partial (or of any markup with shreddit-post elements)."""
+    return LexborHTMLParser(_rename_nesting_links(html))
+
+
+def _attr(el, name, default=''):
+    """An attribute's value; a valueless (boolean) attribute reads as ''."""
+    if name not in el.attributes:
+        return default
+    return el.attributes[name] or ''
+
+
+def _has(el, name):
+    return name in el.attributes
+
+
+def _first(el, selector):
+    """First descendant matching `selector` (lexbor's css_first can match el itself)."""
+    for node in el.css(selector):
+        if node != el:
+            return node
+    return None
+
+
+def text_of(el, separator='', strip=False):
+    """bs4's get_text(): with strip, each text piece is stripped and empty ones dropped."""
+    if not strip:
+        return el.text(separator=separator)
+    parts = (t.strip() for t in el.text(separator='\x00').split('\x00'))
+    return separator.join(t for t in parts if t)
+
+
 def _is_nsfw(el):
     # Current partials use nsfw/subreddit-nsfw; older markup used is-nsfw.
     # is-not-brand-safe is also present on unflagged posts, so it isn't a substitute.
-    return any(el.has_attr(attr) for attr in ('nsfw', 'subreddit-nsfw', 'is-nsfw'))
+    return any(_has(el, attr) for attr in ('nsfw', 'subreddit-nsfw', 'is-nsfw'))
+
+
+_SUB_HREF = re.compile(r'^/r/([^/]+)/?$')
+_COMMENTS_HREF = re.compile(r'^/r/([^/]+)/comments/([A-Za-z0-9]+)')
+
+
+def _first_href(el, pattern):
+    """The first <a href> under el whose href matches `pattern`, as a match object."""
+    for a in el.css(LINKS):
+        m = pattern.match(a.attributes['href'] or '')
+        if m:
+            return m
+    return None
 
 
 def _parse_shreddit_crosspost(el):
     """Extract the original post's subreddit/title/media from a crosspost shreddit-post
     element's embedded 'post-media-container' block (the original media is inlined there)."""
-    container = el.find('div', {'slot': 'post-media-container'})
+    container = _first(el, 'div[slot="post-media-container"]')
     if not container:
         return None
 
     orig_sub = ''
     orig_id = ''
     orig_title = ''
-    credit_bar = container.find(class_='crosspost-credit-bar')
+    credit_bar = _first(container, '.crosspost-credit-bar')
     if credit_bar:
-        a = credit_bar.find('a', href=True)
+        a = _first(credit_bar, LINKS)
         if a:
-            m = re.match(r'^/r/([^/]+)/?$', a['href'])
+            m = _SUB_HREF.match(a.attributes['href'] or '')
             if m:
                 orig_sub = m.group(1)
-    title_div = container.find(class_='crosspost-title')
+    title_div = _first(container, '.crosspost-title')
     if title_div:
-        a = title_div.find('a', href=True)
+        a = _first(title_div, LINKS)
         if a:
-            orig_title = a.get_text(strip=True)
-            pm = re.match(r'^/r/([^/]+)/comments/([A-Za-z0-9]+)', a['href'])
+            orig_title = text_of(a, strip=True)
+            pm = _COMMENTS_HREF.match(a.attributes['href'] or '')
             if pm:
                 orig_sub = orig_sub or pm.group(1)
                 orig_id = pm.group(2)
@@ -45,32 +122,28 @@ def _parse_shreddit_crosspost(el):
     # the title, and the sub/comments links live in a differently-classed
     # block) — fall back to structure-agnostic lookups within the container.
     if not orig_id:
-        comments_a = container.find('a', href=re.compile(r'^/r/[^/]+/comments/[A-Za-z0-9]+'))
-        if comments_a:
-            pm = re.match(r'^/r/([^/]+)/comments/([A-Za-z0-9]+)', comments_a['href'])
-            if pm:
-                orig_sub = orig_sub or pm.group(1)
-                orig_id = pm.group(2)
+        pm = _first_href(container, _COMMENTS_HREF)
+        if pm:
+            orig_sub = orig_sub or pm.group(1)
+            orig_id = pm.group(2)
     if not orig_sub:
-        sub_a = container.find('a', href=re.compile(r'^/r/[^/]+/?$'))
-        if sub_a:
-            m = re.match(r'^/r/([^/]+)/?$', sub_a['href'])
-            if m:
-                orig_sub = m.group(1)
+        m = _first_href(container, _SUB_HREF)
+        if m:
+            orig_sub = m.group(1)
     if not orig_title:
         # Both crosspost-title layouts mark the title element with dir="auto".
-        text_div = container.find(attrs={'dir': 'auto'})
+        text_div = _first(container, '[dir="auto"]')
         if text_div:
-            orig_title = text_div.get_text(strip=True)
+            orig_title = text_of(text_div, strip=True)
 
     preview_img = None
     gallery = []
     is_video = False
     video_url = hls_url = audio_url = None
 
-    player = container.find('shreddit-player')
+    player = _first(container, 'shreddit-player')
     if player:
-        src = player.get('src', '') or ''
+        src = _attr(player, 'src')
         m = VREDDDIT_RE.match(src)
         base = m.group(1) if m else None
         if base:
@@ -79,13 +152,13 @@ def _parse_shreddit_crosspost(el):
             # there's no way to detect the actual encoding from a shreddit-player tag alone.
             urls = build_reddit_video_urls(base, cmaf=False)
             hls_url, video_url, audio_url = proxy_hls(urls['hls_url']), urls['video_url'], urls['audio_url']
-        poster = player.get('poster', '') or ''
+        poster = _attr(player, 'poster')
         if poster:
             preview_img = proxy_if_reddit_preview(poster)
     else:
         seen = set()
-        for img in container.find_all('img'):
-            src = img.get('src', '') or img.get('data-lazy-src', '') or img.get('data-src', '') or ''
+        for img in container.css('img'):
+            src = _img_src(img)
             if not src or src in seen:
                 continue
             h = urlparse(src).hostname or ''
@@ -93,7 +166,7 @@ def _parse_shreddit_crosspost(el):
                 continue
             seen.add(src)
             proxied = proxy_if_reddit_preview(src)
-            if img.has_attr('data-post-media-primary') or not gallery:
+            if _has(img, 'data-post-media-primary') or not gallery:
                 gallery.append({'url': proxied, 'width': 0, 'height': 0, 'caption': ''})
         if len(gallery) == 1:
             preview_img = gallery[0]['url']
@@ -116,64 +189,72 @@ def _parse_shreddit_crosspost(el):
         'redgifs_id': None, 'gif_url': None, 'gif_is_video': False, 'imgur_album_id': None,
         'post_hint': '', 'is_devvit': False, 'devvit_url': None, 'over_18': _is_nsfw(el),
         'flair': '', 'flair_richtext': [], 'flair_type': 'text', 'flair_bg': '', 'flair_tc': 'dark',
-        'domain': el.get('domain', ''), 'poll': None, 'crosspost_from': None, 'linked_post': None,
+        'domain': _attr(el, 'domain'), 'poll': None, 'crosspost_from': None, 'linked_post': None,
         'is_stickied': False, 'is_oc': False, 'is_spoiler': False, 'locked': False,
         'edited_utc': None, 'awards': [],
     }
 
 
+_PAGE_SLOT = re.compile(r'^page-\d+$')
+
+
+def _img_src(img):
+    return _attr(img, 'src') or _attr(img, 'data-lazy-src') or _attr(img, 'data-src')
+
+
+def _int(value, default=0):
+    try: return int(value)
+    except (TypeError, ValueError): return default
+
+
 def _parse_shreddit_post(el):
-    raw_id  = el.get('id', '')
+    """A post dict (process_post's shape) from a <shreddit-post> node of parse_html()'s tree."""
+    raw_id  = _attr(el, 'id')
     post_id = raw_id[3:] if raw_id.startswith('t3_') else raw_id
-    permalink = el.get('permalink', '')
-    content_href = el.get('content-href', '') or ''
-    post_type = el.get('post-type', '')
+    permalink = _attr(el, 'permalink')
+    content_href = _attr(el, 'content-href')
+    post_type = _attr(el, 'post-type')
 
     try:
         created_utc = int(datetime.fromisoformat(
-            el.get('created-timestamp', '').replace('+0000', '+00:00')
+            _attr(el, 'created-timestamp').replace('+0000', '+00:00')
         ).timestamp())
     except Exception:
         created_utc = 0
 
-    try: score = int(el.get('score', 0))
-    except Exception: score = 0
-    try: upvote_ratio = round(float(el.get('upvote-ratio', 0)) * 100)
-    except Exception: upvote_ratio = 0
-    try: num_comments = int(el.get('comment-count', 0))
-    except Exception: num_comments = 0
+    score = _int(_attr(el, 'score', 0))
+    try: upvote_ratio = round(float(_attr(el, 'upvote-ratio', 0)) * 100)
+    except (TypeError, ValueError): upvote_ratio = 0
+    num_comments = _int(_attr(el, 'comment-count', 0))
 
-    domain_str = el.get('domain', '')
+    domain_str = _attr(el, 'domain')
     is_self = post_type in ('self', 'text', 'poll') or domain_str.startswith('self.')
-    is_crosspost = post_type == 'crosspost' or el.has_attr('is-crosspost')
+    is_crosspost = post_type == 'crosspost' or _has(el, 'is-crosspost')
     url = content_href if (content_href and not is_self and not is_crosspost) else f'https://www.reddit.com{permalink}'
 
     selftext = ''
     selftext_html = None
     if is_self:
-        body_el = el.find(slot='text-body') or el.find('div', {'slot': 'text-body'})
-        if not body_el:
-            body_el = el.find('faceplate-html', {'slot': 'text-body'})
+        body_el = _first(el, '[slot="text-body"]')
         if body_el:
-            # Shreddit wraps the card's text in an <a> to the post's own permalink; that
-            # wrapper (and any stray </a> it leaves) isn't content, but other links are.
-            wrappers = [body_el] if body_el.name == 'a' else []
-            wrappers += body_el.find_all('a', href=lambda h: h and f'/comments/{post_id}' in h)
-            for a in wrappers:
-                a.unwrap()
-            inner = sanitize_reddit_html(body_el.decode_contents().strip())
+            # Shreddit wraps the card's text in a link to the post's own permalink; that
+            # wrapper isn't content, but other links are.
+            for a in body_el.css(LINKS):
+                if a != body_el and f'/comments/{post_id}' in (a.attributes['href'] or ''):
+                    a.unwrap()
+            inner = sanitize_reddit_html(body_el.inner_html.strip())
             if inner:
                 selftext_html = inner
-                selftext = body_el.get_text(separator=' ').strip()
+                selftext = text_of(body_el, separator=' ').strip()
 
     preview_img = None
     if post_type == 'image' and content_href:
         preview_img = proxy_if_reddit_preview(content_href)
 
     if not preview_img and post_type == 'link':
-        thumb_div = el.find('div', {'slot': 'thumbnail'})
-        thumb_img = thumb_div.find('img') if thumb_div else None
-        thumb_src = thumb_img.get('src', '') if thumb_img else ''
+        thumb_div = _first(el, 'div[slot="thumbnail"]')
+        thumb_img = _first(thumb_div, 'img') if thumb_div else None
+        thumb_src = _attr(thumb_img, 'src') if thumb_img else ''
         if thumb_src:
             preview_img = proxy_if_reddit_preview(thumb_src)
 
@@ -186,30 +267,31 @@ def _parse_shreddit_post(el):
         # different exact src URLs, so collecting every <img> under the post
         # doubles (or triples) each slide. Pick one image per slot instead,
         # preferring the hidden full-res copy.
-        for li in el.find_all('li', slot=re.compile(r'^page-\d+$')):
-            lightboxed = li.find(class_='lightboxed-content')
-            img = lightboxed.find('img') if lightboxed else None
+        for li in el.css('li[slot^="page-"]'):
+            if not _PAGE_SLOT.match(_attr(li, 'slot')):
+                continue
+            lightboxed = _first(li, '.lightboxed-content')
+            img = _first(lightboxed, 'img') if lightboxed else None
             if not img:
-                fig = li.find('figure')
-                img = (fig.find('img') if fig else None) or li.find('img')
+                fig = _first(li, 'figure')
+                img = (_first(fig, 'img') if fig else None) or _first(li, 'img')
             if not img:
                 continue
-            src = (img.get('src', '') or img.get('data-lazy-src', '') or
-                   img.get('data-src', '') or '')
+            src = _img_src(img)
             if not src:
                 continue
             h = urlparse(src).hostname or ''
             if h not in ('preview.redd.it', 'external-preview.redd.it', 'i.redd.it'):
                 continue
             proxied = proxy_if_reddit_preview(src)
-            fig = img.find_parent('figure')
-            cap_el = fig.find('figcaption') if fig else None
-            try: w = int(img.get('width', 0) or 0)
-            except Exception: w = 0
-            try: h_val = int(img.get('height', 0) or 0)
-            except Exception: h_val = 0
+            fig = img.parent
+            while fig is not None and fig.tag != 'figure':
+                fig = fig.parent
+            cap_el = _first(fig, 'figcaption') if fig else None
+            w = _int(_attr(img, 'width') or 0)
+            h_val = _int(_attr(img, 'height') or 0)
             gallery.append({'url': proxied, 'width': w, 'height': h_val,
-                            'caption': cap_el.get_text().strip() if cap_el else ''})
+                            'caption': text_of(cap_el).strip() if cap_el else ''})
         if gallery and not preview_img:
             preview_img = gallery[0]['url']
 
@@ -251,7 +333,7 @@ def _parse_shreddit_post(el):
         gif_url = https_url(gif_url)
 
     is_devvit = post_type == 'custom'
-    devvit_url = (f'https://sh.reddit.com/r/{el.get("subreddit-name", "")}/comments/{post_id}'
+    devvit_url = (f'https://sh.reddit.com/r/{_attr(el, "subreddit-name")}/comments/{post_id}'
                   if is_devvit else None)
 
     linked_post = None
@@ -265,18 +347,17 @@ def _parse_shreddit_post(el):
             }
 
     awards = []
-    icon = el.get('award-icon-url', '')
+    icon = _attr(el, 'award-icon-url')
     if icon:
-        try: cnt = int(el.get('award-count', 1))
-        except Exception: cnt = 1
+        cnt = _int(_attr(el, 'award-count', 1), 1)
         awards = [{'name': '', 'count': cnt, 'icon': icon}]
 
     crosspost_from = _parse_shreddit_crosspost(el) if is_crosspost else None
 
     return {
-        'id': post_id, 'title': el.get('post-title', ''),
-        'author': el.get('author', '[deleted]'),
-        'subreddit': el.get('subreddit-name', ''),
+        'id': post_id, 'title': _attr(el, 'post-title'),
+        'author': _attr(el, 'author', '[deleted]'),
+        'subreddit': _attr(el, 'subreddit-name'),
         'score': score, 'upvote_ratio': upvote_ratio,
         'num_comments': num_comments, 'created_utc': created_utc,
         'url': url, 'permalink': f'https://www.reddit.com{permalink}',
@@ -294,8 +375,8 @@ def _parse_shreddit_post(el):
         'flair_bg': '', 'flair_tc': 'dark',
         'domain': domain_str, 'poll': None,
         'crosspost_from': crosspost_from, 'linked_post': linked_post, 'is_stickied': False,
-        'is_oc': False, 'is_spoiler': el.has_attr('is-spoiler') or el.has_attr('spoiler'), 'locked': False,
+        'is_oc': False, 'is_spoiler': _has(el, 'is-spoiler') or _has(el, 'spoiler'), 'locked': False,
         'edited_utc': None, 'awards': awards,
-        'recommendation_source': el.get('recommendation-source', ''),
+        'recommendation_source': _attr(el, 'recommendation-source'),
         'feed_label': None,
     }

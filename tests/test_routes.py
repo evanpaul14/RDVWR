@@ -1361,7 +1361,6 @@ class TestParseCommentFields:
 
 class TestParseShredditCrosspost:
     def _post_el(self, inner_html, **attrs):
-        from bs4 import BeautifulSoup
         attr_str = " ".join(f'{k}="{v}"' for k, v in attrs.items())
         html = f'''<shreddit-post permalink="/r/dest/comments/xpid/some_title/"
             content-href="/r/orig/comments/origid/orig_title/" post-type="crosspost"
@@ -1370,10 +1369,11 @@ class TestParseShredditCrosspost:
             created-timestamp="2026-01-01T00:00:00.000000+0000" {attr_str}>
             {inner_html}
         </shreddit-post>'''
-        return BeautifulSoup(html, 'html.parser').find('shreddit-post')
+        from parsing.shreddit import parse_html
+        return parse_html(html).css_first('shreddit-post')
 
     def test_video_crosspost_media_populated(self):
-        from parsing.shreddit import _parse_shreddit_post
+        from parsing.shreddit import _parse_shreddit_post, parse_html
         inner = '''
         <div slot="post-media-container">
           <div class="crosspost-credit-bar"><a href="/r/orig/">r/orig</a></div>
@@ -1395,7 +1395,7 @@ class TestParseShredditCrosspost:
         assert post["linked_post"] is None
 
     def test_image_crosspost_media_populated(self):
-        from parsing.shreddit import _parse_shreddit_post
+        from parsing.shreddit import _parse_shreddit_post, parse_html
         inner = '''
         <div slot="post-media-container">
           <div class="crosspost-credit-bar"><a href="/r/orig/">r/orig</a></div>
@@ -1410,21 +1410,19 @@ class TestParseShredditCrosspost:
         assert xp["gallery"] == []
 
     def test_non_crosspost_untouched(self):
-        from parsing.shreddit import _parse_shreddit_post
-        from bs4 import BeautifulSoup
+        from parsing.shreddit import _parse_shreddit_post, parse_html
         html = '''<shreddit-post permalink="/r/dest/comments/id1/t/" post-type="text"
             domain="self.dest" id="t3_id1" post-title="t" subreddit-name="dest"
             author="a" score="1" comment-count="0"
             created-timestamp="2026-01-01T00:00:00.000000+0000"></shreddit-post>'''
-        el = BeautifulSoup(html, 'html.parser').find('shreddit-post')
+        el = parse_html(html).css_first('shreddit-post')
         post = _parse_shreddit_post(el)
         assert post["crosspost_from"] is None
 
 
 class TestParseShredditPostLinkThumbnail:
     def test_link_post_thumbnail_proxied(self):
-        from parsing.shreddit import _parse_shreddit_post
-        from bs4 import BeautifulSoup
+        from parsing.shreddit import _parse_shreddit_post, parse_html
         html = '''<shreddit-post permalink="/r/dest/comments/id1/t/" post-type="link"
             content-href="https://example.com/article" domain="example.com"
             id="t3_id1" post-title="t" subreddit-name="dest"
@@ -1434,21 +1432,44 @@ class TestParseShredditPostLinkThumbnail:
                 <img src="https://external-preview.redd.it/thumb.png?s=1">
             </a></div>
         </shreddit-post>'''
-        el = BeautifulSoup(html, 'html.parser').find('shreddit-post')
+        el = parse_html(html).css_first('shreddit-post')
         post = _parse_shreddit_post(el)
         assert post["preview_img"].startswith("/api/img?url=")
 
     def test_link_post_no_thumbnail(self):
-        from parsing.shreddit import _parse_shreddit_post
-        from bs4 import BeautifulSoup
+        from parsing.shreddit import _parse_shreddit_post, parse_html
         html = '''<shreddit-post permalink="/r/dest/comments/id1/t/" post-type="link"
             content-href="https://example.com/article" domain="example.com"
             id="t3_id1" post-title="t" subreddit-name="dest"
             author="a" score="1" comment-count="0"
             created-timestamp="2026-01-01T00:00:00.000000+0000"></shreddit-post>'''
-        el = BeautifulSoup(html, 'html.parser').find('shreddit-post')
+        el = parse_html(html).css_first('shreddit-post')
         post = _parse_shreddit_post(el)
         assert post["preview_img"] is None
+
+
+class TestParseShredditTextBody:
+    """Shreddit wraps post text in a permalink <a> around text with links of its own;
+    the wrapper must not split the text when it's parsed (as HTML5 does to nested <a>s)."""
+    HEAD = ('<shreddit-post id="t3_tb1" post-type="text" permalink="/r/s/comments/tb1/t/" '
+            'subreddit-name="s" post-title="t">')
+    LINKED = '<div class="md"><p>Hello <strong>world</strong> and <a href="https://ex.com/z">a link</a>.</p><p>Two</p></div>'
+
+    def _post(self, body):
+        from parsing.shreddit import _parse_shreddit_post, parse_html
+        html = f'<article>{self.HEAD}{body}<div slot="credit-bar"><button>99</button></div></shreddit-post></article>'
+        return _parse_shreddit_post(parse_html(html).css_first('shreddit-post'))
+
+    def test_permalink_wrapper_slot(self):
+        post = self._post(f'<a slot="text-body" href="/r/s/comments/tb1/t/">{self.LINKED}</a>')
+        assert post["selftext_html"].startswith('<p>Hello <strong>world</strong> and <a href="https://ex.com/z"')
+        assert post["selftext_html"].endswith('<p>Two</p>')
+        assert post["selftext"] == "Hello  world  and  a link . Two"
+
+    def test_permalink_link_inside_slot(self):
+        post = self._post(f'<div slot="text-body"><a href="/r/s/comments/tb1/t/">{self.LINKED}</a></div>')
+        assert post["selftext_html"].startswith('<p>Hello')
+        assert '/comments/tb1' not in post["selftext_html"] and post["selftext_html"].endswith('<p>Two</p>')
 
 
 class TestParseLiveUpdates:

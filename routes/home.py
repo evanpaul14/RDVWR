@@ -5,12 +5,11 @@ import uuid
 import requests
 from urllib.parse import urlparse, parse_qs
 from flask import Blueprint, abort, jsonify, request, make_response
-from bs4 import BeautifulSoup
 from curl_cffi import requests as cffi_requests
 from parsing.media_detection import process_post, extract_posts, filter_nsfw
 from reddit import login as reddit_login
 from reddit.client import reddit_get, PROXIES
-from parsing.shreddit import _parse_shreddit_post
+from parsing.shreddit import _parse_shreddit_post, parse_html, text_of
 from gql.posts import fetch_gql_frontpage
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json
 from core.config import DISABLE_PERSONALIZED_HOME, FEED_SORTS
@@ -79,22 +78,20 @@ def fetch_personalized_home(cookie, sort, t='', after='', distance=4, timeout=15
     if resp.status_code != 200:
         log.warning("shreddit home-feed non-OK: %s %.300s", resp.status_code, resp.text)
         raise UpstreamError.from_status(resp.status_code)
-    soup = BeautifulSoup(resp.text, 'html.parser')
+    tree = parse_html(resp.text)
     posts = []
     current_label = None
     last_source = None
     _SKIP_TAGS = {'script', 'hr', 'faceplate-loader', 'faceplate-partial',
                   'ac-publish', 'style', 'link', 'meta',
                   'shreddit-ad-post'}
-    for child in soup.children:
-        if not hasattr(child, 'name') or not child.name:
-            continue
-        if child.name == 'article':
-            post_el = child.find('shreddit-post')
+    for child in tree.body.iter() if tree.body else ():
+        if child.tag == 'article':
+            post_el = child.css_first('shreddit-post')
             if post_el:
-                if (post_el.has_attr('promoted') or
-                        child.find('shreddit-ad-post') or
-                        'promoted' in str(child.attrs).lower()):
+                if ('promoted' in post_el.attributes or
+                        child.css_first('shreddit-ad-post') or
+                        'promoted' in str(child.attributes).lower()):
                     continue
                 post = _parse_shreddit_post(post_el)
                 src = post.get('recommendation_source', '')
@@ -103,10 +100,10 @@ def fetch_personalized_home(cookie, sort, t='', after='', distance=4, timeout=15
                     current_label = None
                 last_source = src
                 posts.append(post)
-            elif child.find('shreddit-ad-post') or 'promotedlink' in ' '.join(child.get('class') or []):
+            elif child.css_first('shreddit-ad-post') or 'promotedlink' in (child.attributes.get('class') or ''):
                 continue
-        elif child.name not in _SKIP_TAGS:
-            txt = child.get_text(separator=' ', strip=True)
+        elif child.tag not in _SKIP_TAGS:
+            txt = text_of(child, separator=' ', strip=True)
             if txt and len(txt) < 300:
                 current_label = txt
     posts = filter_nsfw(posts)
@@ -145,9 +142,9 @@ def fetch_personalized_home(cookie, sort, t='', after='', distance=4, timeout=15
             log.warning("home-feed flair/gallery batch-fetch failed: %s", ge)
     hydrate_linked_posts(posts)
     next_after = None
-    next_partial = soup.find('faceplate-partial', id='feed-next-page-partial')
-    if next_partial and next_partial.get('src'):
-        qs = parse_qs(urlparse(next_partial['src']).query)
+    next_partial = tree.css_first('faceplate-partial#feed-next-page-partial')
+    if next_partial and next_partial.attributes.get('src'):
+        qs = parse_qs(urlparse(next_partial.attributes['src']).query)
         next_after = (qs.get('after') or qs.get('cursor') or [None])[0]
     if not next_after:
         m = re.search(r'"after"\s*:\s*"([A-Za-z0-9_-]+)"', resp.text)
