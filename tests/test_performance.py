@@ -1,7 +1,7 @@
 """Regression tests for upstream budgets and fetch coordination (no network)."""
 from unittest.mock import Mock, patch
 import pytest
-import requests
+from curl_cffi.requests.exceptions import Timeout
 from reddit.budget import budget, request, backoff
 from routes.subreddit import fetch_feed
 from core import cache
@@ -17,7 +17,7 @@ def test_nested_requests_share_remaining_budget():
                 request(call, 'url', timeout=15)
                 assert call.call_args.kwargs['timeout'] == 2
                 clock[0] += 2
-                with pytest.raises(requests.exceptions.Timeout):
+                with pytest.raises(Timeout):
                     request(call, 'url', timeout=15)
         request(call, 'url', timeout=15)
         assert call.call_args.kwargs['timeout'] == 15
@@ -26,7 +26,7 @@ def test_nested_requests_share_remaining_budget():
 def test_backoff_does_not_exceed_deadline():
     with patch('reddit.budget.time.sleep') as sleep:
         with budget(1):
-            with pytest.raises(requests.exceptions.Timeout):
+            with pytest.raises(Timeout):
                 backoff(5)
         sleep.assert_not_called()
 

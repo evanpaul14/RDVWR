@@ -2,7 +2,7 @@
 import logging
 import threading
 import time
-import requests
+from curl_cffi import requests as cffi_requests
 from core import stats
 
 log = logging.getLogger("reddit.client")
@@ -59,9 +59,9 @@ def waf_status():
 def waf_blocked_response(url=""):
     """A stand-in for Reddit's block page, returned without touching the network."""
     stats.incr('waf_skipped')
-    resp = requests.Response()
+    resp = cffi_requests.Response()
     resp.status_code = 403
     resp.headers["content-type"] = "text/html"
-    resp._content = b"Blocked (rdvwr cooldown)"
+    resp.content = b"Blocked (rdvwr cooldown)"
     resp.url = url
     return resp

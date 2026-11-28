@@ -6,9 +6,10 @@ import os
 import shutil
 import subprocess
 import tempfile
-import requests
+from curl_cffi import CurlMime
+from curl_cffi.requests.exceptions import RequestException
 from reddit.actions import ActionError, _post
-from reddit.client import PROXIES
+from reddit.client import SESSION
 
 IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 VIDEO_TYPES = {'video/mp4', 'video/quicktime'}
@@ -31,11 +32,16 @@ def _send(filename, mimetype, blob):
         asset_id, action = lease['asset']['asset_id'], 'https:' + args['action']
     except (KeyError, TypeError):
         raise ActionError("Reddit didn't accept the upload; try again in a moment.")
+    form = CurlMime()
+    for name, value in fields.items():
+        form.addpart(name, data=str(value).encode())
+    form.addpart('file', content_type=mimetype, filename=filename, data=blob)
     try:
-        r = requests.post(action, data=fields, files={'file': (filename, blob, mimetype)},
-                          proxies=PROXIES, timeout=180)
-    except requests.RequestException as e:
+        r = SESSION.post(action, multipart=form, timeout=180)
+    except RequestException as e:
         raise ActionError(f"Couldn't upload the file: {e}")
+    finally:
+        form.close()
     if r.status_code not in (200, 201, 204):
         raise ActionError(f'Reddit storage refused the file (HTTP {r.status_code}).')
     return asset_id, f"{action}/{fields['key']}"

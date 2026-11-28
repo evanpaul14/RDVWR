@@ -5,11 +5,11 @@ import threading
 import uuid as _uuid_mod
 import base64
 import logging
-import requests
 from core import stats
 from core.config import REDDIT_OAUTH
 from reddit.budget import budgeted, request as budget_request, remaining, backoff
 from curl_cffi import requests as cffi_requests
+from curl_cffi.requests.exceptions import Timeout
 from reddit.waf import note_waf_block, waf_blocked_response, waf_cooling, waf_endpoint_blocked
 
 log = logging.getLogger(__name__)
@@ -33,15 +33,9 @@ def _build_proxies():
 
 PROXIES = _build_proxies()
 
-SESSION = requests.Session()
-SESSION.headers.update(HEADERS)
-SESSION.proxies.update(PROXIES)
-# requests keeps only 10 idle connections per host by default; with 16 gunicorn threads
-# and a feed's worth of proxied media hitting the same CDN host, the rest would be
-# discarded and every request would pay a fresh TLS handshake.
-_ADAPTER = requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=32)
-SESSION.mount("https://", _ADAPTER)
-SESSION.mount("http://", _ADAPTER)
+# Plain (non-impersonating) session for media, embeds and other non-API fetches. Each
+# thread gets its own curl handle, which keeps that thread's connections alive.
+SESSION = cffi_requests.Session(headers=HEADERS, proxies=PROXIES)
 
 # Set by reddit_login: returns a bearer token when the current request should read as the
 # logged-in Reddit account (a local request while logged in), else None.
@@ -247,14 +241,12 @@ def _refresh_device(device: _OAuthDevice):
 
 
 def _cffi_post(url, device, **kwargs):
-    """POST via curl_cffi, falling back to requests on TLS errors."""
+    """POST with the device's fingerprint, retried once without it on a connection error."""
     try:
         return budget_request(device.session.post, url, impersonate=device.impersonate, **kwargs)
     except Exception as e:
-        # TLS handshake failure (e.g. BoringSSL TLS13_DOWNGRADE on ARM) — use requests
-        kwargs.pop("impersonate", None)
-        if "content" in kwargs:
-            kwargs["data"] = kwargs.pop("content")
+        # e.g. a TLS handshake the impersonated fingerprint can't complete
+        log.warning("impersonated POST failed (%s), retrying without impersonation: %s", device.impersonate, e)
         return budget_request(SESSION.post, url, **kwargs)
 
 
@@ -298,7 +290,7 @@ def _get_device() -> _OAuthDevice:
     device = _device_pool[idx]
     if device.needs_refresh():
         if not device.lock.acquire(timeout=remaining(10)):
-            raise requests.exceptions.Timeout("Token refresh wait exceeded budget")
+            raise Timeout("Token refresh wait exceeded budget")
         try:
             if device.needs_refresh():
                 _refresh_device(device)
@@ -307,12 +299,12 @@ def _get_device() -> _OAuthDevice:
     return device
 
 
-_quarantine_session: "requests.Session | None" = None
+_quarantine_session: "cffi_requests.Session | None" = None
 _quarantine_session_lock = threading.Lock()
 
 
-def _get_quarantine_session() -> "requests.Session":
-    """Return a requests.Session pre-opted into quarantined subreddits.
+def _get_quarantine_session() -> "cffi_requests.Session":
+    """Return a session pre-opted into quarantined subreddits.
     Initialised once via old.reddit.com's form-based quarantine acceptance flow,
     which sets the _options cookie with pref_quarantine_optin=true at the
     reddit.com domain level (covers all quarantined subreddits)."""
@@ -322,9 +314,7 @@ def _get_quarantine_session() -> "requests.Session":
     with _quarantine_session_lock:
         if _quarantine_session is not None:
             return _quarantine_session
-        s = requests.Session()
-        s.headers.update(HEADERS)
-        s.proxies.update(PROXIES)
+        s = cffi_requests.Session(headers=HEADERS, proxies=PROXIES)
         try:
             budget_request(s.get,
                 "https://old.reddit.com/quarantine?dest=https%3A%2F%2Fold.reddit.com%2Fr%2FTheRedPill",
@@ -408,7 +398,8 @@ def reddit_get(url, *, quarantine=False, waf_key=None, **kwargs):
         try:
             resp = budget_request(device.session.get, url, headers=headers, impersonate=profile, **kwargs)
         except Exception as e:
-            # TLS handshake failure (e.g. BoringSSL TLS13_DOWNGRADE on ARM) — use requests
+            # e.g. a TLS handshake the impersonated fingerprint can't complete
+            log.warning("impersonated GET failed (%s), retrying without impersonation: %s", profile, e)
             return budget_request(SESSION.get, url, headers=headers, **kwargs)
         _record_ratelimit(device, resp)
         if resp.status_code == 429:

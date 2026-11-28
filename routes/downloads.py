@@ -8,10 +8,10 @@ import threading
 from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse
-import requests
+from curl_cffi.requests.exceptions import RequestException
 from flask import Blueprint, jsonify, request, Response
 from reddit.client import SESSION, HEADERS
-from core.helpers import STREAM_CHUNK_SIZE, error_response, log
+from core.helpers import STREAM_CHUNK_SIZE, error_response, log, stream_response
 from core.config import DISABLE_DOWNLOADS, FFMPEG_MAX_JOBS
 
 bp = Blueprint("downloads", __name__)
@@ -40,19 +40,20 @@ _REDIRECT_CODES = (301, 302, 303, 307, 308)
 _MAX_REDIRECTS = 3
 
 
-def _download_get(url, allowed_hosts, *, timeout, headers=None):
-    """Keep every redirect within the download's allowlist; return an open response."""
+def _download_get(url, allowed_hosts, *, timeout, headers=None, stream=True):
+    """Keep every redirect within the download's allowlist; return an open response
+    (with stream=False, one whose .content is already read)."""
     for hop in range(_MAX_REDIRECTS + 1):
         parsed = urlparse(url)
         if parsed.scheme not in ('http', 'https') or parsed.netloc not in allowed_hosts:
-            raise requests.RequestException('Download URL not allowed')
-        upstream = SESSION.get(url, stream=True, timeout=timeout, headers=headers,
+            raise RequestException('Download URL not allowed')
+        upstream = SESSION.get(url, stream=stream, timeout=timeout, headers=headers,
                                allow_redirects=False)
         if upstream.status_code in _REDIRECT_CODES:
             location = upstream.headers.get('Location')
             upstream.close()
             if not location or hop == _MAX_REDIRECTS:
-                raise requests.RequestException('Invalid download redirect')
+                raise RequestException('Invalid download redirect')
             url = urljoin(url, location)
             continue
         try:
@@ -84,15 +85,7 @@ def download_media():
         }
         if 'Content-Length' in upstream.headers:
             resp_headers['Content-Length'] = upstream.headers['Content-Length']
-        def stream():
-            try:
-                yield from upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE)
-            finally:
-                upstream.close()
-
-        resp = Response(stream(), status=200, headers=resp_headers)
-        resp.call_on_close(upstream.close)
-        return resp
+        return stream_response(upstream, status=200, headers=resp_headers)
     except Exception:
         return error_response(502)
 
@@ -127,7 +120,7 @@ def download_gallery():
     def _fetch(url):
         try:
             r = _download_get(url, GALLERY_ALLOWED_HOSTS, timeout=20,
-                              headers={'Referer': 'https://www.reddit.com/'})
+                              headers={'Referer': 'https://www.reddit.com/'}, stream=False)
             try:
                 path = urlparse(url).path
                 ext = path.rsplit('.', 1)[-1].lower() if '.' in path else 'jpg'

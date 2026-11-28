@@ -4,11 +4,11 @@ import json
 import time
 import threading
 from urllib.parse import urljoin, urlparse
-from flask import Blueprint, jsonify, request, Response
+from flask import Blueprint, jsonify, request
 from core.base_path import app_path
 from reddit.client import SESSION, HEADERS
 from core.cache import CACHE_TTL_SUBREDDIT, cached_json, server_cache
-from core.helpers import REDGIFS_TOKEN_TTL, STREAM_CHUNK_SIZE, error_response, log
+from core.helpers import REDGIFS_TOKEN_TTL, error_response, log, stream_response
 from core.urls import checked_url_host
 from core.config import IMGUR_CLIENT_ID
 
@@ -134,8 +134,7 @@ def proxy_redgifs_media(filename):
             if h in upstream.headers:
                 resp_headers[h] = upstream.headers[h]
         resp_headers["Cache-Control"] = "public, max-age=604800, immutable"
-        return Response(upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE),
-                        status=upstream.status_code, headers=resp_headers)
+        return stream_response(upstream, status=upstream.status_code, headers=resp_headers)
     except Exception:
         return error_response(502)
 
@@ -165,9 +164,10 @@ def proxy_img():
         else:
             return ('', 502)
         if not upstream.ok:
+            upstream.close()
             return ('', upstream.status_code)
         content_type = upstream.headers.get('Content-Type', 'image/jpeg')
-        resp = Response(upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE), content_type=content_type)
+        resp = stream_response(upstream, content_type=content_type)
         resp.headers['Cache-Control'] = 'public, max-age=604800, immutable'
         return resp
     except Exception as e:

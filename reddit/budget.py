@@ -5,7 +5,7 @@ from functools import wraps
 from inspect import signature
 import time
 from urllib.parse import urlsplit
-import requests
+from curl_cffi.requests.exceptions import Timeout
 from core import stats
 
 _deadline = ContextVar('upstream_deadline', default=None)
@@ -17,7 +17,7 @@ def remaining(timeout=10):
         return timeout
     left = deadline - time.monotonic()
     if left <= 0:
-        raise requests.exceptions.Timeout('Upstream request budget exhausted')
+        raise Timeout('Upstream request budget exhausted')
     return min(timeout, left)
 
 
@@ -67,5 +67,5 @@ def timed(call, url, *args, **kwargs):
 def backoff(seconds):
     left = remaining(seconds)
     if left < seconds:
-        raise requests.exceptions.Timeout('Insufficient upstream budget for retry')
+        raise Timeout('Insufficient upstream budget for retry')
     time.sleep(seconds)

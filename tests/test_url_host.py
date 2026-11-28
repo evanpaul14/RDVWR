@@ -8,7 +8,7 @@ from core.urls import checked_url_host
     ("http://Example.COM:8080/a?b=1#c", "example.com"),
     ("https://[2606:4700::1]/", "2606:4700::1"),
     ("https://www.reddit.com/r/x/s/abc", "www.reddit.com"),
-    # Internationalized names come back as the punycode requests actually connects to.
+    # Internationalized names come back as the punycode a fetch actually connects to.
     ("https://bücher.de/x", "xn--bcher-kva.de"),
     ("https://BÜCHER.de/x", "xn--bcher-kva.de"),
     ("https://xn--bcher-kva.de/x", "xn--bcher-kva.de"),
@@ -20,7 +20,7 @@ def test_plain_urls(url, host):
 
 
 @pytest.mark.parametrize("url", [
-    "http://127.0.0.1\\@i.redd.it/",        # urlparse/urllib3 parser differential
+    "http://127.0.0.1\\@i.redd.it/",        # urlparse/urllib3/curl parser differential
     "http://127.0.0.1:1\\@i.redd.it/",
     "https://i.redd.it\\@127.0.0.1/",
     "https://user@i.redd.it/",
@@ -39,6 +39,10 @@ def test_plain_urls(url, host):
     "javascript:alert(1)",
     "//i.redd.it/x",
     "https:///x",
+    "https://i.redd.it%2eevil.com/",        # percent-escapes in the host
+    "https://i.redd.it%00.evil.com/",
+    "https://i.redd.it;.evil.com/",
+    "https://[::1/",
     "",
     None,
 ])

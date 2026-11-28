@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-import requests
+from curl_cffi import requests
 
 STATIC = Path(__file__).parent.parent / 'static'
 MANIFEST = STATIC / 'vendor.json'

@@ -12,7 +12,7 @@ from functools import wraps
 from inspect import signature
 
 import orjson
-import requests
+from curl_cffi.requests.exceptions import Timeout
 from flask import Response, jsonify, make_response, request
 
 from core import stats
@@ -219,7 +219,7 @@ def fetch_cache(ttl, empty_ttl=None, skip=None):
                 try:
                     result = future.result(timeout=remaining(min(INFLIGHT_WAIT, bound.arguments.get('timeout', INFLIGHT_WAIT))))
                 except FutureTimeout as exc:
-                    raise requests.exceptions.Timeout('Timed out waiting for shared upstream fetch') from exc
+                    raise Timeout('Timed out waiting for shared upstream fetch') from exc
                 return copy.deepcopy(result)
             try:
                 result = f(*args, **kwargs)

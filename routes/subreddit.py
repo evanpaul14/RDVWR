@@ -2,7 +2,7 @@
 from reddit.budget import budgeted, request as budget_request
 import re
 import html as html_lib
-import requests
+from curl_cffi.requests.exceptions import Timeout
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import process_post, extract_posts, clean_url
 from parsing.reddit_html import clean_reddit_html
@@ -244,7 +244,7 @@ def get_posts(subreddit):
                                       bool(request.args.get("quarantine_opt_in", ""))), CACHE_TTL_FEED)
     except UpstreamError as e:
         return e.response()
-    except requests.exceptions.Timeout:
+    except Timeout:
         return jsonify({"error": "Request timed out"}), 504
     except Exception:
         return error_response(500)

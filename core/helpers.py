@@ -10,7 +10,7 @@ import contextvars
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from urllib.parse import urlsplit
-from flask import jsonify, request
+from flask import Response, jsonify, request
 from core.config import DEFAULT_SETTINGS, TIME_FILTERS
 from parsing.media_detection import process_post
 from reddit.client import reddit_get
@@ -19,6 +19,20 @@ from reddit.client import reddit_get
 FEED_LIMIT           = 25
 COMMENTS_LIMIT       = 200
 STREAM_CHUNK_SIZE    = 65536
+
+
+def stream_response(upstream, **kwargs):
+    """A Flask Response relaying an open stream=True curl_cffi response, closing it once the
+    body is sent or the client goes away. curl_cffi reads streams on a background thread, so
+    an unclosed one keeps downloading the rest of the file into memory."""
+    def body():
+        try:
+            yield from upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE)
+        finally:
+            upstream.close()
+    resp = Response(body(), **kwargs)
+    resp.call_on_close(upstream.close)   # also when the client leaves before the first chunk
+    return resp
 REDGIFS_TOKEN_TTL    = 23 * 3600
 
 log = logging.getLogger(__name__)

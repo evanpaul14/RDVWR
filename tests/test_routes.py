@@ -34,8 +34,8 @@ class MockResponse:
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            import requests
-            raise requests.HTTPError(response=self)
+            from curl_cffi.requests.exceptions import HTTPError
+            raise HTTPError(f'HTTP {self.status_code}', response=self)
 
     def iter_content(self, chunk_size=None):
         yield self._raw
@@ -236,8 +236,8 @@ class TestSubredditFeed:
 
     @patch.object(reddit_client.SESSION, "get")
     def test_timeout_returns_504(self, mock_get, client):
-        import requests as req_lib
-        mock_get.side_effect = req_lib.exceptions.Timeout()
+        from curl_cffi.requests.exceptions import Timeout
+        mock_get.side_effect = Timeout('timed out')
         resp = client.get("/api/r/python")
         assert resp.status_code == 504
 
@@ -444,8 +444,8 @@ class TestSearch:
 
     @patch.object(reddit_client.SESSION, "get")
     def test_timeout_returns_504(self, mock_get, client):
-        import requests as req_lib
-        mock_get.side_effect = req_lib.exceptions.Timeout()
+        from curl_cffi.requests.exceptions import Timeout
+        mock_get.side_effect = Timeout('timed out')
         resp = client.get("/api/search?q=test")
         assert resp.status_code == 504
 
@@ -966,8 +966,9 @@ class TestMediaProxy:
 
     @patch.object(reddit_client.SESSION, "get")
     def test_playlist_absolute_urls_rewritten(self, mock_get, client):
-        r = MockResponse(status_code=200, headers={"Content-Type": "application/vnd.apple.mpegurl"})
-        r.text = "#EXTM3U\nHLS_720.m3u8\nhttps://v.redd.it/xyz/HLS_AUDIO.m3u8\n"
+        # Streamed like the real (stream=True) response, which has no .text to read.
+        r = MockResponse(status_code=200, headers={"Content-Type": "application/vnd.apple.mpegurl"},
+                         raw_bytes=b"#EXTM3U\nHLS_720.m3u8\nhttps://v.redd.it/xyz/HLS_AUDIO.m3u8\n")
         mock_get.return_value = r
         body = client.get("/api/m/v.redd.it/xyz/HLSPlaylist.m3u8").get_data(as_text=True)
         assert "HLS_720.m3u8" in body
@@ -2045,14 +2046,16 @@ class TestMediaAndFlair:
         from reddit import actions as reddit_actions, media as reddit_media
         a, b, c = TestVoting()._login(tmp_path)
         with a, b, c, patch.object(reddit_actions.cffi_requests, 'post', return_value=self._lease()) as lease, \
-             patch.object(reddit_media.requests, 'post', return_value=MagicMock(status_code=201)) as s3:
+             patch.object(reddit_media.SESSION, 'post', return_value=MagicMock(status_code=201)) as s3, \
+             patch.object(reddit_media, 'CurlMime') as mime:
             r = app.test_client().post('/api/upload', data={'file': (io.BytesIO(b'\x89PNG data'), 'pic.png', 'image/png')},
                                        content_type='multipart/form-data', environ_base=self.LOCAL, headers=self.SAME)
         assert r.status_code == 200
         assert r.get_json() == {'asset_id': 'abc123xyz', 'url': self.UP + 'abc123xyz', 'type': 'image'}
         assert lease.call_args.args[0] == 'https://oauth.reddit.com/api/media/asset.json'
         assert s3.call_args.args[0] == 'https://reddit-uploaded-media.s3-accelerate.amazonaws.com'
-        assert s3.call_args.kwargs['data']['key'] == 'abc123xyz'
+        mime.return_value.addpart.assert_any_call('key', data=b'abc123xyz')
+        assert s3.call_args.kwargs['multipart'] is mime.return_value
 
     def test_upload_rejects_bad_types_and_non_local(self, tmp_path):
         import io
@@ -2071,7 +2074,7 @@ class TestMediaAndFlair:
         from reddit import actions as reddit_actions, media as reddit_media
         a, b, c = TestVoting()._login(tmp_path)
         with a, b, c, patch.object(reddit_actions.cffi_requests, 'post', side_effect=[self._lease('vid111'), self._lease('pos222')]), \
-             patch.object(reddit_media.requests, 'post', return_value=MagicMock(status_code=201)), \
+             patch.object(reddit_media.SESSION, 'post', return_value=MagicMock(status_code=201)), \
              patch.object(reddit_media, 'video_poster', return_value=b'jpegbytes'):
             r = app.test_client().post('/api/upload', data={'file': (io.BytesIO(b'mp4'), 'clip.mp4', 'video/mp4')},
                                        content_type='multipart/form-data', environ_base=self.LOCAL, headers=self.SAME)
@@ -2161,7 +2164,7 @@ class TestMediaAndFlair:
         with a, b, c, patch.object(reddit_actions.time, 'sleep'), patch.object(reddit_actions, 'reddit_get', return_value=found), \
              patch.object(reddit_actions.time, 'time', return_value=4102444800), \
              patch.object(reddit_actions.cffi_requests, 'post', side_effect=[self._lease('img111'), posted]) as post, \
-             patch.object(reddit_media.requests, 'post', return_value=MagicMock(status_code=201)):
+             patch.object(reddit_media.SESSION, 'post', return_value=MagicMock(status_code=201)):
             r = app.test_client().post('/submit', data={'sub': 'test', 'title': 'Pic', 'kind': 'self', 'body': '',
                                                         'files': (io.BytesIO(b'png'), 'p.png', 'image/png')},
                                        content_type='multipart/form-data', environ_base=self.LOCAL, headers=self.SAME)

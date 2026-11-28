@@ -4,17 +4,18 @@ import zipfile
 from unittest.mock import Mock
 
 import pytest
-import requests
+from curl_cffi import requests as cffi_requests
 from app import app
 from routes import downloads
 
 
 def response(status=200, body=b'fixture', **headers):
-    result = requests.Response()
+    result = cffi_requests.Response()
     result.status_code = status
+    result.ok = status < 400
     result.headers.update(headers)
-    result._content = body
-    result._content_consumed = True
+    result.content = body
+    result.iter_content = lambda chunk_size=None: iter([body])
     result.close = Mock()
     return result
 

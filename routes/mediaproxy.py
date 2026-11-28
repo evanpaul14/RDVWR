@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlparse
 from flask import Blueprint, current_app, request, Response
 from core.base_path import app_path
 from reddit.client import SESSION, HEADERS
-from core.helpers import STREAM_CHUNK_SIZE, log
+from core.helpers import STREAM_CHUNK_SIZE, log, stream_response
 
 bp = Blueprint("mediaproxy", __name__)
 
@@ -82,15 +82,18 @@ def proxy_media(host, rest):
 
     if rest.endswith('.m3u8') or 'mpegurl' in content_type.lower():
         # Playlists normally use relative URIs; rewrite any absolute ones too.
-        text = _PLAYLIST_URL_RE.sub(lambda m: proxy_path(m.group(1), ''), upstream.text)
+        try:   # a stream=True response has no .text: read the (small) playlist from the stream
+            playlist = b''.join(upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE)).decode('utf-8', 'replace')
+        finally:
+            upstream.close()
+        text = _PLAYLIST_URL_RE.sub(lambda m: proxy_path(m.group(1), ''), playlist)
         resp_headers['Cache-Control'] = 'public, max-age=300'
         return Response(text, status=upstream.status_code, headers=resp_headers)
 
     for h in ('Content-Length', 'Content-Range'):
         if h in upstream.headers:
             resp_headers[h] = upstream.headers[h]
-    return Response(upstream.iter_content(chunk_size=STREAM_CHUNK_SIZE),
-                    status=upstream.status_code, headers=resp_headers, direct_passthrough=True)
+    return stream_response(upstream, status=upstream.status_code, headers=resp_headers, direct_passthrough=True)
 
 
 def _rewrite_match(m):

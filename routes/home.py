@@ -2,7 +2,6 @@
 from reddit.budget import budgeted, request as budget_request
 import re
 import uuid
-import requests
 from urllib.parse import urlparse, parse_qs
 from flask import Blueprint, abort, jsonify, request, make_response
 from curl_cffi import requests as cffi_requests
@@ -234,7 +233,7 @@ def get_home():
         return cached_json({**fetch_frontpage(sort, t, after), "via": "anonymous"}, CACHE_TTL_FEED)
     except UpstreamError as e:
         return e.response()
-    except requests.exceptions.Timeout:
+    except cffi_requests.exceptions.Timeout:
         return jsonify({"error": "Request timed out"}), 504
     except Exception:
         return error_response(500)

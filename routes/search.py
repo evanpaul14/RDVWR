@@ -1,6 +1,6 @@
 """Post, community, and user search plus subreddit autocomplete."""
 from reddit.budget import budgeted
-import requests
+from curl_cffi.requests.exceptions import Timeout
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import extract_posts, clean_url
 from core.config import DISABLE_NSFW
@@ -95,7 +95,7 @@ def search_posts():
             request.args.get("after", ""), request.args.get("nsfw_only", "0") == "1"), CACHE_TTL_FEED)
     except UpstreamError as e:
         return e.response()
-    except requests.exceptions.Timeout:
+    except Timeout:
         return jsonify({"error": "Request timed out"}), 504
     except Exception:
         return error_response(500)

@@ -3,8 +3,6 @@ import re
 from urllib.parse import urlsplit
 
 import idna
-from urllib3.exceptions import LocationParseError
-from urllib3.util import parse_url
 
 
 def safe_next(raw):
@@ -15,11 +13,14 @@ def safe_next(raw):
 
 
 _URL_BAD_CHARS_RE = re.compile(r'[\x00-\x20\x7f\\]')
+# An authority every URL parser reads the same way: host characters only (or a bracketed
+# IPv6 address) and an optional numeric port. No userinfo, percent-escapes or other delimiters.
+_PLAIN_NETLOC_RE = re.compile(r'(?:[\w.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?')
 
 
 def _idna_host(host):
-    """`host` as urllib3 sends it: lowercase, non-ASCII names punycoded (same call as urllib3's
-    _idna_encode). Raises ValueError for a name IDNA can't encode."""
+    """`host` lowercase, non-ASCII names punycoded (the same encoding urllib3 used). Raises
+    ValueError for a name IDNA can't encode."""
     host = host.lower()
     if host.isascii():
         return host
@@ -32,23 +33,20 @@ def _idna_host(host):
 def checked_url_host(url, schemes=('http', 'https')):
     """The lowercase ASCII host an outbound fetch of `url` would actually connect to
     (punycode for an internationalized name), or None if the URL is malformed or ambiguous.
-    Use this, not urlparse().hostname, before checking a host against an allowlist: urlparse
-    and requests (urllib3) can disagree about the host, e.g. "http://127.0.0.1\\@i.redd.it/"
-    is i.redd.it to urlparse but 127.0.0.1 to urllib3. Rejects backslashes, whitespace/control
-    chars and userinfo, then requires both parsers to agree on the host."""
+    Use this, not urlparse().hostname, before checking a host against an allowlist: URL
+    parsers can disagree about the host, e.g. "http://127.0.0.1\\@i.redd.it/" is i.redd.it
+    to urlparse but 127.0.0.1 to urllib3 and curl. Rejects backslashes, whitespace/control
+    chars and userinfo, and requires an authority of nothing but a host and a numeric port,
+    which leaves no room for parsers to differ."""
     if not isinstance(url, str) or not url or _URL_BAD_CHARS_RE.search(url):
         return None
     try:
         parsed = urlsplit(url)
         host = parsed.hostname
         parsed.port   # raises ValueError on a malformed port
-        u3_host = parse_url(url).host
         host = host and _idna_host(host)
-    except (ValueError, LocationParseError):
+    except ValueError:
         return None
-    if parsed.scheme not in schemes or not host or '@' in parsed.netloc \
-            or parsed.username is not None or parsed.password is not None:
-        return None
-    if not u3_host or u3_host.strip('[]').lower() != host:
+    if parsed.scheme not in schemes or not host or not _PLAIN_NETLOC_RE.fullmatch(parsed.netloc):
         return None
     return host

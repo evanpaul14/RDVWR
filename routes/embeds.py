@@ -53,7 +53,7 @@ def _og_fetch(url):
     if a hop is disallowed."""
     for _ in range(OG_MAX_REDIRECTS + 1):
         # checked_url_host, not urlparse().hostname: the host checked must be the one
-        # requests actually connects to (see its docstring).
+        # the fetch actually connects to (see its docstring).
         hostname = checked_url_host(url)
         if not hostname:
             return None
@@ -71,7 +71,9 @@ def _og_fetch(url):
             host_hdr = (f"[{hostname}]" if ":" in hostname else hostname) + (f":{parsed.port}" if parsed.port else "")
             fetch_headers = {**HEADERS, "Accept": "text/html", "Host": host_hdr}
         else:
-            fetch_url = url
+            # The checked ASCII host, so curl connects to exactly what was checked.
+            ascii_host = (f"[{hostname}]" if ":" in hostname else hostname) + (f":{parsed.port}" if parsed.port else "")
+            fetch_url = urlunparse(parsed._replace(netloc=ascii_host))
             fetch_headers = {**HEADERS, "Accept": "text/html"}
         r = SESSION.get(fetch_url, timeout=8, stream=True, headers=fetch_headers,
                         allow_redirects=False)
