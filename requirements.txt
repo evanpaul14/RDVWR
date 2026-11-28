@@ -10,5 +10,5 @@ pytest==9.2.0
 beautifulsoup4==4.15.0   # tests only
 gunicorn==27.0.1
 redis==8.2.0
-mistune==3.4.0
+wenmode==0.15.3
 py3langid==0.4.0

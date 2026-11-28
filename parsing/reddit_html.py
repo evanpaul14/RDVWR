@@ -216,6 +216,8 @@ class _AllowlistHtmlSanitizer(HTMLParser):
                 extra = f' start="{attrs["start"]}"'
             if tag in ('td', 'th') and attrs.get('style') in ('text-align:left', 'text-align:center', 'text-align:right'):
                 extra = f' style="{attrs["style"]}"'
+            elif tag in ('td', 'th') and attrs.get('align') in ('left', 'center', 'right'):
+                extra = f' style="text-align:{attrs["align"]}"'
             self.out.append(f'<{tag}{extra}>')
 
     def handle_endtag(self, tag):
