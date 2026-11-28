@@ -1,4 +1,4 @@
-"""Language detection for the translate button, with a fake detector (langdetect is optional)."""
+"""Language detection for the translate button, with a fake detector (py3langid is optional)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from types import SimpleNamespace as NS
