@@ -39,9 +39,18 @@ export function navigate(path, { replace=false }={}) {
   if (!replace && parseRoute(path).type === 'post' && parseRoute().type !== 'post' && feed.querySelector('.post')) {
     _feedUnderPost = { url: _here(), feedGen: state.feedGen, title: document.title };
   }
-  if (replace) history.replaceState(null,'',appPath(path));
-  else         history.pushState(null,'',appPath(path));
+  // `inApp` marks entries with an earlier rdvwr entry behind them, so goBack() knows
+  // history.back() stays in the app; a replace keeps the flag of the entry it replaces.
+  if (replace) history.replaceState(history.state?.inApp ? { inApp: true } : null,'',appPath(path));
+  else         history.pushState({ inApp: true },'',appPath(path));
   renderRoute(parseRoute(path));
+}
+
+// Back from the post view: the previous in-app page, or the post's subreddit when the
+// post was the first page loaded (history.back() would leave the site).
+export function goBack() {
+  if (history.state?.inApp) { history.back(); return; }
+  navigate(state._pvSub ? `/r/${encodeURIComponent(state._pvSub)}` : '/', { replace: true });
 }
 
 let _isBootRender = true;

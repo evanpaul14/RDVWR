@@ -433,6 +433,22 @@ class TestPostPage:
         assert f"{permalink}?sort=confidence&amp;context=1" in ns
         assert mock_get.call_args.kwargs['params']['comment'] == comment_id
 
+    @pytest.mark.parametrize('referer,expected', [
+        (None, '/r/testsub'),
+        ('http://localhost/r/pics/top?t=week', '/r/pics/top?t=week'),
+        ('http://localhost/user/someone', '/user/someone'),
+        ('https://evil.example/r/pics', '/r/testsub'),               # other site
+        ('http://localhost/r/TestSub/comments/abc123?sort=new', '/r/testsub'),  # this post
+        ('http://localhost/settings?next=%2F', '/r/testsub'),
+    ])
+    @patch.object(reddit_client.SESSION, "get")
+    def test_back_link(self, mock_get, client, referer, expected):
+        mock_get.side_effect = _reddit({r"%2Fcomments/abc123\.json": _comments_payload()})
+        headers = {'Referer': referer} if referer else {}
+        ns = _noscript(client.get("/r/testsub/comments/abc123", headers=headers))
+        from html import escape
+        assert f'<a class="ns-pv-back" href="{escape(expected)}">' in ns
+
     @patch.object(reddit_client.SESSION, "get")
     def test_missing_post(self, mock_get, client):
         mock_get.side_effect = _reddit({})

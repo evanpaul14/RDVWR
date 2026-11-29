@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import { scrollBehavior } from './utils.js';
+import { goBack } from './nav.js';
 
 export function initKeyboard({ navigate, feed, pvContent, postView, subInput, settingsPanel, closeSettingsPanel, closeLightbox, refreshFeed }) {
   function _isTyping() {
@@ -41,7 +42,7 @@ export function initKeyboard({ navigate, feed, pvContent, postView, subInput, se
       if (kbdHelp) { kbdHelp.remove(); return; }
       if (settingsPanel.classList.contains('open')) { closeSettingsPanel(); return; }
       if (document.getElementById('lightbox').classList.contains('open')) { closeLightbox(); return; }
-      if (postView.classList.contains('open') && state._pvSub) { history.back(); return; }
+      if (postView.classList.contains('open') && state._pvSub) { goBack(); return; }
       return;
     }
     if (_isTyping()) return;

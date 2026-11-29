@@ -2,7 +2,7 @@ import { state } from './state.js';
 import { openLightbox } from './lightbox.js';
 import { cardContent } from './hibernate.js';
 import { toggleSaved, saveBtnLabel } from './saved.js';
-import { navigate, navigateOrOpen } from './nav.js';
+import { navigate, navigateOrOpen, goBack } from './nav.js';
 import { retryFeedLoad } from './refresh.js';
 import { loadSubFeed } from './feed.js';
 import { loadPostView, changeCommentSort, loadMoreComments, stepViewFullThread } from './postview.js';
@@ -16,7 +16,8 @@ document.getElementById('bn-home').addEventListener('click', () => navigate('/')
 document.getElementById('bn-saved').addEventListener('click', () => navigate('/saved'));
 
 
-// pv-home button
+// pv-back / pv-home buttons
+document.getElementById('pv-back').addEventListener('click', goBack);
 document.getElementById('pv-home').addEventListener('click', () => {
   navigate('/home');
 });

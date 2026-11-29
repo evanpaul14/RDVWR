@@ -13,7 +13,10 @@ Each build_* function returns that template context as a dict (see _page), or
 {"redirect": url} when the page should send the browser elsewhere instead.
 """
 from reddit.budget import budget
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
+from flask import request
+from core.base_path import BASE_PATH
+from core.urls import safe_next
 from core.config import DISABLE_NSFW, NSFW_ONLY_SEARCH, TIME_FILTERS
 from core.helpers import UpstreamError, parallel, log
 from core.ns_prefs import get_pref
@@ -216,6 +219,25 @@ def _find_comment(comments, comment_id):
     return None
 
 
+def _post_back_url(sub, post_id):
+    """The no-JS post page's "back" link (the JS app uses history.back()): the same-site
+    page that linked here, else the post's subreddit. Skips a Referer that is this post
+    itself (a comment sort or vote reloads it) or the settings page."""
+    fallback = f"/r/{sub}"
+    ref = urlsplit(request.referrer or '')
+    if ref.netloc != request.host:
+        return fallback
+    path = ref.path
+    if BASE_PATH:
+        if path != BASE_PATH and not path.startswith(BASE_PATH + '/'):
+            return fallback
+        path = path[len(BASE_PATH):] or '/'
+    lower = path.lower()
+    if lower.startswith(f"/r/{sub.lower()}/comments/{post_id.lower()}") or lower.startswith('/settings'):
+        return fallback
+    return safe_next(path + (f"?{ref.query}" if ref.query else ''))
+
+
 def build_post(sub, post_id, comment_id='', sort='confidence', show_context=False, more_ids='', restore=False,
                original=False):
     """A post and its comments. Mirrors the JS post view's thread modes:
@@ -275,6 +297,7 @@ def build_post(sub, post_id, comment_id='', sort='confidence', show_context=Fals
                                      "_comment_id": comment_id or ''}
     return _page("post", post["title"], {
         "post": post, "comments": comments, "comment_sort": sort, "thread_link": thread_link,
+        "back_url": _post_back_url(sub, post_id),
         "comments_error": data.get("comments_error"),
         "comment_id": comment_id or '',
         "restore_id": comment_id if restore else '', "restore_error": restore_error,

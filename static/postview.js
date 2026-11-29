@@ -8,6 +8,7 @@ import { accountActive, voteCtlHtml } from './vote.js';
 import { commentFormHtml } from './comment.js';
 import { translateBtnHtml } from './translate.js';
 import { showToast } from './toast.js';
+import { goBack } from './nav.js';
 import { originalBtnHtml } from './original.js';
 import { renderCommentTree, renderMd, renderCrosspostFull, renderLinkedPostFull, waitForMdLibs } from './render.js';
 
@@ -227,7 +228,7 @@ export function openPostView(skipAnim=false) {
   } else {
     postView.classList.add('open');
   }
-  const focusEl = document.getElementById('pv-home');
+  const focusEl = document.getElementById('pv-back');
   if (focusEl) focusEl.focus();
 }
 
@@ -280,7 +281,7 @@ postView.addEventListener('touchend', () => {
     postView.addEventListener('transitionend', function handler() {
       postView.removeEventListener('transitionend', handler);
       closePostView();
-      history.back();
+      goBack();
     }, { once: true });
   } else {
     postView.style.transition = 'transform .25s cubic-bezier(.4,0,.2,1)';

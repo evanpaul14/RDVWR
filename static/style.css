@@ -933,6 +933,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   white-space:nowrap;
 }
 .pv-home:hover { color:var(--ac); background:var(--bg3); }
+.pv-back { display:inline-flex; align-items:center; gap:4px; padding-left:6px; }
 .pv-breadcrumb {
   flex:1; font-family:var(--mono); font-size:11px; color:var(--tx3);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em;
@@ -1444,6 +1445,9 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .pv-search-container { max-width:none; width:100%; }
   .pv-search-wrap { max-width:none; }
   .pv-open { font-size:10px; letter-spacing:0; }
+  .pv-bar-left { gap:2px; }
+  .pv-back { padding:6px; }
+  .pv-back span { display:none; }
 
   /* ── Post view content ── */
   .pv-wrap { padding:20px 16px calc(110px + env(safe-area-inset-bottom, 0px)); }
@@ -1951,6 +1955,12 @@ body.nsfw-blur .nsfw-media-wrap.revealed .nsfw-content { filter:none; transform:
 .feed-list { max-width:720px; margin:0 auto; padding:20px 20px 80px; display:flex; flex-direction:column; gap:14px; }
 .minimal-mode .feed-list { gap:0; }
 .ns-pv-wrap.pv-wrap { padding-top:20px; }
+.ns-pv-back {
+  display:inline-block; margin-bottom:14px; margin-right:12px;
+  font-family:var(--mono); font-size:12px; letter-spacing:.03em;
+  color:var(--tx3); text-decoration:none;
+}
+.ns-pv-back:hover { color:var(--ac); }
 /* Prev/next page buttons (the JS app infinite-scrolls instead); styled like .state-continue-btn. */
 .ns-pager { max-width:720px; margin:4px auto 32px; padding:0 20px; display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
 /* Pull it up into the feed's 80px end-of-list padding, ~24px below the last post. */

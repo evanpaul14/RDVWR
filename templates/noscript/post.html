@@ -8,6 +8,7 @@
   {{ ui.error_state(page.error) }}
 {% else %}
   <div class="pv-wrap ns-pv-wrap">
+    <a class="ns-pv-back" href="{{ page.back_url }}">&larr; back</a>
     {{ posts.detail(page.post) }}
     <div class="comment-sort-bar">
       {% for s, label in COMMENT_SORT_LABELS %}{{ ui.sort_link(label, page.sort_links[s], s == page.comment_sort) }}{% endfor %}
