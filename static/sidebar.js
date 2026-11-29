@@ -2,6 +2,13 @@ import { escHtml, fmtNum, fmtDate, timeAgo, BASE } from './utils.js';
 import { renderMd, waitForMdLibs } from './render.js';
 import { getAbout } from './about-cache.js';
 
+// Reddit subreddit/user/live/post/wiki links open in the app (links.js intercepts them);
+// anything else opens in a new tab.
+const IN_APP_LINK_RE = /^(?:https?:\/\/(?:www\.|old\.|new\.|np\.)?reddit\.com)?\/(?:r|u|user|live)\//i;
+function linkAttrs(url) {
+  return `href="${escHtml(url)}"` + (IN_APP_LINK_RE.test(url || '') ? '' : ' target="_blank" rel="noopener noreferrer"');
+}
+
 function renderWidget(w) {
   const title = w.name ? `<div class="sidebar-section-title">${escHtml(w.name)}</div>` : '';
   if (w.kind === 'community-list') {
@@ -22,7 +29,7 @@ function renderWidget(w) {
   if (w.kind === 'image') {
     const items = w.images.map(im => {
       const img = `<img class="sidebar-widget-img" src="${escHtml(im.url)}" alt="" loading="lazy">`;
-      return im.linkUrl ? `<a href="${escHtml(im.linkUrl)}" target="_blank" rel="noopener noreferrer">${img}</a>` : img;
+      return im.linkUrl ? `<a ${linkAttrs(im.linkUrl)}>${img}</a>` : img;
     }).join('');
     return `<div class="sidebar-section">${title}${items}</div>`;
   }
@@ -31,12 +38,12 @@ function renderWidget(w) {
   }
   if (w.kind === 'button') {
     const items = w.buttons.map(b =>
-      `<a class="sidebar-widget-btn" href="${escHtml(b.url)}" target="_blank" rel="noopener noreferrer"${b.color ? ` style="border-color:${escHtml(b.color)}"` : ''}>${escHtml(b.text)}</a>`
+      `<a class="sidebar-widget-btn" ${linkAttrs(b.url)}${b.color ? ` style="border-color:${escHtml(b.color)}"` : ''}>${escHtml(b.text)}</a>`
     ).join('');
     return `<div class="sidebar-section">${title}<div class="sidebar-widget-btns">${items}</div></div>`;
   }
   if (w.kind === 'menu') {
-    const items = w.links.map(l => `<a class="sidebar-menu-link" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(l.text)}</a>`).join('');
+    const items = w.links.map(l => `<a class="sidebar-menu-link" ${linkAttrs(l.url)}>${escHtml(l.text)}</a>`).join('');
     return `<div class="sidebar-section">${title}<div class="sidebar-menu">${items}</div></div>`;
   }
   return '';

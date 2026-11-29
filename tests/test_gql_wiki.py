@@ -54,6 +54,24 @@ def test_missing_page_is_404():
     assert e.value.status == 404
 
 
+def test_missing_index_lists_the_wikis_pages():
+    node = _node("PAGE_NOT_FOUND")
+    node["data"]["subredditInfoByName"]["wiki"]["index"] = {"pageTree": [
+        {"path": "config", "isPagePresent": False},
+        {"path": "config/sidebar", "isPagePresent": True},
+        {"path": "rules/old", "isPagePresent": True},
+        {"path": "profiles", "isPagePresent": True}]}
+    with patch.object(gql_wiki, "gql_query", lambda *a, **k: node):
+        html = gql_wiki.fetch_gql_wiki("snork", "index")["content_html"]
+    assert '<li><a href="/r/snork/wiki/profiles">profiles</a></li><li><a href="/r/snork/wiki/rules/old">' in html
+    assert "config" not in html
+    # Any other missing page is still a 404, and so is an index with nothing to list.
+    with patch.object(gql_wiki, "gql_query", lambda *a, **k: node), pytest.raises(UpstreamError):
+        gql_wiki.fetch_gql_wiki("snork", "nope")
+    with patch.object(gql_wiki, "gql_query", lambda *a, **k: _node("PAGE_NOT_FOUND")), pytest.raises(UpstreamError):
+        gql_wiki.fetch_gql_wiki("snork", "index")
+
+
 def test_unavailable_subreddit_is_403():
     with patch.object(gql_wiki, "gql_query", lambda *a, **k: _node(typename="UnavailableSubreddit")):
         with pytest.raises(UpstreamError) as e:

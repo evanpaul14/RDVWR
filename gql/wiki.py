@@ -58,6 +58,21 @@ def wiki_toc(body):
     return f'<div class="toc"><ul>{lists[0][1]}</ul></div>{out}'
 
 
+def _page_list(subreddit, index):
+    """A list of the wiki's pages, for a wiki that has pages but no index page (Reddit's
+    own /wiki/pages view); None when there's nothing to list. The automatic config/ pages
+    (sidebar, description) are left out."""
+    paths = [n.get("path") or "" for n in (index or {}).get("pageTree") or []
+             if n.get("isPagePresent")]
+    paths = sorted(p for p in paths if p and not p.startswith("config/"))
+    if not paths:
+        return None
+    sub = html_lib.escape(subreddit, quote=True)
+    items = "".join(f'<li><a href="/r/{sub}/wiki/{html_lib.escape(p, quote=True)}">'
+                    f'{html_lib.escape(p, quote=False)}</a></li>' for p in paths)
+    return f'<div class="md wiki"><h2>Wiki pages</h2><ul>{items}</ul></div>'
+
+
 def fetch_gql_wiki(subreddit, page, timeout=15):
     """The dict fetch_wiki returns. Raises UpstreamError for a missing page or an
     unavailable subreddit; the app doesn't send a revision date, so it's None."""
@@ -68,8 +83,12 @@ def fetch_gql_wiki(subreddit, page, timeout=15):
     node = (data.get("data") or {}).get("subredditInfoByName") or {}
     if node.get("__typename") != "Subreddit":
         raise UpstreamError("Wiki is private or disabled", 403)
-    wiki_page = (node.get("wiki") or {}).get("page") or {}
+    wiki = node.get("wiki") or {}
+    wiki_page = wiki.get("page") or {}
     if wiki_page.get("status") != "VALID":
+        listing = _page_list(subreddit, wiki.get("index")) if page == "index" else None
+        if listing:
+            return {"content_html": listing, "revision_date": None}
         raise UpstreamError("Wiki page not found", 404)
     content = wiki_page.get("content") or {}
     media = {m["id"]: m["url"] for m in content.get("richtextMedia") or [] if m.get("url")}

@@ -213,6 +213,18 @@ def test_quarantine_opt_in_survives_sort_and_time_controls(client, monkeypatch):
     assert html.select_one('.ns-time-form [name=quarantine_opt_in]')['value'] == '1'
 
 
+def test_reddit_sidebar_widget_links_stay_in_the_app(client, monkeypatch):
+    monkeypatch.setattr(page_data, 'fetch_feed', Mock(return_value={'posts': [], 'after': None}))
+    monkeypatch.setattr(page_data, 'fetch_about', Mock(return_value={}))
+    monkeypatch.setattr(page_data, 'fetch_rules', Mock(return_value=[]))
+    monkeypatch.setattr(page_data, 'fetch_widgets', Mock(return_value=[{'kind': 'menu', 'name': 'Links', 'links': [
+        {'text': 'Profiles', 'url': 'https://www.reddit.com/r/testsub/wiki/profiles'},
+        {'text': 'Discord', 'url': 'https://discord.gg/x'}]}]))
+    links = soup(client.get('/r/testsub')).select('.sidebar-menu-link')
+    assert links[0]['href'] == '/r/testsub/wiki/profiles' and not links[0].get('target')
+    assert links[1]['href'] == 'https://discord.gg/x' and links[1]['target'] == '_blank'
+
+
 def test_plain_post_text_and_rich_account_comments_are_not_lost(client, logged_in, monkeypatch):
     p = post(is_self=True, selftext='Text without an HTML field')
     monkeypatch.setattr(page_data, 'fetch_comments', Mock(return_value={'post': p, 'comments': []}))

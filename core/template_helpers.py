@@ -12,7 +12,7 @@ from markupsafe import Markup
 from reddit import login as reddit_login
 from core.config import (DEFAULT_SETTINGS, DISABLE_DOWNLOADS, DISABLE_NSFW, DISABLE_PERSONALIZED_HOME,
                          NSFW_ONLY_SEARCH)
-from parsing.reddit_html import EXTERNAL_MEDIA_CLASS
+from parsing.reddit_html import EXTERNAL_MEDIA_CLASS, local_reddit_path
 from parsing.markdown import render_markdown
 from core.ns_prefs import all_prefs, get_pref
 from core.filters import post_hidden
@@ -323,6 +323,7 @@ def register(app):
     for fn in (is_bot, link_domain, is_article, article_url, local_media_url, links_out_media, media_link):
         app.add_template_global(fn)
     app.add_template_global(download_url)
+    app.add_template_global(local_reddit_path)
     app.add_template_global(current_url)
     app.add_template_global(lambda: reddit_login.request_account_active() and bool(reddit_login.username()), 'account_active')
     app.add_template_global(pager_urls)

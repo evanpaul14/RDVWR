@@ -11,13 +11,13 @@
   {% elif w.kind == 'calendar' %}
     <ul class="sidebar-events">{% for ev in w.events %}<li class="sidebar-event"><span class="sidebar-event-title">{{ ev.title }}</span>{% if ev.startTime and not ev.allDay %}<span class="sidebar-event-time">{{ ev.startTime | timeago }}</span>{% endif %}</li>{% endfor %}</ul>
   {% elif w.kind == 'image' %}
-    {% for im in w.images %}{% if im.linkUrl %}<a href="{{ im.linkUrl }}" target="_blank" rel="noopener noreferrer"><img class="sidebar-widget-img" src="{{ im.url }}" alt="" loading="lazy"></a>{% else %}<img class="sidebar-widget-img" src="{{ im.url }}" alt="" loading="lazy">{% endif %}{% endfor %}
+    {% for im in w.images %}{% if im.linkUrl %}{% set local = local_reddit_path(im.linkUrl) %}<a href="{{ local or im.linkUrl }}"{% if not local %} target="_blank" rel="noopener noreferrer"{% endif %}><img class="sidebar-widget-img" src="{{ im.url }}" alt="" loading="lazy"></a>{% else %}<img class="sidebar-widget-img" src="{{ im.url }}" alt="" loading="lazy">{% endif %}{% endfor %}
   {% elif w.kind == 'textarea' %}
     <div class="sidebar-desc md">{% if w.text_html %}{{ w.text_html | md }}{% else %}{{ w.text | mdtext }}{% endif %}</div>
   {% elif w.kind == 'button' %}
-    <div class="sidebar-widget-btns">{% for b in w.buttons %}<a class="sidebar-widget-btn" href="{{ b.url }}" target="_blank" rel="noopener noreferrer">{{ b.text }}</a>{% endfor %}</div>
+    <div class="sidebar-widget-btns">{% for b in w.buttons %}{% set local = local_reddit_path(b.url) %}<a class="sidebar-widget-btn" href="{{ local or b.url }}"{% if not local %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ b.text }}</a>{% endfor %}</div>
   {% elif w.kind == 'menu' %}
-    <div class="sidebar-menu">{% for l in w.links %}<a class="sidebar-menu-link" href="{{ l.url }}" target="_blank" rel="noopener noreferrer">{{ l.text }}</a>{% endfor %}</div>
+    <div class="sidebar-menu">{% for l in w.links %}{% set local = local_reddit_path(l.url) %}<a class="sidebar-menu-link" href="{{ local or l.url }}"{% if not local %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ l.text }}</a>{% endfor %}</div>
   {% endif %}
   </div>
 </details>
