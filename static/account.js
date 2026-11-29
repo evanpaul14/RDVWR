@@ -4,6 +4,7 @@
 import { state } from './state.js';
 import { escHtml, fmtNum, fmtDate, errState, timeAgo, BASE } from './utils.js';
 import { accountActive } from './vote.js';
+import { DOTS_ICON } from './icons.js';
 import { showSkeletons, setMainOpen } from './feed.js';
 import { renderPost, renderUserCommentCard, renderMd, waitForMdLibs } from './render.js';
 import { initMedia, initGifVideos } from './media.js';
@@ -64,7 +65,7 @@ function itemHtml(kind, it, idx) {
   const isPost = kind === 'posts';
   const card = isPost ? renderPost(it, idx, true) : renderUserCommentCard(it, idx);
   return `<div class="acct-item" data-acct-id="${isPost ? 't3_' : 't1_'}${escHtml(it.id)}">${card}
-    <button type="button" class="acct-dots" data-acct-dots aria-label="${isPost ? 'Post' : 'Comment'} options" aria-haspopup="menu" aria-expanded="false">⋯</button>
+    <button type="button" class="acct-dots" data-acct-dots aria-label="${isPost ? 'Post' : 'Comment'} options" aria-haspopup="menu" aria-expanded="false">${DOTS_ICON}</button>
     <div class="acct-more-menu" role="menu" hidden>
       ${!isPost || it.is_self ? '<button type="button" class="acct-menu-item" role="menuitem" data-acct-edit>Edit</button>' : ''}
       <button type="button" class="acct-menu-item acct-danger" role="menuitem" data-acct-delete>Delete</button>

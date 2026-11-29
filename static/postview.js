@@ -10,6 +10,7 @@ import { translateBtnHtml } from './translate.js';
 import { showToast } from './toast.js';
 import { goBack } from './nav.js';
 import { originalBtnHtml } from './original.js';
+import { DL_ICON, SHARE_ICON, closeIcon } from './icons.js';
 import { renderCommentTree, renderMd, renderCrosspostFull, renderLinkedPostFull, waitForMdLibs } from './render.js';
 
 // ── Download button ───────────────────────────────────────────────────────────
@@ -22,28 +23,27 @@ function _pvDlExt(url) {
   const ext = url.split('?')[0].split('.').pop().toLowerCase();
   return ['jpg','jpeg','png','gif','webp'].includes(ext) ? ext : 'jpg';
 }
-const _DL_SVG = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function buildDownloadBtn(p) {
   if (window.__DISABLE_DOWNLOADS__) return '';
   // Redgifs: placeholder replaced by initRedgifs once video URL is resolved
   if (p.redgifs_id) {
-    return `<span class="share-btn pv-dl-placeholder" data-rg-dl="${escHtml(p.redgifs_id)}" title="Download (loading…)">${_DL_SVG} download</span>`;
+    return `<span class="share-btn pv-dl-placeholder" data-rg-dl="${escHtml(p.redgifs_id)}" title="Download (loading…)">${DL_ICON} download</span>`;
   }
   // Gallery: opens selection popup
   if (p.gallery?.length) {
     if (!p.gallery.some(g => _pvDlOk(g.url))) return '';
-    return `<button class="share-btn pv-gallery-dl-btn" title="Download images">${_DL_SVG} download</button>`;
+    return `<button class="share-btn pv-gallery-dl-btn" title="Download images">${DL_ICON} download</button>`;
   }
   // Imgur album: placeholder replaced by initImgurAlbums once images are loaded
   if (p.imgur_album_id) {
-    return `<span class="share-btn pv-dl-placeholder" data-imgur-dl="${escHtml(p.imgur_album_id)}" title="Download (loading…)">${_DL_SVG} download</span>`;
+    return `<span class="share-btn pv-dl-placeholder" data-imgur-dl="${escHtml(p.imgur_album_id)}" title="Download (loading…)">${DL_ICON} download</span>`;
   }
   let url = '', filename = '';
   if (p.is_video && p.video_url) {
     if (p.hls_url) {
       const href = `${BASE}/api/download/reddit-video?hls=${encodeURIComponent(realMediaUrl(p.hls_url))}&filename=${encodeURIComponent(p.id + '.mp4')}`;
-      return `<a class="share-btn pv-dl-video" href="${escHtml(href)}" download="${escHtml(p.id + '.mp4')}" title="Download video">${_DL_SVG} download</a>`;
+      return `<a class="share-btn pv-dl-video" href="${escHtml(href)}" download="${escHtml(p.id + '.mp4')}" title="Download video">${DL_ICON} download</a>`;
     }
     url = p.video_url; filename = `${p.id}.mp4`;
   } else if (p.gif_url) {
@@ -54,7 +54,7 @@ function buildDownloadBtn(p) {
   }
   if (!url || !_pvDlOk(url)) return '';
   const href = `${BASE}/api/download?url=${encodeURIComponent(realMediaUrl(url))}&filename=${encodeURIComponent(filename)}`;
-  return `<a class="share-btn" href="${escHtml(href)}" download="${escHtml(filename)}" title="Download media">${_DL_SVG} download</a>`;
+  return `<a class="share-btn" href="${escHtml(href)}" download="${escHtml(filename)}" title="Download media">${DL_ICON} download</a>`;
 }
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
@@ -391,10 +391,9 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         <span>${fmtNum(p.num_comments)} comments</span>
         ${!p.is_self && !p.crosspost_from && !p.linked_post ? `<a class="meta-item link" href="${BASE}/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}" data-nav="/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}">duplicates</a>` : ''}
         <button class="share-btn" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><circle cx="12" cy="3" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="13" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 3.87 5.5 7.13M5.5 8.87l5 3.26" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          share
+          ${SHARE_ICON} share
         </button>
-        ${saveBtnHtml(p)}
+        ${saveBtnHtml(p, { labeled: true })}
         ${translateBtnHtml(p.lang, 'share-btn translate-btn')}
         ${buildDownloadBtn(p)}
         ${renderAwards(p.awards)}
@@ -496,7 +495,7 @@ function _showGalleryDlModal(gallery, postId) {
     <div class="gdl-box">
       <div class="gdl-header">
         <span class="gdl-title">Download images</span>
-        <button class="gdl-close" aria-label="Close">×</button>
+        <button class="gdl-close" aria-label="Close">${closeIcon()}</button>
       </div>
       <div class="gdl-grid">${itemsHtml}</div>
       <div class="gdl-footer">
@@ -546,7 +545,7 @@ document.addEventListener('click', async e => {
   if (link.dataset.busy) return;
   link.dataset.busy = '1';
   const label = link.innerHTML;
-  link.innerHTML = `${_DL_SVG} preparing…`;
+  link.innerHTML = `${DL_ICON} preparing…`;
   link.setAttribute('aria-busy', 'true');
   try {
     const res = await fetch(link.href);

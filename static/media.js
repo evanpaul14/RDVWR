@@ -46,7 +46,7 @@ document.addEventListener('click', e => {
       if (!isLoopback) {
         window.open(url, '_blank', 'noopener');
         btn.disabled = false;
-        btn.textContent = 'Try App';
+        btn.textContent = 'Try app';
         return;
       }
       const height = Math.max(300, Math.min(d.height || 512, 800));

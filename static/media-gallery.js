@@ -1,5 +1,6 @@
 // Galleries: markup, prev/next/thumbnail navigation and swipe.
 import { escHtml, GALLERY_SWIPE_MIN } from './utils.js';
+import { chevronLeft, chevronRight } from './icons.js';
 import { dlOk, dlHref, dlFilenamePos } from './media-download.js';
 
 // Post-view images open the lightbox on click; these make them reachable and
@@ -25,9 +26,9 @@ export function renderGallery(images, full = true) {
         <img class="gallery-main-img"${full ? ZOOM_ATTRS : ''} src="${escHtml(stageSrc(images[0]))}" data-full="${escHtml(images[0].url)}" alt="${escHtml(images[0].caption||'')}"${images[0].width ? ` width="${images[0].width}" height="${images[0].height}"` : ''}>
         ${images.length > 1 ? `
           <div class="gallery-nav">
-            <button class="gallery-btn gallery-prev" aria-label="Previous image" disabled>‹</button>
+            <button class="gallery-btn gallery-prev" aria-label="Previous image" disabled>${chevronLeft()}</button>
             <span class="gallery-counter" aria-live="polite">1 / ${images.length}</span>
-            <button class="gallery-btn gallery-next" aria-label="Next image">›</button>
+            <button class="gallery-btn gallery-next" aria-label="Next image">${chevronRight()}</button>
           </div>` : ''}
       </div>
       ${images[0].caption ? `<div class="gallery-caption">${escHtml(images[0].caption)}</div>` : ''}

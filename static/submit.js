@@ -2,11 +2,12 @@
 // (one image, one video, or several images as a gallery), with optional flair. The header
 // button only shows while the server says we're logged in (its own machine only).
 import { accountActive } from './vote.js';
+import { closeIcon } from './icons.js';
 
 const MODAL = `
 <div class="submit-overlay" id="submit-overlay"></div>
 <form class="submit-modal" id="submit-modal" role="dialog" aria-modal="true" aria-label="New post">
-  <div class="submit-head"><span class="submit-title">New post</span><button type="button" class="submit-x" data-close aria-label="Close">✕</button></div>
+  <div class="submit-head"><span class="submit-title">New post</span><button type="button" class="submit-x" data-close aria-label="Close">${closeIcon()}</button></div>
   <label class="submit-field"><span class="submit-label">Community</span>
     <span class="submit-prefixed"><span aria-hidden="true">r /</span><input name="sub" class="settings-input" placeholder="subreddit" autocomplete="off" autocapitalize="off" spellcheck="false" required></span></label>
   <label class="submit-field"><span class="submit-label">Title</span>

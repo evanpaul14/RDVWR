@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { openLightbox } from './lightbox.js';
 import { cardContent } from './hibernate.js';
 import { toggleSaved, saveBtnLabel } from './saved.js';
+import { CHECK_ICON } from './icons.js';
 import { navigate, navigateOrOpen, goBack } from './nav.js';
 import { retryFeedLoad } from './refresh.js';
 import { loadSubFeed } from './feed.js';
@@ -29,7 +30,11 @@ document.getElementById('post-view').addEventListener('click', e => {
   const comment   = header.closest('.comment');
   const collapsed = comment.classList.toggle('collapsed');
   const btn = comment.querySelector(':scope > .comment-header > .comment-collapse');
-  if (btn) btn.textContent = collapsed ? '+' : '−';
+  if (btn) {
+    btn.textContent = collapsed ? '+' : '−';
+    btn.setAttribute('aria-label', `${collapsed ? 'Expand' : 'Collapse'} comment`);
+    btn.setAttribute('aria-expanded', String(!collapsed));
+  }
 });
 
 // pvContent: comment sort, load more, retry, user nav
@@ -118,7 +123,7 @@ function _setSaveBtn(btn, saved) {
   btn.setAttribute('aria-pressed', String(saved));
   btn.title = saved ? 'Remove from saved' : 'Save post';
   btn.setAttribute('aria-label', btn.title);
-  btn.innerHTML = saveBtnLabel(saved, btn.dataset.minimal === '1');
+  btn.innerHTML = saveBtnLabel(saved, btn.dataset.saveStyle);
 }
 
 document.addEventListener('click', e => {
@@ -144,9 +149,14 @@ document.addEventListener('click', e => {
   if (!btn) return;
   e.stopPropagation();
   const url = 'https://www.reddit.com' + btn.dataset.share;
+  // Keep the button's shape while it confirms: icon-only shows a check, icon + text
+  // swaps both, text-only (minimal layout, which hides icons) swaps the word.
   const flash = () => {
+    if (btn.classList.contains('share-copied')) return;
     const prev = btn.innerHTML;
-    btn.innerHTML = '✓ copied';
+    const hasIcon = !!btn.querySelector('svg') && !btn.closest('.post-minimal');
+    const hasText = btn.textContent.trim() !== '';
+    btn.innerHTML = hasIcon ? CHECK_ICON + (hasText ? ' copied' : '') : '✓ copied';
     btn.classList.add('share-copied');
     setTimeout(() => { btn.innerHTML = prev; btn.classList.remove('share-copied'); }, 1500);
   };

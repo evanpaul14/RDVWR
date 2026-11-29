@@ -9,6 +9,7 @@ import { commentActionsHtml } from './comment.js';
 import { translateBtnHtml } from './translate.js';
 import { restoreBtnHtml, ARCHIVED_MARK } from './restore.js';
 import { originalBtnHtml } from './original.js';
+import { SHARE_ICON } from './icons.js';
 import { marked } from './marked.min.js';
 import DOMPurify from './purify.min.js';
 
@@ -369,8 +370,8 @@ export function renderPost(p, idx, showSub=false) {
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M14 8c0 3.314-2.686 6-6 6a6.03 6.03 0 0 1-2.83-.706L2 14l.706-3.17A6.03 6.03 0 0 1 2 8c0-3.314 2.686-6 6-6s6 2.686 6 6Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             ${fmtNum(p.num_comments)} comments
           </a>
-          <button class="share-btn" data-share="/r/${sub}/comments/${id}" title="Copy link">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><circle cx="12" cy="3" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="13" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 3.87 5.5 7.13M5.5 8.87l5 3.26" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <button class="share-btn" data-share="/r/${sub}/comments/${id}" title="Copy link" aria-label="Copy link">
+            ${SHARE_ICON}
           </button>
           ${saveBtnHtml(p)}
         </div>
@@ -481,7 +482,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
 
     return `<div class="comment${isDeleted?' comment-deleted':''}${c.restored?' comment-restored':''}${startCollapsed?' collapsed':''}${isStickied?' comment-stickied':''}" data-depth="${depth}">
       <div class="comment-header">
-        <button class="comment-collapse">${startCollapsed?'+':'−'}</button>
+        <button class="comment-collapse" aria-label="${startCollapsed?'Expand':'Collapse'} comment" aria-expanded="${!startCollapsed}">${startCollapsed?'+':'−'}</button>
         ${!isDeleted && settings.showAvatars && settings.layout !== 'minimal' ? (
           'author_icon' in c
             ? (c.author_icon ? `<img class="comment-avatar" src="${escHtml(c.author_icon)}" alt="" loading="lazy">` : '')

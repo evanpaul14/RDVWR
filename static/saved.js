@@ -51,12 +51,16 @@ function _saveSvg(saved) {
   return `<svg width="12" height="12" viewBox="0 0 16 16" fill="${saved ? 'currentColor' : 'none'}" aria-hidden="true"><path d="M4 2h8a1 1 0 0 1 1 1v11l-5-3.2L3 14V3a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 }
 
-export function saveBtnLabel(saved, minimal) {
-  return minimal ? (saved ? 'unsave' : 'save') : _saveSvg(saved);
+/** Button contents per style: 'text' (minimal layout), 'labeled' (icon + word, post view) or 'icon' (cards). */
+export function saveBtnLabel(saved, style = 'icon') {
+  if (style === 'text') return saved ? 'unsave' : 'save';
+  if (style === 'labeled') return `${_saveSvg(saved)} ${saved ? 'saved' : 'save'}`;
+  return _saveSvg(saved);
 }
 
-export function saveBtnHtml(p, { minimal = false } = {}) {
+export function saveBtnHtml(p, { minimal = false, labeled = false } = {}) {
   const saved = isSaved(p.id);
+  const style = minimal ? 'text' : labeled ? 'labeled' : 'icon';
   const label = saved ? 'Remove from saved' : 'Save post';
-  return `<button class="share-btn save-btn${minimal ? ' min-share' : ''}${saved ? ' is-saved' : ''}" data-save="${escHtml(p.id)}"${minimal ? ' data-minimal="1"' : ''} title="${label}" aria-label="${label}" aria-pressed="${saved}">${saveBtnLabel(saved, minimal)}</button>`;
+  return `<button class="share-btn save-btn${minimal ? ' min-share' : ''}${saved ? ' is-saved' : ''}" data-save="${escHtml(p.id)}" data-save-style="${style}" title="${label}" aria-label="${label}" aria-pressed="${saved}">${saveBtnLabel(saved, style)}</button>`;
 }

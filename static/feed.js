@@ -38,7 +38,7 @@ export function buildSubSortHtml(sort='top', time='all', sub='') {
     `<button class="sort-btn${s===sort?' active':''}" data-sort="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`
   ).join('');
   const isPop = sub.toLowerCase() === 'popular';
-  const sidebarBtn = isPop ? '' : `<button class="sidebar-toggle" id="sidebar-toggle-btn" aria-expanded="false">sidebar</button>`;
+  const sidebarBtn = isPop ? '' : `<button class="sidebar-toggle" id="sidebar-toggle-btn" aria-expanded="false">Sidebar</button>`;
   const timed = sort==='top'||sort==='controversial';
   return btns + (timed ? buildTimeFilterHtml(time) : '') + sidebarBtn;
 }
