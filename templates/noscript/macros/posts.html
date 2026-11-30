@@ -334,7 +334,7 @@
     <span class="up">&#9650; {{ p.score | fmtnum }}</span>{{ vote_form('t3_' ~ p.id, p.likes) }}
     {%- if not minimal %}<span>{{ p.upvote_ratio }}% upvoted</span>{% endif %}
     {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}
-    <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }} &middot; {{ p.created_utc | fmtdatetime }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
+    <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
       {%- if p.is_self and not p.archived %}{{ original_link('/r/' ~ p.subreddit ~ '/comments/' ~ p.id ~ '?original=1', page.original if page.original and page.original.kind == 'post' else None) }}{% endif %}{% endif %}</span>
     <span>{{ p.num_comments | fmtnum }} comments</span>
     {%- if not minimal and not p.is_self and not p.crosspost_from and not p.linked_post %}<a class="meta-item link" href="/r/{{ p.subreddit }}/duplicates/{{ p.id }}">duplicates</a>{% endif %}
