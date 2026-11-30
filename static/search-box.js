@@ -3,6 +3,7 @@ import { settings } from './settings.js';
 import { parseRoute } from './router.js';
 import { hideAllAutocomplete } from './autocomplete.js';
 import { navigate, onRoute } from './nav.js';
+import { popularIsHome } from './home-mode.js';
 
 const subInput          = document.getElementById('subreddit-input');
 const pvSubInput        = document.getElementById('pv-subreddit-input');
@@ -14,18 +15,19 @@ function updateBottomNav(route) {
   const bnSearch = document.getElementById('bn-search');
   const bnSaved  = document.getElementById('bn-saved');
   if (!bnHome) return;
-  [bnHome, bnSearch, bnSaved].forEach(b => b?.classList.remove('active'));
-  const headerSearchBtn = document.getElementById('header-search-btn');
-  if (document.body.classList.contains('mobile-search-open') || route.type === 'search') {
-    bnSearch?.classList.add('active');
-    headerSearchBtn?.classList.add('active');
-  } else if (route.type === 'saved') {
-    bnSaved?.classList.add('active');
-    headerSearchBtn?.classList.remove('active');
-  } else {
-    bnHome.classList.add('active');
-    headerSearchBtn?.classList.remove('active');
+  const searching = document.body.classList.contains('mobile-search-open') || route.type === 'search';
+  // Home is the home feed only (with r/popular when that's picked as the home feed),
+  // not every page that isn't Search or Saved.
+  const atHome = route.type === 'home' || route.type === 'subscribed'
+    || (route.type === 'sub' && route.sub?.toLowerCase() === 'popular' && popularIsHome());
+  const active = searching ? bnSearch : route.type === 'saved' ? bnSaved : atHome ? bnHome : null;
+  for (const b of [bnHome, bnSearch, bnSaved]) {
+    if (!b) continue;
+    b.classList.toggle('active', b === active);
+    if (b === active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   }
+  document.getElementById('header-search-btn')?.classList.toggle('active', searching);
 }
 
 export function openMobileSearch() {
