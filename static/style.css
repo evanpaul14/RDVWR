@@ -2300,6 +2300,7 @@ details.comment:not([open]) > .comment-replies { display:none; }
 .comment-attach:hover { color:var(--tx); }
 .submit-modal [hidden] { display:none !important; }
 .ns-settings-row--field { flex-direction:column; align-items:stretch; cursor:default; }
+.ns-settings-row--field .settings-input { width:100%; box-sizing:border-box; }
 .ns-settings-section { margin:28px 4px 4px; }
 .ns-settings-note { font-size:var(--fs-md); color:var(--tx2); line-height:1.5; margin:0 0 14px; }
 .ns-settings-note--ok { color:var(--ac); }
