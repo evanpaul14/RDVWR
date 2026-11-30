@@ -126,6 +126,13 @@ export function fmtDate(utc) {
 export function fmtDateTime(utc) {
   return new Date(utc*1000).toLocaleString(undefined, {year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 }
+/** A <time> element for a post/comment timestamp: machine-readable date in the markup,
+ *  full date as a tooltip, `text` (default: relative age) as its content. */
+export function timeTag(utc, text = timeAgo(utc), cls = '') {
+  const d = new Date(utc * 1000);
+  const iso = Number.isNaN(d.getTime()) ? '' : d.toISOString();
+  return `<time${cls ? ` class="${cls}"` : ''} datetime="${iso}" title="${fmtDateTime(utc)}">${text}</time>`;
+}
 export function setActiveButton(container, dataAttr, activeVal) {
   container.querySelectorAll(`[data-${dataAttr}]`).forEach(b =>
     b.classList.toggle('active', b.dataset[dataAttr] === activeVal)

@@ -1,4 +1,4 @@
-import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE } from './utils.js';
+import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE } from './utils.js';
 import { mediaHtmlCard, mediaHtmlFull, linksOutMedia, mediaLinkHref, mediaLinkDomain, galleryMini } from './media.js';
 import { isVisited } from './visited.js';
 import { rememberPost, saveBtnHtml } from './saved.js';
@@ -314,10 +314,10 @@ function renderMinimalRow(p, { sub, id, visitedClass, nsfwAttr, showSub }) {
 
   return `
     <div class="post post-minimal${visitedClass}"${nsfwAttr} data-post-id="${id}">
-      <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none"><path d="M5 1L9 6H1L5 1Z" fill="#ff6b35"/></svg>${fmtNum(p.score)}</div>
+      <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none" aria-hidden="true"><path d="M5 1L9 6H1L5 1Z" style="fill:var(--up)"/></svg>${fmtNum(p.score)}</div>
       <div class="min-body">
         <div class="min-title-row">${badges}<a class="min-title${titleExtra}" href="${postNav}" data-nav="${postNav}">${escHtml(p.title)}</a>${domainHtml ? ' '+domainHtml : ''}${flairHtml ? ' '+flairHtml : ''}</div>
-        <div class="min-meta">${subLink}${userLink(p.author, 'min-author', 'u/')} · <span title="${fmtDateTime(p.created_utc)}">${timeAgo(p.created_utc)}${editedHtml}</span>${renderAwards(p.awards)} · <a class="min-comments" href="${postNav}" data-nav="${postNav}">${fmtNum(p.num_comments)} comments</a> · <button class="share-btn" data-share="${postNav}" title="Copy link">share</button> · ${saveBtnHtml(p, { minimal: true })}</div>
+        <div class="min-meta">${subLink}${userLink(p.author, 'min-author', 'u/')} · ${timeTag(p.created_utc)}${editedHtml}${renderAwards(p.awards)} · <a class="min-comments" href="${postNav}" data-nav="${postNav}">${fmtNum(p.num_comments)} comments</a> · <button class="share-btn" data-share="${postNav}" title="Copy link">share</button> · ${saveBtnHtml(p, { minimal: true })}</div>
       </div>
       ${thumbHtml}
     </div>`;
@@ -356,12 +356,12 @@ export function renderPost(p, idx, showSub=false) {
           <div class="score-block">
             ${votingEnabled()
               ? voteCtlHtml('t3_' + id, p.likes, p.score, `<span class="score-num vote-score">${fmtNum(p.score)}</span>`)
-              : `<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1L9 5H3L6 1Z" fill="#ff6b35"/></svg>
+              : `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1L9 5H3L6 1Z" style="fill:var(--up)"/></svg>
             <span class="score-num">${fmtNum(p.score)}</span>`}
-            <div class="ratio-bar"><div class="ratio-fill" style="width:${p.upvote_ratio}%"></div></div>
+            <div class="ratio-bar" role="img" aria-label="${p.upvote_ratio}% upvoted" title="${p.upvote_ratio}% upvoted"><div class="ratio-fill" style="width:${p.upvote_ratio}%"></div></div>
           </div>
           ${userLink(p.author, 'post-author', 'u/')}
-          <span class="meta-item" title="${fmtDateTime(p.created_utc)}">${timeAgo(p.created_utc)}${editedHtml ? ' '+editedHtml : ''}</span>
+          <span class="meta-item">${timeTag(p.created_utc)}${editedHtml ? ' '+editedHtml : ''}</span>
           ${renderAwards(p.awards)}
         </div>
         <div class="footer-right">
@@ -497,7 +497,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
         ${votingEnabled()
           ? voteCtlHtml('t1_' + c.id, c.likes, c.score, c.score_hidden ? '' : `<span class="vote-score">${fmtNum(c.score)}</span>`, 'comment-score')
           : c.score_hidden ? '' : `<span class="comment-score">▲ ${fmtNum(c.score)}</span>`}
-        <a class="comment-time" href="${permalinkHref}" data-nav="${permalinkHref}" title="${fmtDateTime(c.created_utc)}">${timeAgo(c.created_utc)}</a>${c.edited_utc ? ' <span class="edited-mark">*edited</span>' + (isDeleted ? '' : originalBtnHtml('comment', c.id, c.body)) : ''}
+        <a class="comment-time" href="${permalinkHref}" data-nav="${permalinkHref}" >${timeTag(c.created_utc)}</a>${c.edited_utc ? ' <span class="edited-mark">*edited</span>' + (isDeleted ? '' : originalBtnHtml('comment', c.id, c.body)) : ''}
         ${isDeleted ? '' : translateBtnHtml(c.lang)}
         ${isDeleted || c.author === '[deleted]' ? restoreBtnHtml(c.id) : ''}
         ${c.restored ? ARCHIVED_MARK : ''}
@@ -524,7 +524,7 @@ export function renderUserCommentCard(c, idx) {
     <div class="ucc-body md">${renderMd(c.body)}</div>
     <div class="ucc-footer">
       <span class="ucc-score">▲ ${fmtNum(c.score)}</span>
-      <span title="${fmtDateTime(c.created_utc)}">${timeAgo(c.created_utc)}</span>
+      ${timeTag(c.created_utc)}
     </div>
   </div>`;
 }

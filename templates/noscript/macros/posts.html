@@ -66,7 +66,7 @@
 {%- endmacro %}
 
 {% macro time_ago(utc, edited_utc=None) -%}
-  <span class="meta-item" title="{{ utc | fmtdatetime }}">{{ utc | timeago }}{% if edited_utc %} <span class="edited-mark" title="edited {{ edited_utc | fmtdate }}">*edited</span>{% endif %}</span>
+  <span class="meta-item"><time datetime="{{ utc | isodatetime }}" title="{{ utc | fmtdatetime }}">{{ utc | timeago }}</time>{% if edited_utc %} <span class="edited-mark" title="edited {{ edited_utc | fmtdate }}">*edited</span>{% endif %}</span>
 {%- endmacro %}
 
 {# ── Media ───────────────────────────────────────────────────────────────────── #}
@@ -209,9 +209,9 @@
   <div class="post-footer">
     <div class="footer-left">
       <div class="score-block">
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1L9 5H3L6 1Z" fill="#ff6b35"/></svg>
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1L9 5H3L6 1Z" style="fill:var(--up)"/></svg>
         <span class="score-num">{{ p.score | fmtnum }}</span>
-        <div class="ratio-bar"><div class="ratio-fill" style="width:{{ p.upvote_ratio }}%"></div></div>
+        <div class="ratio-bar" role="img" aria-label="{{ p.upvote_ratio }}% upvoted" title="{{ p.upvote_ratio }}% upvoted"><div class="ratio-fill" style="width:{{ p.upvote_ratio }}%"></div></div>
       </div>
       {{ vote_form('t3_' ~ p.id, p.likes) }}
       {% if p.author == '[deleted]' %}<span class="post-author">u/[deleted]</span>{% else %}<a class="post-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}
@@ -238,7 +238,7 @@
 {% macro minimal_row(p, show_sub) -%}
   {%- set domain = link_domain(p) -%}
   <div class="post post-minimal" data-post-id="{{ p.id }}">
-    <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none" aria-hidden="true"><path d="M5 1L9 6H1L5 1Z" fill="#ff6b35"/></svg>{{ p.score | fmtnum }}</div>
+    <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none" aria-hidden="true"><path d="M5 1L9 6H1L5 1Z" style="fill:var(--up)"/></svg>{{ p.score | fmtnum }}</div>
     <div class="min-body">
       <div class="min-title-row">{{ badges(p, short=True) }}<a class="min-title{{ ' min-title-self' if p.is_self }}" href="{{ post_path(p) }}">{{ p.title }}</a>{% if domain %} <a class="min-domain" href="{{ p.url }}" target="_blank" rel="noopener">({{ domain }})</a>{% endif %}</div>
       <div class="min-meta">
@@ -334,7 +334,7 @@
     <span class="up">&#9650; {{ p.score | fmtnum }}</span>{{ vote_form('t3_' ~ p.id, p.likes) }}
     {%- if not minimal %}<span>{{ p.upvote_ratio }}% upvoted</span>{% endif %}
     {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}
-    <span title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }}{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
+    <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }} &middot; {{ p.created_utc | fmtdatetime }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
       {%- if p.is_self and not p.archived %}{{ original_link('/r/' ~ p.subreddit ~ '/comments/' ~ p.id ~ '?original=1', page.original if page.original and page.original.kind == 'post' else None) }}{% endif %}{% endif %}</span>
     <span>{{ p.num_comments | fmtnum }} comments</span>
     {%- if not minimal and not p.is_self and not p.crosspost_from and not p.linked_post %}<a class="meta-item link" href="/r/{{ p.subreddit }}/duplicates/{{ p.id }}">duplicates</a>{% endif %}

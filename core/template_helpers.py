@@ -54,6 +54,13 @@ def fmtdatetime(utc):
     return datetime.datetime.fromtimestamp(int(utc), datetime.timezone.utc).strftime('%b %-d, %Y, %H:%M UTC')
 
 
+def isodatetime(utc):
+    """ISO 8601 timestamp for a <time datetime> attribute."""
+    if not utc:
+        return ''
+    return datetime.datetime.fromtimestamp(int(utc), datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
 def usable_bg(hex_color):
     """static/utils.js isUsableBg(): filters out unset/transparent/too-light flair
     background colors."""
@@ -318,7 +325,7 @@ def pager_urls(next_url):
 
 
 def register(app):
-    for f in (timeago, fmtnum, fmtdate, fmtdatetime, usable_bg, author_flair_color, md, mdtext, mdbody):
+    for f in (timeago, fmtnum, fmtdate, fmtdatetime, isodatetime, usable_bg, author_flair_color, md, mdtext, mdbody):
         app.add_template_filter(f)
     for fn in (is_bot, link_domain, is_article, article_url, local_media_url, links_out_media, media_link):
         app.add_template_global(fn)
