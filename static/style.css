@@ -2321,6 +2321,7 @@ body.translate-never .translate-btn { display:none; }
   outline:2px solid var(--ac); outline-offset:2px;
 }
 main:focus, #pv-scroll:focus, #ns-main:focus { outline:none; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 /* Text fields drop the outline and turn their border --ac on focus; the extra 1px --ac
    shadow makes that a 2px ring, so focus is plain to see in the light theme too. */
 .search-wrap:focus-within, .submit-prefixed:focus-within, .file-drop:focus-within,

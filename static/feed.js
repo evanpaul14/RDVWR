@@ -49,26 +49,26 @@ export function showSkeletons() {
   sentinel.innerHTML = '';
   if (settings.layout === 'minimal') {
     feed.innerHTML = Array.from({length:SKELETON_COUNT}, () => `
-    <div class="skeleton-post skel-minimal">
+    <div class="skeleton-post skel-minimal" aria-hidden="true">
       <div class="skel skel-min-score"></div>
       <div class="skel-min-body">
         <div class="skel skel-min-title"></div>
         <div class="skel skel-min-meta"></div>
       </div>
-    </div>`).join('');
+    </div>`).join('') + SKELETON_STATUS;
   } else if (settings.layout === 'compact') {
     feed.innerHTML = Array.from({length:SKELETON_COUNT}, () => `
-    <div class="skeleton-post skel-compact">
+    <div class="skeleton-post skel-compact" aria-hidden="true">
       <div class="skel-compact-left">
         <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
         <div class="skel skel-footer"></div>
       </div>
       <div class="skel skel-compact-thumb"></div>
-    </div>`).join('');
+    </div>`).join('') + SKELETON_STATUS;
   } else {
     feed.innerHTML = Array.from({length:SKELETON_COUNT}, (_, i) => {
       if (i % 3 === 1) return `
-      <div class="skeleton-post skel-compact">
+      <div class="skeleton-post skel-compact" aria-hidden="true">
         <div class="skel-compact-left">
           <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
           <div class="skel skel-footer"></div>
@@ -76,15 +76,21 @@ export function showSkeletons() {
         <div class="skel skel-compact-thumb"></div>
       </div>`;
       return `
-      <div class="skeleton-post">
+      <div class="skeleton-post" aria-hidden="true">
         <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
         <div class="skel skel-banner"></div>
         <div class="skel skel-footer"></div>
       </div>`;
-    }).join('');
+    }).join('') + SKELETON_STATUS;
   }
   sentinel.classList.remove('active', 'loading');
 }
+// Skeletons are decorative; screen readers get a "Loading" line and #feed is marked
+// busy for as long as any skeleton is in it (whatever replaces them clears it).
+const SKELETON_STATUS = '<p class="sr-only skel-status">Loading…</p>';
+if (typeof MutationObserver !== 'undefined' && feed) new MutationObserver(() => {
+  feed.setAttribute('aria-busy', String(!!feed.querySelector(':scope > .skeleton-post')));
+}).observe(feed, { childList: true });
 
 // ── Home feed ─────────────────────────────────────────────────────────────────
 export function buildHomeSortHtml(sort='best', time='all') {
