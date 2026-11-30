@@ -2321,6 +2321,13 @@ body.translate-never .translate-btn { display:none; }
   outline:2px solid var(--ac); outline-offset:2px;
 }
 main:focus, #pv-scroll:focus, #ns-main:focus { outline:none; }
+/* Text fields drop the outline and turn their border --ac on focus; the extra 1px --ac
+   shadow makes that a 2px ring, so focus is plain to see in the light theme too. */
+.search-wrap:focus-within, .submit-prefixed:focus-within, .file-drop:focus-within,
+.time-filter:focus, .settings-select:focus, .settings-input:focus, .comment-form textarea:focus {
+  box-shadow:0 0 0 1px var(--ac);
+}
+.submit-prefixed .settings-input:focus { box-shadow:none; }
 .gallery-thumb:focus-visible { opacity:1; }
 .skip-link {
   position:absolute; left:8px; top:-100px; z-index:1300;
