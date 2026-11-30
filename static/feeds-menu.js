@@ -2,12 +2,14 @@ import { settings, personalizedHomeMode } from './settings.js';
 import { navigate, onRoute } from './nav.js';
 import { personalizedHomeActive } from './home-mode.js';
 
-// Feeds menu: a plain "saved" link, or a saved/popular dropdown when cookies enable popular
+// Feeds menu: a plain "saved" link, or a saved/popular dropdown when cookies enable popular.
+// The dropdown is a disclosure (a button with aria-expanded over a list of buttons), not an
+// ARIA menu, so Tab moves through its items and there's no arrow-key contract to honour.
 const feedsBtn      = document.getElementById('feeds-btn');
 const feedsDropdown = document.getElementById('feeds-dropdown');
 export function setFeedsMenuOpen(open) {
   feedsDropdown.hidden = !open;
-  feedsBtn.setAttribute('aria-expanded', String(open));
+  if (personalizedHomeActive()) feedsBtn.setAttribute('aria-expanded', String(open));
 }
 feedsBtn.addEventListener('click', e => {
   e.stopPropagation();
@@ -24,7 +26,10 @@ document.addEventListener('click', e => {
   if (!feedsDropdown.hidden && !e.target.closest('#feeds-menu')) setFeedsMenuOpen(false);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !feedsDropdown.hidden) setFeedsMenuOpen(false);
+  if (e.key !== 'Escape' || feedsDropdown.hidden) return;
+  const inside = feedsDropdown.contains(document.activeElement);
+  setFeedsMenuOpen(false);
+  if (inside) feedsBtn.focus();
 });
 
 // Subscribed-feed subreddit list: close on outside click, Escape, or picking a subreddit
@@ -43,8 +48,8 @@ export function updateFeedsBtn() {
   document.getElementById('feeds-menu').classList.toggle('has-menu', menu);
   feedsBtn.textContent = menu ? 'feeds ▾' : 'saved';
   feedsBtn.setAttribute('aria-label', menu ? 'Feeds' : 'Saved posts');
-  if (menu) feedsBtn.setAttribute('aria-haspopup', 'menu');
-  else { feedsBtn.removeAttribute('aria-haspopup'); setFeedsMenuOpen(false); }
+  if (menu) feedsBtn.setAttribute('aria-expanded', String(!feedsDropdown.hidden));
+  else { setFeedsMenuOpen(false); feedsBtn.removeAttribute('aria-expanded'); }
   // Popular and the separate subscribed feed only exist alongside a personalized home feed.
   feedsDropdown.querySelector('.feeds-item[data-feed="/r/popular"]').hidden = !menu || settings.homeFeed === 'popular';
   // No separate subscribed entry when it's already what Home shows.

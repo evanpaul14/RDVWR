@@ -42,10 +42,10 @@ async function api(path, body) {
 /** The picture with its pencil menu, in the title strip where other profiles show theirs. */
 function avatarHtml(icon) {
   return `<span class="acct-avatar-wrap">${avatarInner(icon)}
-    <button type="button" class="acct-pencil" data-acct-pencil aria-label="Change profile picture" aria-haspopup="menu" aria-expanded="false">${PENCIL}</button>
-    <span class="acct-menu" role="menu" hidden>
-      <label class="acct-menu-item" role="menuitem">Upload new picture<input type="file" data-acct-avatar accept="image/jpeg,image/png" hidden></label>
-      <button type="button" class="acct-menu-item" role="menuitem" data-acct-avatar-remove>Remove picture</button>
+    <button type="button" class="acct-pencil" data-acct-pencil aria-label="Change profile picture" aria-expanded="false">${PENCIL}</button>
+    <span class="acct-menu" hidden>
+      <label class="acct-menu-item" tabindex="0" data-acct-upload>Upload new picture<input type="file" data-acct-avatar accept="image/jpeg,image/png" hidden></label>
+      <button type="button" class="acct-menu-item" data-acct-avatar-remove>Remove picture</button>
     </span></span>`;
 }
 
@@ -65,10 +65,10 @@ function itemHtml(kind, it, idx) {
   const isPost = kind === 'posts';
   const card = isPost ? renderPost(it, idx, true) : renderUserCommentCard(it, idx);
   return `<div class="acct-item" data-acct-id="${isPost ? 't3_' : 't1_'}${escHtml(it.id)}">${card}
-    <button type="button" class="acct-dots" data-acct-dots aria-label="${isPost ? 'Post' : 'Comment'} options" aria-haspopup="menu" aria-expanded="false">${DOTS_ICON}</button>
-    <div class="acct-more-menu" role="menu" hidden>
-      ${!isPost || it.is_self ? '<button type="button" class="acct-menu-item" role="menuitem" data-acct-edit>Edit</button>' : ''}
-      <button type="button" class="acct-menu-item acct-danger" role="menuitem" data-acct-delete>Delete</button>
+    <button type="button" class="acct-dots" data-acct-dots aria-label="${isPost ? 'Post' : 'Comment'} options" aria-expanded="false">${DOTS_ICON}</button>
+    <div class="acct-more-menu" hidden>
+      ${!isPost || it.is_self ? '<button type="button" class="acct-menu-item" data-acct-edit>Edit</button>' : ''}
+      <button type="button" class="acct-menu-item acct-danger" data-acct-delete>Delete</button>
     </div>
     <span class="acct-msg" role="status"></span></div>`;
 }
@@ -233,6 +233,28 @@ const setMenu = open => {
   if (menu) menu.hidden = !open;
   ctxInfo.querySelector('[data-acct-pencil]')?.setAttribute('aria-expanded', String(!!open));
 };
+
+// Escape closes an open account menu and returns focus to its toggle; Enter/Space on the
+// upload item opens the file picker (it's a <label> around a hidden input, so it isn't
+// otherwise reachable from the keyboard).
+document.addEventListener('keydown', e => {
+  if (!state.accountMode) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-acct-upload]')) {
+    e.preventDefault();
+    e.target.querySelector('input[type="file"]')?.click();
+    return;
+  }
+  if (e.key !== 'Escape') return;
+  const itemMenu = feed.querySelector('.acct-more-menu:not([hidden])');
+  const picMenu = ctxInfo.querySelector('.acct-menu:not([hidden])');
+  if (!itemMenu && !picMenu) return;
+  e.stopPropagation();
+  const toggle = itemMenu?.contains(document.activeElement) ? itemMenu.previousElementSibling
+    : picMenu?.contains(document.activeElement) ? ctxInfo.querySelector('[data-acct-pencil]') : null;
+  closeItemMenus();
+  setMenu(false);
+  toggle?.focus();
+}, true);
 
 document.addEventListener('click', async e => {
   if (!state.accountMode) return;
