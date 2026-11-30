@@ -1,7 +1,8 @@
 // Settings backup: export this browser's settings, filters and subscriptions as a
 // copyable code and as a restore link (/settings/restore?data=<code>), and import
-// either one. Same format as core/backup.py: base64url JSON
-// {v: 1, settings: {...settings.js keys}, subscriptions: [...]}.
+// either one. Same format as core/backup.py: JSON {v: 1, settings: {...settings.js keys},
+// subscriptions: [...]}, raw-DEFLATE compressed, then base64url. Older codes are plain
+// base64url JSON and still import.
 // Never included: pasted Reddit cookies, saved posts, read history.
 import { settings, DEFAULTS, saveSettings } from './settings.js';
 import { getSubs, isSubscribable, MAX_SUBS } from './subscriptions.js';
@@ -26,8 +27,10 @@ const ENUMS = {
 };
 const LISTS = { filterSubs: normalizeSubs, filterUsers: normalizeUsers, filterKeywords: normalizeKeywords };
 
-function _b64urlEncode(str) {
-  const bytes = new TextEncoder().encode(str);
+const MAX_CODE_LEN = 20000;
+const MAX_JSON_LEN = 200000; // inflated size cap, so a small code can't expand into a huge one
+
+function _b64urlEncode(bytes) {
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -35,29 +38,58 @@ function _b64urlEncode(str) {
 
 function _b64urlDecode(code) {
   const b64 = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
-  const bin = atob(b64);
-  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 }
 
-function exportCode() {
+async function _deflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function _inflate(bytes) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_JSON_LEN) { reader.cancel(); throw new Error('too large'); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+/** The JSON in a code's bytes: compressed, or plain from before compression was added. */
+async function _parse(bytes) {
+  const text = new TextDecoder('utf-8', { fatal: true });
+  try { return JSON.parse(text.decode(bytes)); } catch { /* not plain JSON */ }
+  return JSON.parse(text.decode(await _inflate(bytes)));
+}
+
+async function exportCode() {
   const out = {};
   for (const key of Object.keys(DEFAULTS)) if (!EXCLUDED.has(key)) out[key] = settings[key];
-  return _b64urlEncode(JSON.stringify({ v: VERSION, settings: out, subscriptions: getSubs() }));
+  const json = JSON.stringify({ v: VERSION, settings: out, subscriptions: getSubs() });
+  return _b64urlEncode(await _deflate(new TextEncoder().encode(json)));
 }
 
-function restoreLink(code = exportCode()) {
+function restoreLink(code) {
   return `${location.origin}${BASE}/settings/restore?data=${code}`;
 }
 
 /** The backup in a code or restore link, or null if it isn't one. */
-function parseBackup(text) {
+async function parseBackup(text) {
   text = String(text || '').trim();
   if (text.includes('?') || /^(https?:|\/)/.test(text)) {
     try { text = new URL(text, location.origin).searchParams.get('data') || ''; } catch { return null; }
   }
-  if (!text || text.length > 20000) return null;
+  if (!text || text.length > MAX_CODE_LEN) return null;
   try {
-    const data = JSON.parse(_b64urlDecode(text));
+    const data = await _parse(_b64urlDecode(text));
     if (!data || data.v !== VERSION || typeof (data.settings ?? {}) !== 'object' || Array.isArray(data.settings)) return null;
     if (!Array.isArray(data.subscriptions ?? [])) return null;
     return { settings: data.settings || {}, subscriptions: data.subscriptions || [] };
@@ -84,16 +116,16 @@ function applyBackup({ settings: incoming, subscriptions }) {
   return { settings: applied, subscriptions: subs.length };
 }
 
+/** The section's markup; the export fields start empty and bindBackup fills them. */
 export function backupSectionHtml(importCode = '') {
-  const code = exportCode();
   const copyBtn = target => `<button type="button" class="settings-action-btn" data-copy="${target}">Copy</button>`;
   return `
   <div class="settings-section" id="s-backup">
     <div class="settings-section-title">Backup &amp; restore</div>
     <div class="settings-row settings-row--stack"><span class="settings-label">Restore link <span class="settings-hint">(open it in another browser to restore settings, filters and subscriptions there; doesn't include Reddit cookies, saved posts or read history)</span></span>
-      <div class="settings-copy-row"><input class="settings-input" id="s-backup-link" type="text" readonly value="${escHtml(restoreLink(code))}">${copyBtn('s-backup-link')}</div></div>
+      <div class="settings-copy-row"><input class="settings-input" id="s-backup-link" type="text" readonly value="">${copyBtn('s-backup-link')}</div></div>
     <div class="settings-row settings-row--stack"><span class="settings-label">Settings code <span class="settings-hint">(the same, as text to paste into Import)</span></span>
-      <div class="settings-copy-row"><textarea class="settings-input settings-textarea" id="s-backup-code" readonly>${escHtml(code)}</textarea>${copyBtn('s-backup-code')}</div></div>
+      <div class="settings-copy-row"><textarea class="settings-input settings-textarea" id="s-backup-code" readonly></textarea>${copyBtn('s-backup-code')}</div></div>
     <div class="settings-row settings-row--stack"><span class="settings-label">Import <span class="settings-hint">(paste a settings code or restore link)</span></span>
       <textarea class="settings-input settings-textarea" id="s-backup-import" spellcheck="false" autocomplete="off">${escHtml(importCode)}</textarea>
       <div class="settings-copy-row"><button type="button" class="settings-action-btn" id="s-backup-import-btn">Import</button><span class="settings-hint" id="s-backup-msg" role="status">${importCode ? 'Opened from a restore link. Import to replace this browser\'s settings.' : ''}</span></div></div>
@@ -101,8 +133,11 @@ export function backupSectionHtml(importCode = '') {
 }
 
 /** Refresh the export fields after a setting changes while the panel is open. */
-export function refreshBackupFields(root) {
-  const code = exportCode();
+let _exportGen = 0;
+export async function refreshBackupFields(root) {
+  const gen = ++_exportGen;
+  const code = await exportCode();
+  if (gen !== _exportGen) return; // a newer refresh started while this one compressed
   const codeEl = root.querySelector('#s-backup-code');
   const linkEl = root.querySelector('#s-backup-link');
   if (codeEl) codeEl.value = code;
@@ -116,13 +151,14 @@ function _copy(el, btn) {
 }
 
 export function bindBackup(root) {
+  refreshBackupFields(root);
   root.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', () => {
     const el = root.querySelector('#' + btn.dataset.copy);
     if (el) _copy(el, btn);
   }));
-  root.querySelector('#s-backup-import-btn').addEventListener('click', () => {
+  root.querySelector('#s-backup-import-btn').addEventListener('click', async () => {
     const msg = root.querySelector('#s-backup-msg');
-    const data = parseBackup(root.querySelector('#s-backup-import').value);
+    const data = await parseBackup(root.querySelector('#s-backup-import').value);
     if (!data) { msg.textContent = 'That code is invalid or incomplete. Check that all of it was copied.'; return; }
     applyBackup(data);
     msg.textContent = 'Restored. Reloading…';

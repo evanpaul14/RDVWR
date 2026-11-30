@@ -1,8 +1,9 @@
 """Settings backup codes: a visitor's settings as one copyable string, also usable as a
 link (/settings/restore?data=<code>) that restores them on another browser or device.
 
-The code is base64url-encoded JSON, {"v": 1, "settings": {...}, "subscriptions": [...]},
-with settings under their settings.js names. static/backup.js reads and writes the
+The code is JSON, {"v": 1, "settings": {...}, "subscriptions": [...]}, with settings
+under their settings.js names, compressed with raw DEFLATE and then base64url-encoded.
+Older codes are plain base64url JSON and still decode. static/backup.js reads and writes the
 same format; the no-JS UI exports and restores the subset it has as cookies (ns_prefs
 preferences, filters and custom theme colors; local subscriptions need JS, so it carries but can't apply them).
 
@@ -11,6 +12,7 @@ Never included: pasted Reddit cookies or the server-side login, saved posts, rea
 import base64
 import binascii
 import json
+import zlib
 from urllib.parse import urlsplit, parse_qs
 from core.ns_prefs import PREFS, get_pref, set_pref_cookie
 from core.filters import FILTERS, get_filter, set_filter_cookie
@@ -18,11 +20,33 @@ from core import custom_theme
 
 VERSION = 1
 MAX_CODE_LEN = 20000
+MAX_JSON_LEN = 200_000  # inflated size cap, so a small code can't expand into a huge one
 
 
 def encode(data):
     raw = json.dumps(data, separators=(',', ':'), ensure_ascii=False).encode()
-    return base64.urlsafe_b64encode(raw).decode().rstrip('=')
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+    return base64.urlsafe_b64encode(deflate.compress(raw) + deflate.flush()).decode().rstrip('=')
+
+
+def _inflate(raw):
+    inflate = zlib.decompressobj(-15)
+    out = inflate.decompress(raw, MAX_JSON_LEN)
+    if inflate.unconsumed_tail or not inflate.eof:
+        raise ValueError('truncated or too large')
+    return out
+
+
+def _parse(raw):
+    """The JSON in a code's bytes: compressed, or plain from before compression was added."""
+    try:
+        return json.loads(raw)
+    except ValueError:
+        pass
+    try:
+        return json.loads(_inflate(raw))
+    except zlib.error as e:
+        raise ValueError(e) from e
 
 
 def decode(text):
@@ -33,7 +57,7 @@ def decode(text):
     if not text or len(text) > MAX_CODE_LEN:
         return None
     try:
-        data = json.loads(base64.urlsafe_b64decode(text + '=' * (-len(text) % 4)))
+        data = _parse(base64.urlsafe_b64decode(text + '=' * (-len(text) % 4)))
     except (binascii.Error, ValueError):
         return None
     if not isinstance(data, dict) or data.get('v') != VERSION or not isinstance(data.get('settings', {}), dict):

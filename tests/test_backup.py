@@ -19,6 +19,11 @@ def _code(settings, subscriptions=()):
     return backup.encode({'v': 1, 'settings': settings, 'subscriptions': list(subscriptions)})
 
 
+def _plain_code(data):
+    import base64, json
+    return base64.urlsafe_b64encode(json.dumps(data, separators=(',', ':')).encode()).decode().rstrip('=')
+
+
 class TestCodec:
     def test_round_trip_keeps_unicode(self):
         data = {'v': 1, 'settings': {'filterKeywords': ['café', 'naïve']}, 'subscriptions': ['pics']}
@@ -28,6 +33,23 @@ class TestCodec:
         code = _code({'theme': 'light'})
         assert backup.decode(f'https://example.com/rdvwr/settings/restore?data={code}')['settings'] == {'theme': 'light'}
         assert backup.decode(f'  /settings/restore?data={code}\n')['settings'] == {'theme': 'light'}
+
+    def test_old_uncompressed_codes_still_decode(self):
+        import base64, json
+        code = base64.urlsafe_b64encode(json.dumps({'v': 1, 'settings': {'theme': 'light'}}).encode()).decode().rstrip('=')
+        assert backup.decode(code)['settings'] == {'theme': 'light'}
+
+    def test_codes_are_compressed(self):
+        data = {'v': 1, 'settings': {'theme': 'light', 'filterSubs': []}, 'subscriptions': ['pics', 'linux', 'python']}
+        assert len(backup.encode(data)) < len(_plain_code(data))
+
+    def test_rejects_codes_that_inflate_past_the_cap(self):
+        import base64, zlib
+        deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+        bomb = deflate.compress(b' ' * (backup.MAX_JSON_LEN + 1) + b'{}') + deflate.flush()
+        code = base64.urlsafe_b64encode(bomb).decode().rstrip('=')
+        assert len(code) < backup.MAX_CODE_LEN
+        assert backup.decode(code) is None
 
     @pytest.mark.parametrize('bad', ['', 'not base64!', backup.encode({'v': 2, 'settings': {}}),
                                      backup.encode(['list']), backup.encode({'v': 1, 'settings': []}),
