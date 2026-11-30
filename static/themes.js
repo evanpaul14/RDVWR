@@ -1,9 +1,9 @@
 // Theme choices in menu order; mirrors THEME_CHOICES in core/config.py. Each value is a
 // body.theme-<value> class styled in style.css (dark is the :root default).
 export const THEME_CHOICES = [
+  ['system', 'System default'],
   ['dark', 'Dark'],
   ['light', 'Light'],
-  ['system', 'System default'],
   ['black', 'Black'],
   ['dracula', 'Dracula'],
   ['nord', 'Nord'],

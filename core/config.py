@@ -48,9 +48,9 @@ TIME_FILTERS  = {"hour", "day", "week", "month", "year", "all"}
 COMMENT_SORTS = {'confidence', 'top', 'new', 'controversial', 'old', 'qa'}
 SEARCH_SORTS  = {'relevance', 'hot', 'top', 'new'}
 THEME_CHOICES = (  # (value, label) in menu order; static/themes.js mirrors it, static/style.css styles each
+    ('system', 'System default'),
     ('dark', 'Dark'),
     ('light', 'Light'),
-    ('system', 'System default'),
     ('black', 'Black'),
     ('dracula', 'Dracula'),
     ('nord', 'Nord'),
