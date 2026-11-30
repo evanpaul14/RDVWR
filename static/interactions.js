@@ -209,17 +209,17 @@ document.addEventListener('click', e => {
     const thumbs = [...gallery.querySelectorAll('.gallery-thumb')];
     if (thumbs.length > 1) {
       const idx = Math.max(0, thumbs.findIndex(t => t.classList.contains('active')));
-      openLightbox(thumbs.map(t => t.dataset.full || t.src), idx);
+      openLightbox(thumbs.map(t => t.dataset.full || t.src), idx, thumbs.map(t => t.alt));
       return;
     }
   }
   const stack = img.closest('.minimal-gallery-stack');
   if (stack) {
     const imgs = [...stack.querySelectorAll('img')];
-    openLightbox(imgs.map(i => i.dataset.full || i.src), imgs.indexOf(img));
+    openLightbox(imgs.map(i => i.dataset.full || i.src), imgs.indexOf(img), imgs.map(i => i.alt));
     return;
   }
-  openLightbox(img.dataset.full || img.src);
+  openLightbox(img.dataset.full || img.src, 0, img.alt);
 });
 
 document.addEventListener('click', e => {

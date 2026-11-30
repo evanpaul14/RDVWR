@@ -5,7 +5,11 @@ import { dlOk, dlHref, dlFilenamePos } from './media-download.js';
 
 // Post-view images open the lightbox on click; these make them reachable and
 // operable from the keyboard too (interactions.js turns Enter/Space into a click).
-export const ZOOM_ATTRS = ' tabindex="0" role="button" aria-label="View image full size"';
+// The label names the image (its alt text), since it replaces the alt for screen readers.
+export function zoomAttrs(alt = '') {
+  return ` tabindex="0" role="button" aria-label="${escHtml(zoomLabel(alt))}"`;
+}
+export const zoomLabel = alt => alt ? `${alt} (view full size)` : 'View image full size';
 
 // Gallery items carry downscaled `thumb` (≥640px, for feed cards) and `mini` (strip
 // thumbnails) renditions; Imgur albums and older payloads only have `url`.
@@ -14,16 +18,19 @@ export const galleryMini  = g => g.mini || g.thumb || g.url;
 
 // `full` (post view) shows originals on the stage; feed cards show the card rendition.
 // data-full always holds the original, for the lightbox and downloads.
-export function renderGallery(images, full = true) {
+// `title` (the post title) names images without a caption in the post view.
+export function renderGallery(images, full = true, title = '') {
   if (!images?.length) return '';
   const stageSrc = img => full ? img.url : galleryThumb(img);
+  const n = images.length;
+  const altFor = (img, i) => img.caption || (full && title ? (n > 1 ? `${title}, image ${i+1} of ${n}` : title) : '');
   const thumbsHtml = images.map((img,i) =>
-    `<img class="gallery-thumb${i===0?' active':''}" tabindex="0" role="button" aria-label="Image ${i+1} of ${images.length}"${i===0?' aria-current="true"':''} src="${escHtml(galleryMini(img))}" data-main="${escHtml(stageSrc(img))}" data-full="${escHtml(img.url)}" data-idx="${i}" data-caption="${escHtml(img.caption||'')}" data-w="${img.width||''}" data-h="${img.height||''}" loading="lazy" alt="${escHtml(img.caption||'')}">`
+    `<img class="gallery-thumb${i===0?' active':''}" tabindex="0" role="button" aria-label="Image ${i+1} of ${images.length}"${i===0?' aria-current="true"':''} src="${escHtml(galleryMini(img))}" data-main="${escHtml(stageSrc(img))}" data-full="${escHtml(img.url)}" data-idx="${i}" data-caption="${escHtml(img.caption||'')}" data-w="${img.width||''}" data-h="${img.height||''}" loading="lazy" alt="${escHtml(altFor(img, i))}">`
   ).join('');
   return `
     <div class="gallery">
       <div class="gallery-stage">
-        <img class="gallery-main-img"${full ? ZOOM_ATTRS : ''} src="${escHtml(stageSrc(images[0]))}" data-full="${escHtml(images[0].url)}" alt="${escHtml(images[0].caption||'')}"${images[0].width ? ` width="${images[0].width}" height="${images[0].height}"` : ''}>
+        <img class="gallery-main-img"${full ? zoomAttrs(altFor(images[0], 0)) : ''} src="${escHtml(stageSrc(images[0]))}" data-full="${escHtml(images[0].url)}" alt="${escHtml(altFor(images[0], 0))}"${images[0].width ? ` width="${images[0].width}" height="${images[0].height}"` : ''}>
         ${images.length > 1 ? `
           <div class="gallery-nav">
             <button class="gallery-btn gallery-prev" aria-label="Previous image" disabled>${chevronLeft()}</button>
@@ -62,6 +69,7 @@ document.addEventListener('click', e => {
 
   const t = thumbs[idx];
   mainImg.src = t.dataset.main || t.src; mainImg.alt = t.alt;
+  if (mainImg.hasAttribute('aria-label')) mainImg.setAttribute('aria-label', zoomLabel(t.alt));
   mainImg.dataset.full = t.dataset.full || t.src;
   if (t.dataset.w) { mainImg.width = t.dataset.w; mainImg.height = t.dataset.h; }
   else { mainImg.removeAttribute('width'); mainImg.removeAttribute('height'); }

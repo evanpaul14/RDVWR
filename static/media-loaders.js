@@ -4,7 +4,7 @@ import { observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './me
 import { settings } from './settings.js';
 import { escHtml, evictMap, veilWrap, isLocalUrl } from './utils.js';
 import { setupHls, trackVideoMute } from './media-video.js';
-import { renderGallery, ZOOM_ATTRS } from './media-gallery.js';
+import { renderGallery, zoomAttrs } from './media-gallery.js';
 import { dlOk, dlHref, dlFilename, dlFilenamePos, DL_ICON } from './media-download.js';
 
 // Resolved URL cache shared across feed and postview — keyed by redgifs ID.
@@ -131,7 +131,7 @@ export async function initImgurAlbums(container) {
       const imgs = data.images.map(img => ({url: img.url, width: img.width, height: img.height, caption: img.description || ''}));
       if (settings.linkExternalMedia && imgs.some(img => !isLocalUrl(img.url))) throw new Error('unproxied');
       const newHtml = imgs.length === 1
-        ? `<div class="post-media"><img src="${escHtml(imgs[0].url)}"${wrap.classList.contains('pv-media') ? ZOOM_ATTRS : ''} loading="lazy" alt="${escHtml(imgs[0].caption)}"></div>`
+        ? `<div class="post-media"><img src="${escHtml(imgs[0].url)}"${wrap.classList.contains('pv-media') ? zoomAttrs(imgs[0].caption) : ''} loading="lazy" alt="${escHtml(imgs[0].caption)}"></div>`
         : renderGallery(imgs, wrap.classList.contains('pv-media'));
       wrap.insertAdjacentHTML('afterend', newHtml);
       wrap.remove();
@@ -199,7 +199,7 @@ export function initOgImages(container) {
           }
         } else {
           const cls = wrap.classList.contains('pv-media') ? 'pv-media' : 'post-media';
-          const zoom = cls === 'pv-media' ? ZOOM_ATTRS : '';
+          const zoom = cls === 'pv-media' ? zoomAttrs() : '';
           wrap.insertAdjacentHTML('afterend', `<div class="${cls}"><img src="${escHtml(d.url)}"${zoom} loading="lazy" alt="" data-onerror="no-media"></div>`);
           wrap.remove();
         }

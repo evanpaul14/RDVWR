@@ -94,7 +94,7 @@
     <div class="pv-media ns-gallery">
       {%- for img in p.gallery -%}
         <figure class="ns-gallery-item">
-          <a href="{{ img.url }}" target="_blank" rel="noopener"><img loading="lazy" src="{{ img.url }}" alt="{{ img.caption or '' }}"></a>
+          <a href="{{ img.url }}" target="_blank" rel="noopener"><img loading="lazy" src="{{ img.url }}" alt="{{ img.caption or (p.title ~ (', image ' ~ loop.index ~ ' of ' ~ loop.length if loop.length > 1 else '')) }}"></a>
           <figcaption>{{ loop.index }} / {{ loop.length }}{% if img.caption %} &middot; {{ img.caption }}{% endif %}</figcaption>
         </figure>
       {%- endfor -%}
@@ -126,7 +126,7 @@
   {%- elif p.gif_url and p.gif_is_video -%}
     <div class="{{ 'pv-media' if full else 'post-video' }}"><video controls loop muted playsinline preload="{{ 'metadata' if full else 'none' }}" poster="{{ (p.thumb_url or p.preview_img or '') if not full else (p.preview_img or '') }}"><source src="{{ p.gif_url }}" type="video/mp4"></video></div>
   {%- elif p.gif_url -%}
-    <div class="{{ cls }}"><img loading="lazy" src="{{ p.gif_url }}" alt=""></div>
+    <div class="{{ cls }}"><img loading="lazy" src="{{ p.gif_url }}" alt="{{ p.title if full else '' }}"></div>
   {%- elif p.imgur_album_id -%}
     {{ link_out('https://imgur.com/a/' ~ p.imgur_album_id, 'Imgur album — view on imgur.com →') }}
   {%- elif p.is_devvit -%}
@@ -136,7 +136,7 @@
     {# Feed cards show the ~640px thumb; the link still opens the full-size original. #}
     {%- set src = p.preview_img or p.thumb_url -%}
     {%- set shown = (p.thumb_url or src) if not full else src -%}
-    <div class="{{ cls }}"><a href="{{ src }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ shown }}" alt=""></a></div>
+    <div class="{{ cls }}"><a href="{{ src }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ shown }}" alt="{{ p.title if full else '' }}"></a></div>
   {%- endif -%}
 {%- endmacro %}
 

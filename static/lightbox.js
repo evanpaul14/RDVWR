@@ -8,7 +8,7 @@ let _lbScale = 1, _lbX = 0, _lbY = 0;
 let _lbDragging = false, _lbDragX = 0, _lbDragY = 0;
 let _lbPinchDist = 0, _lbPinchScale = 1;
 let _lbTouchX = 0, _lbTouchY = 0, _lbTouchInitX = 0, _lbTouchInitY = 0;
-let _lbGallery = null, _lbIndex = 0;
+let _lbGallery = null, _lbAlts = [], _lbIndex = 0;
 let _lbPrevFocus = null;
 
 function _lbApply() {
@@ -22,6 +22,7 @@ function _lbReset() {
 function _lbShowIndex(i) {
   _lbIndex = i;
   lightboxImg.src = _lbGallery[i];
+  lightboxImg.alt = _lbAlts[i] || '';
   lightboxCounter.textContent = `${i + 1} / ${_lbGallery.length}`;
   lightboxPrev.disabled = i === 0;
   lightboxNext.disabled = i === _lbGallery.length - 1;
@@ -30,15 +31,17 @@ function _lbShowIndex(i) {
 
 // src can be a single image URL, or an array of URLs for a gallery (with index
 // picking the starting image) — the gallery gets prev/next nav controls.
-export function openLightbox(src, index = 0) {
+// alt is the image's alt text, or an array of them matching a gallery's URLs.
+export function openLightbox(src, index = 0, alt = '') {
   if (Array.isArray(src)) {
     _lbGallery = src;
+    _lbAlts = Array.isArray(alt) ? alt : [];
     lightbox.classList.add('gallery-mode');
     _lbShowIndex(index);
   } else {
     _lbGallery = null;
     lightbox.classList.remove('gallery-mode');
-    lightboxImg.src = src; _lbReset();
+    lightboxImg.src = src; lightboxImg.alt = alt || ''; _lbReset();
   }
   lightbox.classList.add('open');
   _lbPrevFocus = document.activeElement;
@@ -46,8 +49,8 @@ export function openLightbox(src, index = 0) {
 }
 export function closeLightbox() {
   lightbox.classList.remove('open');
-  lightboxImg.src = ''; _lbReset();
-  _lbGallery = null;
+  lightboxImg.src = ''; lightboxImg.alt = ''; _lbReset();
+  _lbGallery = null; _lbAlts = [];
   if (_lbPrevFocus?.isConnected) _lbPrevFocus.focus();
   _lbPrevFocus = null;
 }
