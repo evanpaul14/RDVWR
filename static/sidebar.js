@@ -80,7 +80,7 @@ export async function toggleSidebar(sub) {
     return;
   }
 
-  sidebarInner.innerHTML = '<div style="padding:10px 0;font-family:var(--mono);font-size:11px;color:var(--tx3)">Loading…</div>';
+  sidebarInner.innerHTML = '<div style="padding:10px 0;font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">Loading…</div>';
 
   try {
     const knownAbout = getAbout(sub);
@@ -112,11 +112,11 @@ export async function toggleSidebar(sub) {
     if (widgetsData.widgets?.length) {
       html += widgetsData.widgets.map(renderWidget).join('');
     }
-    if (!html) html = '<div style="font-family:var(--mono);font-size:11px;color:var(--tx3)">No sidebar content.</div>';
+    if (!html) html = '<div style="font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">No sidebar content.</div>';
     _sidebarCache.set(sub, { html, ts: Date.now() });
     sidebarInner.innerHTML = html;
   } catch {
-    sidebarInner.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--tx3)">Failed to load sidebar.</div>';
+    sidebarInner.innerHTML = '<div style="font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">Failed to load sidebar.</div>';
   }
 }
 
@@ -137,7 +137,7 @@ export async function toggleUserSidebar(username) {
     return;
   }
 
-  sidebarInner.innerHTML = '<div style="padding:10px 0;font-family:var(--mono);font-size:11px;color:var(--tx3)">Loading…</div>';
+  sidebarInner.innerHTML = '<div style="padding:10px 0;font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">Loading…</div>';
 
   try {
     const [, aboutRes, overviewRes, trophiesRes] = await Promise.all([waitForMdLibs(),
@@ -212,10 +212,10 @@ export async function toggleUserSidebar(username) {
         <div class="sidebar-trophies">${items}</div>
       </div>`;
     }
-    if (!html) html = '<div style="font-family:var(--mono);font-size:11px;color:var(--tx3)">No profile info available.</div>';
+    if (!html) html = '<div style="font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">No profile info available.</div>';
     _userSidebarCache.set(username, { html, ts: Date.now() });
     sidebarInner.innerHTML = html;
   } catch {
-    sidebarInner.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--tx3)">Failed to load sidebar.</div>';
+    sidebarInner.innerHTML = '<div style="font-family:var(--mono);font-size:var(--fs-xs);color:var(--tx3)">Failed to load sidebar.</div>';
   }
 }
