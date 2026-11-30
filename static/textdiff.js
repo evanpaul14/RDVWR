@@ -3,7 +3,7 @@
 
 const TOKEN_RE = /\s+|[^\s]+/g;
 // Above this many LCS table cells the changed middle is shown as one removal + one addition.
-export const MAX_CELLS = 2_000_000;
+const MAX_CELLS = 2_000_000;
 
 /** [[op, text], …] turning `oldText` into `newText`: op "=" (unchanged), "-" (removed) or
  *  "+" (added). Adjacent pieces with the same op are merged; leading and trailing

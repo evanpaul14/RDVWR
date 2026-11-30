@@ -27,7 +27,7 @@ export function rememberPost(p) {
   if (_known.size > KNOWN_MAX) _known.delete(_known.keys().next().value);
 }
 
-export function isSaved(id) { return Boolean(id && _savedIds.has(id)); }
+function isSaved(id) { return Boolean(id && _savedIds.has(id)); }
 
 export function getSavedPosts() { return _saved.slice(); }
 

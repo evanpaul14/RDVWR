@@ -37,18 +37,18 @@ function _b64urlDecode(code) {
   return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
 
-export function exportCode() {
+function exportCode() {
   const out = {};
   for (const key of Object.keys(DEFAULTS)) if (!EXCLUDED.has(key)) out[key] = settings[key];
   return _b64urlEncode(JSON.stringify({ v: VERSION, settings: out, subscriptions: getSubs() }));
 }
 
-export function restoreLink(code = exportCode()) {
+function restoreLink(code = exportCode()) {
   return `${location.origin}${BASE}/settings/restore?data=${code}`;
 }
 
 /** The backup in a code or restore link, or null if it isn't one. */
-export function parseBackup(text) {
+function parseBackup(text) {
   text = String(text || '').trim();
   if (text.includes('?') || /^(https?:|\/)/.test(text)) {
     try { text = new URL(text, location.origin).searchParams.get('data') || ''; } catch { return null; }
@@ -64,7 +64,7 @@ export function parseBackup(text) {
 
 /** Apply a parsed backup over the current settings. Only keys present and valid in the
  *  backup change; subscriptions are replaced when the backup has any. Returns counts. */
-export function applyBackup({ settings: incoming, subscriptions }) {
+function applyBackup({ settings: incoming, subscriptions }) {
   let applied = 0;
   for (const [key, def] of Object.entries(DEFAULTS)) {
     if (EXCLUDED.has(key) || !(key in incoming)) continue;

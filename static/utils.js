@@ -139,7 +139,7 @@ export function setActiveButton(container, dataAttr, activeVal) {
   );
 }
 
-export function isUsableBg(hex) {
+function isUsableBg(hex) {
   if (!hex || hex === 'transparent') return false;
   const m = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
   if (!m) return false;
@@ -182,7 +182,7 @@ export function renderAwards(awards) {
 
 // Reddit can supply dark text even for near-black author flair backgrounds.
 // Keep its preferred color when readable, otherwise use the higher-contrast one.
-export function authorFlairColor(bg, preference) {
+function authorFlairColor(bg, preference) {
   const channels = bg.slice(1).match(/../g).map(h => {
     const v = parseInt(h, 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -273,5 +273,5 @@ export function renderPoll(poll) {
 }
 
 // Visitors who ask the OS for less motion get instant scrolling and no autoplaying gifs.
-export const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');

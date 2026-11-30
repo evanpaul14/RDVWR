@@ -33,7 +33,7 @@ mainOpen.addEventListener('click', e => {
 });
 
 // ── Sort bar builders ─────────────────────────────────────────────────────────
-export function buildSubSortHtml(sort='top', time='all', sub='') {
+function buildSubSortHtml(sort='top', time='all', sub='') {
   const btns = ['best','hot','new','top','rising','controversial'].map(s =>
     `<button class="sort-btn${s===sort?' active':''}" data-sort="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`
   ).join('');
@@ -93,7 +93,7 @@ if (typeof MutationObserver !== 'undefined' && feed) new MutationObserver(() => 
 }).observe(feed, { childList: true });
 
 // ── Home feed ─────────────────────────────────────────────────────────────────
-export function buildHomeSortHtml(sort='best', time='all') {
+function buildHomeSortHtml(sort='best', time='all') {
   const btns = ['best','hot','new','top','rising','controversial'].map(s =>
     `<button class="sort-btn${s===sort?' active':''}" data-sort="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`
   ).join('');

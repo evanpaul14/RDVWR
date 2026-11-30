@@ -30,7 +30,7 @@ function updateBottomNav(route) {
   document.getElementById('header-search-btn')?.classList.toggle('active', searching);
 }
 
-export function openMobileSearch() {
+function openMobileSearch() {
   document.body.classList.add('mobile-search-open');
   document.getElementById('bn-search')?.classList.add('active');
   document.getElementById('header-search-btn')?.classList.add('active');

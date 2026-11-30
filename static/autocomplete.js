@@ -7,7 +7,7 @@ export function hideAllAutocomplete() {
   _acCancellers.forEach(fn => fn());
 }
 
-export function setupAutocomplete(inputEl, dropdownEl, navigate) {
+function setupAutocomplete(inputEl, dropdownEl, navigate) {
   let acTimer = null;
   let acIdx = -1;
   let preAcVal = '';

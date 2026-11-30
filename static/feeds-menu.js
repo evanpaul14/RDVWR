@@ -7,7 +7,7 @@ import { personalizedHomeActive } from './home-mode.js';
 // ARIA menu, so Tab moves through its items and there's no arrow-key contract to honour.
 const feedsBtn      = document.getElementById('feeds-btn');
 const feedsDropdown = document.getElementById('feeds-dropdown');
-export function setFeedsMenuOpen(open) {
+function setFeedsMenuOpen(open) {
   feedsDropdown.hidden = !open;
   if (personalizedHomeActive()) feedsBtn.setAttribute('aria-expanded', String(open));
 }

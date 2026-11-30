@@ -98,12 +98,6 @@ def _linkify_mentions(text):
     return ''.join(out)
 
 
-def linkify_plain_text(text):
-    """Plain-text body (no *_html available) as paragraphs with linked mentions."""
-    paras = [p for p in re.split(r'\n{2,}', text or '') if p.strip()]
-    return ''.join(f'<p>{_linkify_mentions(p.strip()).replace(chr(10), "<br>")}</p>' for p in paras)
-
-
 def _reddit_media_target(parsed):
     """The image URL inside a reddit.com/media?url=<image> viewer link, else None."""
     if (re.fullmatch(r'(?:www\.|old\.|new\.)?reddit\.com', parsed.hostname or '', re.I)

@@ -18,7 +18,7 @@ const OP_TAG = { '-': 'del', '+': 'ins' };
 
 /** The diff panel's HTML for `original` ({body, retrieved_utc}) against `now`: a diff, or
  *  the original whole when the text was mostly rewritten. Mirrors posts.html edit_diff. */
-export function diffPanelHtml(original, now) {
+function diffPanelHtml(original, now) {
   const captured = original.retrieved_utc
     ? ` <span title="${fmtDateTime(original.retrieved_utc)}">(captured ${timeAgo(original.retrieved_utc)})</span>` : '';
   if (original.body.trim() === now.trim()) {

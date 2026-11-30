@@ -14,7 +14,7 @@ const ctxInfo   = document.getElementById('ctx-info');
 const subInput   = document.getElementById('subreddit-input');
 const pvSubInput = document.getElementById('pv-subreddit-input');
 
-export const SEARCH_SORT_BTN_HTML = `
+const SEARCH_SORT_BTN_HTML = `
   <button class="sort-btn active" data-ssort="relevance">Relevance</button>
   <button class="sort-btn" data-ssort="hot">Hot</button>
   <button class="sort-btn" data-ssort="top">Top</button>

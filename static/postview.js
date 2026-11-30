@@ -217,7 +217,7 @@ function buildCommentsHtml(data, commentId) {
 }
 
 // ── Exports ───────────────────────────────────────────────────────────────────
-export function openPostView(skipAnim=false) {
+function openPostView(skipAnim=false) {
   document.getElementById('feed')?.querySelectorAll('video').forEach(v => { if (!v.paused) v.pause(); });
   _pvPrevFocus = document.activeElement;
   if (skipAnim) {

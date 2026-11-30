@@ -9,7 +9,7 @@ import { dlOk, dlHref, dlFilenamePos } from './media-download.js';
 export function zoomAttrs(alt = '') {
   return ` tabindex="0" role="button" aria-label="${escHtml(zoomLabel(alt))}"`;
 }
-export const zoomLabel = alt => alt ? `${alt} (view full size)` : 'View image full size';
+const zoomLabel = alt => alt ? `${alt} (view full size)` : 'View image full size';
 
 // Gallery items carry downscaled `thumb` (≥640px, for feed cards) and `mini` (strip
 // thumbnails) renditions; Imgur albums and older payloads only have `url`.

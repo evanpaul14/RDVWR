@@ -20,7 +20,7 @@ const THREAD_MAX_DEPTH = 4;
 // fetching them after the bundle ran only added two requests and a waterfall.
 
 // Reddit's image viewer link (reddit.com/media?url=<image>) -> the image URL itself.
-export function unwrapRedditMedia(href) {
+function unwrapRedditMedia(href) {
   try {
     const u = new URL(href);
     if (/^(?:www\.|old\.|new\.)?reddit\.com$/i.test(u.hostname) && u.pathname.replace(/\/$/, '') === '/media') {
@@ -106,7 +106,7 @@ function embedRedditCommentVideos(text) {
     (m, skip, vid) => skip ? skip : `![](redditvid|${vid})`);
 }
 
-export function linkifyReddit(text) {
+function linkifyReddit(text) {
   return text
     .replace(/(`[^`]*`|\[[^\]]*\]\([^\)]*\))|(?<![\w/])(\/?)r\/([A-Za-z0-9_]+(?:\/comments\/[A-Za-z0-9_]+)?)/g,
       (m, skip, slash, sub) => skip ? skip : `[r/${sub}](${BASE}/r/${sub})`)

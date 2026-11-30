@@ -33,16 +33,6 @@ export function _markPostVisited(id) {
   if (el) _applyVisitedEl(el);
 }
 
-export function applyVisitedHiding() {
-  if (_shouldHideReadPosts()) {
-    feed.querySelectorAll('.post-visited').forEach(el => {
-      if (_hideSet.has(el.dataset.postId)) el.classList.add('post-read-hidden');
-    });
-  } else {
-    feed.querySelectorAll('.post-read-hidden').forEach(el => el.classList.remove('post-read-hidden'));
-  }
-}
-
 export function clearVisitedHiding() {
   _hideSet.clear();
   feed.querySelectorAll('.post-visited, .post-read-hidden').forEach(el => el.classList.remove('post-visited', 'post-read-hidden'));

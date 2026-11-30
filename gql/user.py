@@ -5,7 +5,6 @@ routes/users.py builds.
 The app only sends the first 300 characters of each comment in a listing, so longer
 comments end in an ellipsis here (the full text is one click away on the post page)."""
 import base64
-import html as html_lib
 import json
 from datetime import datetime
 from gql.client import gql_query
