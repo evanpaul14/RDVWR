@@ -12,7 +12,7 @@ from core.urls import safe_next
 from reddit import login as reddit_login
 from core.ns_prefs import PREFS, all_prefs, set_pref_cookie
 from core.filters import FILTERS, all_filters, set_filter_cookie
-from core import backup
+from core import backup, custom_theme
 from core.base_path import site_root
 
 bp = Blueprint("ns_settings", __name__)
@@ -25,6 +25,7 @@ def ns_settings():
         if request.form.get('reset') == '1':
             for pref in (*PREFS.values(), *FILTERS.values()):
                 resp.delete_cookie(pref.cookie)
+            resp.delete_cookie(custom_theme.COOKIE)
             return resp
         home_available = (not DISABLE_PERSONALIZED_HOME and reddit_login.request_account_active())
         for name, pref in PREFS.items():
@@ -38,11 +39,14 @@ def ns_settings():
             set_pref_cookie(resp, name, value == '1' if pref.allowed is None else value)
         for name in FILTERS:
             set_filter_cookie(resp, name, request.form.get(name, ''))
+        if request.form.get('theme') == 'custom':  # otherwise keep (and don't create) saved colors
+            custom_theme.set_cookie(resp, {key: request.form.get(f'ct_{key}') for key in custom_theme.KEYS})
         return resp
 
     code = backup.encode(backup.export_current())
     return _render("settings", "Settings", {
-        "prefs": all_prefs(), "filters": all_filters(), "login": reddit_login.login_status(),
+        "prefs": all_prefs(), "filters": all_filters(),
+        "custom_colors": custom_theme.get() or custom_theme.DEFAULT, "custom_color_labels": custom_theme.COLORS, "login": reddit_login.login_status(),
         "next": safe_next(request.args.get('next')), "imported": request.args.get('import'),
         "backup_code": code, "backup_link": _restore_link(code)})
 

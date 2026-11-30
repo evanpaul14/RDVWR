@@ -63,6 +63,7 @@ THEME_CHOICES = (  # (value, label) in menu order; static/themes.js mirrors it, 
     ('violet', 'Violet'),
     ('gold', 'Gold'),
     ('rosebox', 'Rosebox'),
+    ('custom', 'Custom'),  # the visitor's own colors (core/custom_theme.py), not a style.css class
 )
 THEMES        = {value for value, _ in THEME_CHOICES}
 LAYOUTS       = {'card', 'compact', 'minimal'}

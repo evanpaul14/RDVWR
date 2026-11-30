@@ -377,7 +377,7 @@ def test_theme_choices_match_js_and_css(client):
     assert js == list(config.THEME_CHOICES)
     css = (static / 'style.css').read_text()
     for value, _ in config.THEME_CHOICES:
-        if value not in ('dark', 'system'):
+        if value not in ('dark', 'system', 'custom'):
             assert f'body.theme-{value} ' in css, value
     options = soup(client.get('/settings')).find(attrs={'name': 'theme'}).find_all('option')
     assert [o['value'] for o in options] == [v for v, _ in config.THEME_CHOICES]

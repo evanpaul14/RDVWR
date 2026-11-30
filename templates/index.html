@@ -23,7 +23,8 @@
 {% if ns_view == 'subreddit' and page.sub %}<link rel="alternate" type="application/atom+xml" title="r/{{ page.sub }}" href="/r/{{ page.sub }}.rss">
 {% elif ns_view == 'profile' and page.username %}<link rel="alternate" type="application/atom+xml" title="u/{{ page.username }}" href="/user/{{ page.username }}.rss">
 {% endif %}<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-<meta name="theme-color" content="#0c0c0c">
+{% if custom_theme_css %}<style>{{ custom_theme_css }}</style>
+{% endif %}<meta name="theme-color" content="#0c0c0c">
 <link rel="modulepreload" href="{{ url_for('static', filename='app.bundle.js', v=asset_v('app.bundle.js')) }}">
 </head>
 <body class="theme-{{ ns.theme }}{% if ns.layout == 'minimal' %} minimal-mode{% endif %}{% if ns.nsfw_blur %} nsfw-blur{% endif %}{% if ns.nsfw_hide %} nsfw-hide{% endif %}">

@@ -4,6 +4,7 @@ import { clearVisited } from './visited.js';
 import { clearVisitedHiding } from './visited-ui.js';
 import { escHtml } from './utils.js';
 import { THEME_CHOICES } from './themes.js';
+import { CUSTOM_COLORS, DEFAULT_CUSTOM_THEME, normalizeCustomTheme, themeColors } from './custom-theme.js';
 import { parseRoute } from './router.js';
 import { renderRoute } from './nav.js';
 import { retryFeedLoad } from './refresh.js';
@@ -48,6 +49,27 @@ function _syncHomeRows() {
   if (feedRow) feedRow.style.display = has && settings.personalizedHome ? '' : 'none';
 }
 
+function _customColors() {
+  return normalizeCustomTheme(settings.customTheme) || { ...DEFAULT_CUSTOM_THEME };
+}
+
+function _customThemeHtml(sel) {
+  const colors = _customColors();
+  const bases = [['', 'Pick a theme…'], ...THEME_CHOICES.filter(([v]) => v !== 'custom' && v !== 'system')];
+  return `<div class="settings-custom-theme" id="s-custom-theme"${settings.theme === 'custom' ? '' : ' hidden'}>
+    <label class="settings-row"><span class="settings-label">Copy colors from</span>${sel('s-custom-base', bases, '')}</label>
+    <div class="custom-theme-grid">${CUSTOM_COLORS.map(([key, label]) =>
+      `<label class="custom-theme-color"><input type="color" data-ct="${key}" value="${colors[key]}"><span>${label}</span></label>`).join('')}</div>
+  </div>`;
+}
+
+/** Store custom theme colors, apply them and show them in the color inputs. */
+function _setCustomColors(colors) {
+  settings.customTheme = colors;
+  saveSettings();
+  for (const input of settingsBody.querySelectorAll('[data-ct]')) input.value = colors[input.dataset.ct];
+}
+
 function _settingsHtml(importCode = '') {
   const subSortOpts = [['hot','Hot'],['new','New'],['top','Top'],['rising','Rising'],['controversial','Controversial']];
   const timeOpts    = [['all','All time'],['year','Past year'],['month','Past month'],['week','Past week'],['day','Past day'],['hour','Past hour']];
@@ -62,6 +84,7 @@ function _settingsHtml(importCode = '') {
   <div class="settings-section">
     <div class="settings-section-title">Appearance</div>
     <label class="settings-row"><span class="settings-label">Theme</span>${sel('s-theme', THEME_CHOICES, settings.theme || 'dark')}</label>
+    ${_customThemeHtml(sel)}
     <label class="settings-row"><span class="settings-label">Layout</span>${sel('s-layout', [['card','Card'],['compact','Compact'],['minimal','Minimal']], settings.layout || 'card')}</label>
   </div>
   <div class="settings-section">
@@ -125,7 +148,24 @@ settingsBody.addEventListener('change', e => {
 });
 
 function bindSettingEvents() {
-  settingsBody.querySelector('#s-theme').addEventListener('change', e => { settings.theme = e.target.value; saveSettings(); });
+  settingsBody.querySelector('#s-theme').addEventListener('change', e => {
+    const previous = settings.theme;
+    settings.theme = e.target.value;
+    // A first custom theme starts from the theme being left, so it's an edit of that one.
+    if (settings.theme === 'custom' && !normalizeCustomTheme(settings.customTheme)) _setCustomColors(themeColors(previous));
+    else saveSettings();
+    settingsBody.querySelector('#s-custom-theme').hidden = settings.theme !== 'custom';
+  });
+  settingsBody.querySelector('#s-custom-base').addEventListener('change', e => {
+    if (e.target.value) _setCustomColors(themeColors(e.target.value));
+    e.target.value = '';
+  });
+  for (const input of settingsBody.querySelectorAll('[data-ct]')) {
+    input.addEventListener('input', () => {
+      settings.customTheme = { ..._customColors(), [input.dataset.ct]: input.value };
+      saveSettings();
+    });
+  }
   settingsBody.querySelector('#s-layout').addEventListener('change', e => { settings.layout = e.target.value; saveSettings(); retryFeedLoad(); });
   settingsBody.querySelector('#s-translate-button').addEventListener('change', e => { settings.translateButton = e.target.value; saveSettings(); });
   settingsBody.querySelector('#s-sub-sort').addEventListener('change', e => { settings.subSort = e.target.value; saveSettings(); });

@@ -9,7 +9,7 @@
 - 🚀 Lightweight: 67–79% fewer requests than reddit.com
 - 🔓 No Reddit account required
 - 🖼️ Media support: galleries, Reddit video (HLS + audio sync), YouTube, GIFs etc.
-- 🌙 15 themes (dark, light, system, Dracula, Nord, Gruvbox, Tokyo Night…), mobile-friendly
+- 🌙 15 themes (dark, light, system, Dracula, Nord, Gruvbox, Tokyo Night…) plus your own custom colors, mobile-friendly
 
 ---
 
@@ -50,9 +50,10 @@ RDVWR is a single-page Reddit viewer. A Python/Flask backend proxies Reddit's AP
 - Optional Reddit login for voting, commenting and posting (see [Reddit login](#reddit-login))
 - Media support: galleries, Reddit video (HLS + audio sync), YouTube, GIFs etc.
 - 15 themes (dark, light, system, Dracula, Nord, Gruvbox, Tokyo Night…), mobile-friendly
+- Custom theme: pick Theme → Custom in settings and choose your own background, text, border, accent and upvote colors (starting from any built-in theme); the colors are saved in settings backups
 - Works without JavaScript: every page is also server-rendered, with its own cookie-based settings page (`/settings`)
 
-The no-JavaScript settings support themes, all three layouts, feed/comment defaults,
+The no-JavaScript settings support themes (including custom colors), all three layouts, feed/comment defaults,
 the logged-in Home feed choice, server-fetched comment pictures, awards, media privacy,
 and content filters, with a reset-to-defaults button. They are independent of the JS
 app's browser settings. Navigation uses links/forms, comment and spoiler toggles use

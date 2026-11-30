@@ -15,6 +15,7 @@ from core.config import (DEFAULT_SETTINGS, DISABLE_DOWNLOADS, DISABLE_NSFW, DISA
 from parsing.reddit_html import EXTERNAL_MEDIA_CLASS, local_reddit_path
 from parsing.markdown import render_markdown
 from core.ns_prefs import all_prefs, get_pref
+from core import custom_theme
 from core.filters import post_hidden
 from core.base_path import BASE_PATH
 
@@ -342,9 +343,15 @@ def register(app):
         except OSError:
             return '0'
 
+    def _custom_theme_css(theme):
+        if theme != 'custom':
+            return ''
+        return custom_theme.style_rule(custom_theme.get() or custom_theme.DEFAULT)
+
     @app.context_processor
     def _inject_globals():
+        prefs = all_prefs()
         return dict(base_path=BASE_PATH, asset_v=asset_v, proxy_media=app.config['PROXY_MEDIA'], csp_nonce=g.get('csp_nonce', ''),
                     default_settings=DEFAULT_SETTINGS, theme_choices=THEME_CHOICES, reddit_login=reddit_login.login_status(), disable_personalized_home=DISABLE_PERSONALIZED_HOME,
                     nsfw_only_search=NSFW_ONLY_SEARCH and not DISABLE_NSFW, disable_nsfw=DISABLE_NSFW,
-                    ns=all_prefs())
+                    ns=prefs, custom_theme_css=_custom_theme_css(prefs['theme']))

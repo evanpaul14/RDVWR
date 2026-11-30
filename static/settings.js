@@ -1,4 +1,5 @@
 import { THEMES } from './themes.js';
+import { normalizeCustomTheme, applyCustomTheme, DEFAULT_CUSTOM_THEME } from './custom-theme.js';
 import { storeGet, storeSet } from './storage.js';
 
 const KEY = 'rdvwr_settings';
@@ -18,6 +19,7 @@ export const DEFAULTS = {
   homeFeed: 'personalized',
   personalizedHome: true,
   theme: 'dark',
+  customTheme: null, // {bg: '#rrggbb', ...} once the visitor edits the Custom theme (custom-theme.js)
   pagination: false,
   layout: 'card',
   showAvatars: false,
@@ -72,6 +74,7 @@ export function applySettings() {
   document.body.classList.toggle('translate-never', settings.translateButton === 'never');
   const theme = THEMES.includes(settings.theme) ? settings.theme : 'dark';
   for (const t of THEMES) document.body.classList.toggle(`theme-${t}`, t === theme);
+  applyCustomTheme(theme === 'custom' ? normalizeCustomTheme(settings.customTheme) || DEFAULT_CUSTOM_THEME : null);
   const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
   if (bg) document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
 }

@@ -8,6 +8,7 @@ import { getSubs, isSubscribable, MAX_SUBS } from './subscriptions.js';
 import { normalizeSubs, normalizeUsers, normalizeKeywords } from './filters.js';
 import { storeSet } from './storage.js';
 import { THEMES } from './themes.js';
+import { normalizeCustomTheme } from './custom-theme.js';
 import { BASE, escHtml } from './utils.js';
 
 const VERSION = 1;
@@ -72,6 +73,7 @@ function applyBackup({ settings: incoming, subscriptions }) {
     const v = incoming[key];
     if (LISTS[key]) { if (Array.isArray(v)) { settings[key] = LISTS[key](v); applied++; } }
     else if (ENUMS[key]) { if (ENUMS[key].includes(v)) { settings[key] = v; applied++; } }
+    else if (key === 'customTheme') { const c = normalizeCustomTheme(v); if (c) { settings[key] = c; applied++; } }
     else if (typeof v === typeof def) { settings[key] = v; applied++; }
   }
   saveSettings();

@@ -1823,6 +1823,19 @@ a.comment-time:hover { color:var(--ac); }
 }
 .settings-action-btn:hover { color:var(--tx2); border-color:var(--tx3); }
 
+/* ── Custom theme colors (settings panel and noscript form) ──────────────── */
+.settings-custom-theme { padding:2px 0 8px; }
+.custom-theme-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px 12px; padding-top:6px; }
+.custom-theme-color { display:flex; align-items:center; gap:8px; font-size:var(--fs-sm); color:var(--tx2); cursor:pointer; }
+.custom-theme-color input[type="color"] {
+  width:28px; height:22px; padding:0; flex-shrink:0; cursor:pointer;
+  background:none; border:1px solid var(--b2); border-radius:4px;
+}
+.custom-theme-color input[type="color"]::-webkit-color-swatch-wrapper { padding:2px; }
+.custom-theme-color input[type="color"]::-webkit-color-swatch { border:none; border-radius:2px; }
+.custom-theme-color input[type="color"]::-moz-color-swatch { border:none; border-radius:2px; }
+.ns-custom-theme > summary { cursor:pointer; }
+
 /* ── NSFW feed filtering ─────────────────────────────────────────────────── */
 body.nsfw-hide [data-nsfw="1"] { display:none !important; }
 

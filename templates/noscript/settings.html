@@ -34,6 +34,14 @@
 
     <div class="settings-section-title">Appearance</div>
     {{ select_row('theme', 'Theme', '', theme_choices) }}
+    <details class="ns-settings-row ns-settings-row--field ns-custom-theme"{% if prefs.theme == 'custom' %} open{% endif %}>
+      <summary class="ns-settings-row-text"><strong>Custom theme colors</strong><small>Used when Theme is Custom. Saved with the form and included in backups.</small></summary>
+      <div class="custom-theme-grid">
+        {% for key, label in page.custom_color_labels %}
+        <label class="custom-theme-color"><input type="color" name="ct_{{ key }}" value="{{ page.custom_colors[key] }}"><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </details>
     {{ select_row('layout', 'Layout', '', [('card', 'Card'), ('compact', 'Compact'), ('minimal', 'Minimal')]) }}
 
     <div class="settings-section-title">Feed</div>
