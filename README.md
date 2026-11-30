@@ -9,7 +9,7 @@
 - 🚀 Lightweight: 67–79% fewer requests than reddit.com
 - 🔓 No Reddit account required
 - 🖼️ Media support: galleries, Reddit video (HLS + audio sync), YouTube, GIFs etc.
-- 🌙 Dark theme, mobile-friendly
+- 🌙 15 themes (dark, light, system, Dracula, Nord, Gruvbox, Tokyo Night…), mobile-friendly
 
 ---
 
@@ -49,7 +49,7 @@ RDVWR is a single-page Reddit viewer. A Python/Flask backend proxies Reddit's AP
 - Atom feeds for subreddits and users at Reddit's own URLs (`/r/pics.rss`, `/r/pics/top.rss?t=week`, `/user/name.rss`)
 - Optional Reddit login for voting, commenting and posting (see [Reddit login](#reddit-login))
 - Media support: galleries, Reddit video (HLS + audio sync), YouTube, GIFs etc.
-- Dark theme, mobile-friendly
+- 15 themes (dark, light, system, Dracula, Nord, Gruvbox, Tokyo Night…), mobile-friendly
 - Works without JavaScript: every page is also server-rendered, with its own cookie-based settings page (`/settings`)
 
 The no-JavaScript settings support themes, all three layouts, feed/comment defaults,
@@ -154,7 +154,7 @@ setting always overrides these — they're only the starting point (stored in th
 
 | Name | Default | Allowed values |
 |---|---|---|
-| `RDVWR_DEFAULT_THEME` | `dark` | `dark`, `light`, `system` |
+| `RDVWR_DEFAULT_THEME` | `dark` | `dark`, `light`, `system`, `black`, `dracula`, `nord`, `gruvboxdark`, `gruvboxlight`, `tokyonight`, `icebergdark`, `doomone`, `laserwave`, `violet`, `gold`, `rosebox` |
 | `RDVWR_DEFAULT_LAYOUT` | `card` | `card`, `compact`, `minimal` |
 | `RDVWR_DEFAULT_SUB_SORT` | `hot` | `hot`, `new`, `top`, `rising`, `controversial` |
 | `RDVWR_DEFAULT_SUB_TIME` | `day` | `hour`, `day`, `week`, `month`, `year`, `all` |

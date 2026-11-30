@@ -47,7 +47,24 @@ SUB_SORTS     = FEED_SORTS - {'best'}   # sorts offered as a per-visitor default
 TIME_FILTERS  = {"hour", "day", "week", "month", "year", "all"}
 COMMENT_SORTS = {'confidence', 'top', 'new', 'controversial', 'old', 'qa'}
 SEARCH_SORTS  = {'relevance', 'hot', 'top', 'new'}
-THEMES        = {'dark', 'light', 'system'}
+THEME_CHOICES = (  # (value, label) in menu order; static/themes.js mirrors it, static/style.css styles each
+    ('dark', 'Dark'),
+    ('light', 'Light'),
+    ('system', 'System default'),
+    ('black', 'Black'),
+    ('dracula', 'Dracula'),
+    ('nord', 'Nord'),
+    ('gruvboxdark', 'Gruvbox Dark'),
+    ('gruvboxlight', 'Gruvbox Light'),
+    ('tokyonight', 'Tokyo Night'),
+    ('icebergdark', 'Iceberg Dark'),
+    ('doomone', 'Doom One'),
+    ('laserwave', 'Laserwave'),
+    ('violet', 'Violet'),
+    ('gold', 'Gold'),
+    ('rosebox', 'Rosebox'),
+)
+THEMES        = {value for value, _ in THEME_CHOICES}
 LAYOUTS       = {'card', 'compact', 'minimal'}
 
 

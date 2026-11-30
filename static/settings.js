@@ -1,3 +1,4 @@
+import { THEMES } from './themes.js';
 import { storeGet, storeSet } from './storage.js';
 
 const KEY = 'rdvwr_settings';
@@ -69,6 +70,8 @@ export function applySettings() {
   document.body.classList.toggle('minimal-mode', settings.layout === 'minimal');
   document.body.classList.toggle('translate-always', settings.translateButton === 'always');
   document.body.classList.toggle('translate-never', settings.translateButton === 'never');
-  document.body.classList.remove('theme-light', 'theme-dark', 'theme-system');
-  document.body.classList.add(`theme-${settings.theme || 'dark'}`);
+  const theme = THEMES.includes(settings.theme) ? settings.theme : 'dark';
+  for (const t of THEMES) document.body.classList.toggle(`theme-${t}`, t === theme);
+  const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  if (bg) document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
 }

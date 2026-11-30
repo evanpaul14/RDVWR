@@ -3,6 +3,7 @@ import { settings, saveSettings, DEFAULTS } from './settings.js';
 import { clearVisited } from './visited.js';
 import { clearVisitedHiding } from './visited-ui.js';
 import { escHtml } from './utils.js';
+import { THEME_CHOICES } from './themes.js';
 import { parseRoute } from './router.js';
 import { renderRoute } from './nav.js';
 import { retryFeedLoad } from './refresh.js';
@@ -55,13 +56,12 @@ function _settingsHtml(importCode = '') {
     `<select class="settings-select" id="${id}">${opts.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${l}</option>`).join('')}</select>`;
   const chk = (id, checked) =>
     `<input type="checkbox" class="settings-toggle" id="${id}"${checked?' checked':''}>`;
-  const themeOpts = [['dark','Dark'],['light','Light'],['system','System default']];
   const listRow = (id, label, hint, placeholder, items) =>
     `<label class="settings-row settings-row--stack"><span class="settings-label">${label} <span class="settings-hint">(${hint})</span></span><textarea class="settings-input settings-textarea settings-textarea--list" id="${id}" spellcheck="false" autocomplete="off" placeholder="${placeholder}">${escHtml((Array.isArray(items) ? items : []).join('\n'))}</textarea></label>`;
   return `
   <div class="settings-section">
     <div class="settings-section-title">Appearance</div>
-    <label class="settings-row"><span class="settings-label">Theme</span>${sel('s-theme', themeOpts, settings.theme || 'dark')}</label>
+    <label class="settings-row"><span class="settings-label">Theme</span>${sel('s-theme', THEME_CHOICES, settings.theme || 'dark')}</label>
     <label class="settings-row"><span class="settings-label">Layout</span>${sel('s-layout', [['card','Card'],['compact','Compact'],['minimal','Minimal']], settings.layout || 'card')}</label>
   </div>
   <div class="settings-section">

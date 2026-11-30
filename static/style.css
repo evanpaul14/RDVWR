@@ -298,6 +298,104 @@ body.theme-light {
     --shadow-card: 0 2px 10px rgba(0,0,0,.1); --shadow-dropdown: 0 6px 18px rgba(0,0,0,.14);
   }
 }
+/* ── Extra themes: each overrides the :root vars (dark ones keep its shadows) ── */
+body.theme-black { /* Black */
+  --bg:   #000000; --bg2: #0a0a0a; --bg3: #141414;
+  --b:    #1e1e1e; --b2:  #2a2a2a;
+  --tx:   #e2e2e2; --tx2: #b0b0b0; --tx3: #878787;
+  --ac:   #4a9eff; --acd: #122a4c;
+  --up:   #ff6b35;
+  --hdr-bg: rgba(0,0,0,.92); --pvhdr-bg: rgba(0,0,0,.95);
+}
+body.theme-dracula { /* Dracula */
+  --bg:   #21222c; --bg2: #282a36; --bg3: #343746;
+  --b:    #3a3d4e; --b2:  #44475a;
+  --tx:   #f8f8f2; --tx2: #c9cbdc; --tx3: #a2a8c8;
+  --ac:   #bd93f9; --acd: #3a2f5c;
+  --up:   #ffb86c;
+  --hdr-bg: rgba(33,34,44,.92); --pvhdr-bg: rgba(33,34,44,.95);
+}
+body.theme-nord { /* Nord */
+  --bg:   #2e3440; --bg2: #3b4252; --bg3: #434c5e;
+  --b:    #434c5e; --b2:  #4c566a;
+  --tx:   #eceff4; --tx2: #d8dee9; --tx3: #b6bdca;
+  --ac:   #88c0d0; --acd: #2f4a57;
+  --up:   #e3a084;
+  --hdr-bg: rgba(46,52,64,.92); --pvhdr-bg: rgba(46,52,64,.95);
+}
+body.theme-gruvboxdark { /* Gruvbox Dark */
+  --bg:   #1d2021; --bg2: #282828; --bg3: #32302f;
+  --b:    #3c3836; --b2:  #504945;
+  --tx:   #ebdbb2; --tx2: #d5c4a1; --tx3: #a89984;
+  --ac:   #83a598; --acd: #223330;
+  --up:   #fe8019;
+  --hdr-bg: rgba(29,32,33,.92); --pvhdr-bg: rgba(29,32,33,.95);
+}
+body.theme-gruvboxlight { /* Gruvbox Light */
+  --bg:   #f2e5bc; --bg2: #fbf1c7; --bg3: #ebdbb2;
+  --b:    #d5c4a1; --b2:  #bdae93;
+  --tx:   #282828; --tx2: #3c3836; --tx3: #5f564f;
+  --ac:   #076678; --acd: #d3e0cf;
+  --up:   #af3a03;
+  --hdr-bg: rgba(242,229,188,.92); --pvhdr-bg: rgba(242,229,188,.95);
+  --shadow-card: 0 2px 10px rgba(0,0,0,.1); --shadow-dropdown: 0 6px 18px rgba(0,0,0,.14);
+}
+body.theme-tokyonight { /* Tokyo Night */
+  --bg:   #16161e; --bg2: #1a1b26; --bg3: #24283b;
+  --b:    #292e42; --b2:  #3b4261;
+  --tx:   #c0caf5; --tx2: #a9b1d6; --tx3: #8a93c2;
+  --ac:   #7aa2f7; --acd: #283457;
+  --up:   #ff9e64;
+  --hdr-bg: rgba(22,22,30,.92); --pvhdr-bg: rgba(22,22,30,.95);
+}
+body.theme-icebergdark { /* Iceberg Dark */
+  --bg:   #161821; --bg2: #1e2132; --bg3: #272c42;
+  --b:    #2a3048; --b2:  #3d425b;
+  --tx:   #c6c8d1; --tx2: #a8abba; --tx3: #9096ae;
+  --ac:   #84a0c6; --acd: #263049;
+  --up:   #e2a478;
+  --hdr-bg: rgba(22,24,33,.92); --pvhdr-bg: rgba(22,24,33,.95);
+}
+body.theme-doomone { /* Doom One */
+  --bg:   #21242b; --bg2: #282c34; --bg3: #2f343e;
+  --b:    #3a3f4b; --b2:  #4b5263;
+  --tx:   #bbc2cf; --tx2: #a3abb8; --tx3: #979eab;
+  --ac:   #51afef; --acd: #1f3d55;
+  --up:   #da8548;
+  --hdr-bg: rgba(33,36,43,.92); --pvhdr-bg: rgba(33,36,43,.95);
+}
+body.theme-laserwave { /* Laserwave */
+  --bg:   #1f1a25; --bg2: #27212e; --bg3: #322a3b;
+  --b:    #3a3044; --b2:  #4a3e57;
+  --tx:   #ffffff; --tx2: #d7c8e3; --tx3: #aa9ebb;
+  --ac:   #eb64b9; --acd: #3f1d34;
+  --up:   #ffb85b;
+  --hdr-bg: rgba(31,26,37,.92); --pvhdr-bg: rgba(31,26,37,.95);
+}
+body.theme-violet { /* Violet */
+  --bg:   #120f1d; --bg2: #1a1529; --bg3: #231c38;
+  --b:    #2c2445; --b2:  #3a3058;
+  --tx:   #ece6ff; --tx2: #c3b8e3; --tx3: #9a8fbf;
+  --ac:   #a78bfa; --acd: #33245e;
+  --up:   #ff7a59;
+  --hdr-bg: rgba(18,15,29,.92); --pvhdr-bg: rgba(18,15,29,.95);
+}
+body.theme-gold { /* Gold */
+  --bg:   #121008; --bg2: #1a170e; --bg3: #232013;
+  --b:    #2e2a1b; --b2:  #3c3624;
+  --tx:   #f0e9d6; --tx2: #cfc5aa; --tx3: #a39a80;
+  --ac:   #e6b422; --acd: #4a3a0c;
+  --up:   #ff7a3d;
+  --hdr-bg: rgba(18,16,8,.92); --pvhdr-bg: rgba(18,16,8,.95);
+}
+body.theme-rosebox { /* Rosebox */
+  --bg:   #1c1819; --bg2: #242021; --bg3: #2d2829;
+  --b:    #3a3334; --b2:  #4a4142;
+  --tx:   #f0e4e4; --tx2: #cbb9ba; --tx3: #a8959a;
+  --ac:   #e8899a; --acd: #5a2e37;
+  --up:   #f5a97f;
+  --hdr-bg: rgba(28,24,25,.92); --pvhdr-bg: rgba(28,24,25,.95);
+}
 html,body { background:var(--bg); color:var(--tx); font-family:var(--sans); min-height:100vh; }
 /* Overlays lock the page behind them; derived from their open state so closing one can't unlock another */
 body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidden; }

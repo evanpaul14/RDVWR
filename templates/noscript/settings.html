@@ -33,7 +33,7 @@
     <input type="hidden" name="next" value="{{ page.next }}">
 
     <div class="settings-section-title">Appearance</div>
-    {{ select_row('theme', 'Theme', '', [('dark', 'Dark'), ('light', 'Light'), ('system', 'System default')]) }}
+    {{ select_row('theme', 'Theme', '', theme_choices) }}
     {{ select_row('layout', 'Layout', '', [('card', 'Card'), ('compact', 'Compact'), ('minimal', 'Minimal')]) }}
 
     <div class="settings-section-title">Feed</div>

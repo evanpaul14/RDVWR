@@ -367,3 +367,17 @@ def test_post_and_comment_render_raw_markdown_over_incomplete_html(client, monke
     assert doc.select_one('.pv-body input[disabled][checked]')
     assert doc.select_one('.comment-body del').get_text() == 'Comment'
     assert doc.select_one('.comment-body pre code').get_text().strip() == '<literal>'
+
+
+def test_theme_choices_match_js_and_css(client):
+    import re
+    from pathlib import Path
+    static = Path(__file__).resolve().parent.parent / 'static'
+    js = re.findall(r"\['(\w+)', '([^']+)'\]", (static / 'themes.js').read_text())
+    assert js == list(config.THEME_CHOICES)
+    css = (static / 'style.css').read_text()
+    for value, _ in config.THEME_CHOICES:
+        if value not in ('dark', 'system'):
+            assert f'body.theme-{value} ' in css, value
+    options = soup(client.get('/settings')).find(attrs={'name': 'theme'}).find_all('option')
+    assert [o['value'] for o in options] == [v for v, _ in config.THEME_CHOICES]

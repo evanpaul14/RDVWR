@@ -7,6 +7,7 @@ import { settings, DEFAULTS, saveSettings } from './settings.js';
 import { getSubs, isSubscribable, MAX_SUBS } from './subscriptions.js';
 import { normalizeSubs, normalizeUsers, normalizeKeywords } from './filters.js';
 import { storeSet } from './storage.js';
+import { THEMES } from './themes.js';
 import { BASE, escHtml } from './utils.js';
 
 const VERSION = 1;
@@ -14,7 +15,7 @@ const SUBS_KEY = 'rdvwr_subs';
 const EXCLUDED = new Set(['redditCookies']);
 
 const ENUMS = {
-  theme: ['dark', 'light', 'system'],
+  theme: THEMES,
   layout: ['card', 'compact', 'minimal'],
   subSort: ['hot', 'new', 'top', 'rising', 'controversial'],
   subTime: ['hour', 'day', 'week', 'month', 'year', 'all'],
