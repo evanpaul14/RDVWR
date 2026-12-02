@@ -1665,8 +1665,15 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   /* ── Touch targets: increase tap area for small interactive elements ── */
   .comments-link { padding:5px 0; }
   .post-author    { padding:5px 0; }
-  .comment-collapse { padding:5px 9px; font-size:var(--fs-sm); }
   .gallery-btn      { padding:8px 16px; }
+
+  /* ── Card footer: the upvote-ratio bar is a desktop glance detail; the post view
+     still gives the ratio as a number ── */
+  .post-footer .ratio-bar { display:none; }
+
+  /* ── Comment collapse: a plain −/+ rather than a bordered box, so it doesn't push
+     the author name over; its hit area comes from the touch rules ── */
+  .comment-collapse { border-color:transparent; padding:2px 6px 2px 0; font-size:var(--fs-md); }
 
   /* ── Comment tree: reduce indent so deep threads don't overflow ── */
   .comment-replies { margin-left:10px; }
