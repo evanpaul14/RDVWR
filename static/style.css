@@ -1550,7 +1550,6 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   /* Feeds on mobile: dropdown only (subscribed/popular) — saved lives in the bottom bar */
   .feeds-menu:not(.has-menu) { display:none; }
   .feeds-item[data-feed="/saved"] { display:none; }
-  .settings-btn { display:none; }
   .search-container { display:none; }
 
   /* ── Feed: extra bottom padding for bottom nav ── */
@@ -1614,8 +1613,6 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   /* ── Markdown tables: scroll horizontally instead of overflowing ── */
   .md table { display:block; overflow-x:auto; max-width:100%; }
 
-  /* ── Settings: full-page on mobile ── */
-  .settings-panel { width:100%; border-left:none; }
 }
 
 /* ── Spoiler media blur ──────────────────────────────────────────────────── */
@@ -1764,6 +1761,13 @@ a.comment-time:hover { color:var(--ac); }
   overflow:hidden;
 }
 .settings-panel.open { transform:translateX(0); }
+/* Mobile: the bottom bar has the settings button, and the panel takes the whole
+   screen. These sit after the base rules above so they win the cascade. The new-post
+   button (also .settings-btn) stays: the bottom bar has no other way to post. */
+@media (max-width:680px) {
+  #settings-btn { display:none; }
+  .settings-panel { width:100%; border-left:none; }
+}
 
 .settings-header {
   display:flex; align-items:center; justify-content:space-between;
