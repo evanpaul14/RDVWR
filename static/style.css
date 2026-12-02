@@ -437,7 +437,7 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 .feeds-item.active { color:var(--ac); }
 .feeds-item[hidden] { display:none; }
 .search-container { flex:1; position:relative; }
-.pv-search-container { flex:none; width:100%; max-width:280px; }
+.pv-search-container { flex:none; width:100%; }
 .search-container .search-wrap { flex:none; width:100%; }
 .autocomplete-dropdown {
   position:absolute; top:calc(100% + 3px); left:0; right:0; z-index:200;
@@ -1043,7 +1043,8 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 
 .pv-bar {
   height:48px; display:grid; align-items:center;
-  grid-template-columns:1fr auto 1fr;
+  /* Search grows to the post column's text width (.pv-wrap 760px minus padding) when there's room, staying centered over it */
+  grid-template-columns:1fr minmax(280px, 720px) 1fr;
   padding:0 20px; gap:12px;
   border-bottom:1px solid var(--b); flex-shrink:0;
   background:var(--pvhdr-bg); backdrop-filter:blur(12px);
