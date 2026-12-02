@@ -4,12 +4,12 @@ import re
 import html as html_lib
 from curl_cffi.requests.exceptions import Timeout
 from flask import Blueprint, jsonify, request
-from parsing.media_detection import process_post, extract_posts, clean_url
+from parsing.media_detection import process_post, extract_posts, clean_url, banner_url
 from parsing.reddit_html import clean_reddit_html
 from reddit.client import reddit_get
 from reddit.scrape import fetch_listing_ids
 from gql.posts import fetch_gql_feed, fetch_gql_multireddit
-from gql.subreddit import fetch_gql_about, fetch_gql_rules, fetch_gql_weekly
+from gql.subreddit import fetch_gql_about, fetch_gql_rules, fetch_gql_extras
 from gql.wiki import fetch_gql_wiki
 from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_json, server_cache
 from core.helpers import (FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
@@ -255,11 +255,11 @@ def get_posts(subreddit):
 def fetch_about(subreddit, timeout=10):
     """A subreddit's header info. `sidebar` is the raw markdown the JS sidebar renders;
     `sidebar_html` is Reddit's pre-rendered, sanitized copy for the noscript page.
-    The weekly visitor/contribution counts only come from GraphQL, fetched alongside."""
-    resp, weekly = parallel(
+    The weekly counts and ranking only come from GraphQL, fetched alongside."""
+    resp, extras = parallel(
         lambda: reddit_get(f"https://www.reddit.com/r/{subreddit}/about.json",
                            params={"raw_json": 1}, timeout=timeout),
-        lambda: fetch_gql_weekly(subreddit, timeout))
+        lambda: fetch_gql_extras(subreddit, timeout))
     if is_waf_block(resp):
         try:
             return fetch_gql_about(subreddit)
@@ -284,7 +284,10 @@ def fetch_about(subreddit, timeout=10):
         "active":       active,
         "icon":         icon or "",
         "state":        state,
-        **weekly,
+        "created_utc":  int(d.get("created_utc") or 0),
+        "banner":       banner_url(d.get("banner_background_image") or d.get("banner_img")),
+        "banner_mobile": banner_url(d.get("mobile_banner_image")),
+        **extras,
     }
 
 

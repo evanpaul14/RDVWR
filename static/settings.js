@@ -24,6 +24,7 @@ export const DEFAULTS = {
   layout: 'card',
   showAvatars: false,
   showAwards: true,
+  showBanners: false,
   linkExternalMedia: false,
   translateButton: 'auto',
   filterSubs: [],

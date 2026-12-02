@@ -2,10 +2,11 @@
 Reddit's WAF blocks the REST about.json / rules.json (see gql_posts.py for the feeds).
 Results are the dicts routes/subreddit.fetch_about and fetch_rules build."""
 import html as html_lib
+from datetime import datetime
 from gql.client import gql_query
 from gql.richtext import richtext_html
 from core.helpers import UpstreamError
-from parsing.media_detection import clean_url
+from parsing.media_detection import clean_url, banner_url
 from parsing.reddit_html import clean_reddit_html
 
 # UnavailableSubreddit.forbiddenReason -> (state, message, status), matching
@@ -22,12 +23,24 @@ def _unavailable(node, fallback_message="This subreddit is private"):
     return UpstreamError(message, status, state)
 
 
-def weekly_counts(node):
-    """Reddit's weekly visitors and contributions (posts + comments), which replaced its
-    "online now" count; 0 when the node has none."""
-    stats = (node or {}).get("communityStats") or {}
+def community_extras(node):
+    """What only GraphQL knows about a subreddit: Reddit's weekly visitors and contributions
+    (posts + comments), which replaced its "online now" count, and its topic ranking
+    ("#1 in History"). Zeros / "" when the node has none."""
+    node = node or {}
+    stats = node.get("communityStats") or {}
+    topics = (node.get("taxonomy") or {}).get("taxonomyTopics") or []
     return {"weekly_visitors":      int(stats.get("weeklyActiveUsersCount") or 0),
-            "weekly_contributions": int(stats.get("weeklyContributionsCount") or 0)}
+            "weekly_contributions": int(stats.get("weeklyContributionsCount") or 0),
+            "ranking":              next((t.get("displayCopy") for t in topics if t.get("displayCopy")), "")}
+
+
+def _created_utc(iso):
+    """Epoch seconds from GraphQL's "2011-08-28T05:07:30.574000+0000", 0 if unparseable."""
+    try:
+        return int(datetime.strptime(iso, "%Y-%m-%dT%H:%M:%S.%f%z").timestamp())
+    except (TypeError, ValueError):
+        return 0
 
 
 def _info(subreddit, timeout):
@@ -36,12 +49,12 @@ def _info(subreddit, timeout):
     return (data.get("data") or {}).get("subredditInfoByName")
 
 
-def fetch_gql_weekly(subreddit, timeout=10):
-    """Just the weekly counts, for fetch_about (the REST about.json lacks them); zeros on any failure."""
+def fetch_gql_extras(subreddit, timeout=10):
+    """community_extras, for fetch_about (the REST about.json lacks them); empty on any failure."""
     try:
-        return weekly_counts(_info(subreddit, timeout))
+        return community_extras(_info(subreddit, timeout))
     except Exception:
-        return weekly_counts(None)
+        return community_extras(None)
 
 
 def fetch_gql_about(subreddit, timeout=15):
@@ -66,7 +79,10 @@ def fetch_gql_about(subreddit, timeout=15):
         "active":       0,
         "icon":         clean_url((styles.get("legacyIcon") or {}).get("url") or styles.get("icon") or ""),
         "state":        state,
-        **weekly_counts(node),
+        "created_utc":  _created_utc(node.get("createdAt")),
+        "banner":       banner_url(styles.get("bannerBackgroundImage") or styles.get("legacyBannerBackgroundImage")),
+        "banner_mobile": banner_url(styles.get("mobileBannerImage")),
+        **community_extras(node),
     }
 
 

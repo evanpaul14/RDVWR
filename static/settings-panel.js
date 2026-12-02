@@ -86,6 +86,7 @@ function _settingsHtml(importCode = '') {
     <label class="settings-row"><span class="settings-label">Theme</span>${sel('s-theme', THEME_CHOICES, settings.theme || 'dark')}</label>
     ${_customThemeHtml(sel)}
     <label class="settings-row"><span class="settings-label">Layout</span>${sel('s-layout', [['card','Card'],['compact','Compact'],['minimal','Minimal']], settings.layout || 'card')}</label>
+    <label class="settings-row"><span class="settings-label">Show subreddit banners</span>${chk('s-show-banners', settings.showBanners)}</label>
   </div>
   <div class="settings-section">
     <div class="settings-section-title">Feed</div>
@@ -205,6 +206,11 @@ function bindSettingEvents() {
     settings.showAvatars = e.target.checked;
     saveSettings();
     if (postView.classList.contains('open')) changeCommentSort(state.currentCommentSort);
+  });
+  settingsBody.querySelector('#s-show-banners').addEventListener('change', e => {
+    settings.showBanners = e.target.checked;
+    saveSettings();
+    retryFeedLoad();
   });
   settingsBody.querySelector('#s-show-awards').addEventListener('change', e => {
     settings.showAwards = e.target.checked;

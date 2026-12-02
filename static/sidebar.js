@@ -100,6 +100,13 @@ export async function toggleSidebar(sub) {
         <div class="sidebar-desc md">${renderMd(about.sidebar || about.description)}</div>
       </div>`;
     }
+    if (about.ranking || about.created_utc) {
+      html += `<div class="sidebar-section">
+        <div class="sidebar-section-title">Community</div>
+        ${about.ranking ? `<div class="sidebar-desc">${escHtml(about.ranking)}</div>` : ''}
+        ${about.created_utc ? `<div class="sidebar-desc">Created ${fmtDate(about.created_utc)}</div>` : ''}
+      </div>`;
+    }
     if (rulesData.rules?.length) {
       const rulesHtml = rulesData.rules.map((r, i) =>
         `<li class="sidebar-rule"><span class="sidebar-rule-num">${i+1}.</span>${escHtml(r.short_name)}</li>`

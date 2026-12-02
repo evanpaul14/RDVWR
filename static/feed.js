@@ -319,12 +319,14 @@ export async function loadAbout(sub) {
     }
     // Metadata can finish after the user has left this feed.
     if (!onCurrentRoute() || myGen !== state.feedGen || state.currentSub.toLowerCase() !== key) return;
-    document.getElementById('ctx-icon-wrap').innerHTML = d.icon
-      ? `<img class="ctx-icon" src="${escHtml(d.icon)}" alt="" data-onerror="hide">` : '';
+    document.getElementById('ctx-icon-wrap').innerHTML =
+      (settings.showBanners && d.banner ? `<picture class="ctx-banner">${d.banner_mobile
+        ? `<source media="(max-width: 600px)" srcset="${escHtml(d.banner_mobile)}">` : ''}<img src="${escHtml(d.banner)}" alt="" data-onerror="remove-parent"></picture>` : '')
+      + (d.icon ? `<img class="ctx-icon" src="${escHtml(d.icon)}" alt="" data-onerror="hide">` : '');
     document.getElementById('ctx-title').textContent = d.title || `r/${sub}`;
     const activePart = d.active ? ` · <span>${fmtNum(d.active)}</span> online` : '';
-    const weeklyPart = (d.weekly_visitors ? ` · <span>${fmtNum(d.weekly_visitors)}</span> weekly visitors` : '')
-      + (d.weekly_contributions ? ` · <span>${fmtNum(d.weekly_contributions)}</span> weekly contributions` : '');
+    const weeklyPart = (d.weekly_visitors ? ` · <span title="Visitors this week">${fmtNum(d.weekly_visitors)}</span> visitors` : '')
+      + (d.weekly_contributions ? ` · <span title="Posts and comments this week">${fmtNum(d.weekly_contributions)}</span> contributions` : '');
     const statePart = d.state ? ` · <span class="ctx-state">${escHtml(SUB_STATE_LABELS[d.state] || d.state)}</span>` : '';
     document.getElementById('ctx-stats').innerHTML = `<span>${fmtNum(d.subscribers)}</span> members${activePart}${weeklyPart}${statePart}`;
     ctxInfo.classList.add('visible');

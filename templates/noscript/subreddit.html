@@ -21,20 +21,25 @@
   {% set stats -%}
     <span>{{ about.subscribers | fmtnum }}</span> members
     {%- if about.active %} &middot; <span>{{ about.active | fmtnum }}</span> online{% endif -%}
-    {%- if about.weekly_visitors %} &middot; <span>{{ about.weekly_visitors | fmtnum }}</span> weekly visitors{% endif -%}
-    {%- if about.weekly_contributions %} &middot; <span>{{ about.weekly_contributions | fmtnum }}</span> weekly contributions{% endif -%}
+    {%- if about.weekly_visitors %} &middot; <span title="Visitors this week">{{ about.weekly_visitors | fmtnum }}</span> visitors{% endif -%}
+    {%- if about.weekly_contributions %} &middot; <span title="Posts and comments this week">{{ about.weekly_contributions | fmtnum }}</span> contributions{% endif -%}
     {%- if about.state %} &middot; <span class="ctx-state">{{ SUB_STATE_LABELS.get(about.state, about.state) }}</span>{% endif -%}
   {%- endset %}
-  {{ ui.ctx_header(about.title or 'r/' ~ page.sub, stats, about.icon, ctx_actions) }}
+  {{ ui.ctx_header(about.title or 'r/' ~ page.sub, stats, about.icon, ctx_actions, about.banner if ns.show_banners else '', about.banner_mobile) }}
 {% else %}
   {{ ui.ctx_header('r/' ~ page.sub, '', '', ctx_actions) }}
 {% endif %}
 
-{% if (about and (about.sidebar_html or about.description)) or page.rules or page.widgets %}
+{% set has_about = about and (about.sidebar_html or about.description or about.ranking or about.created_utc) %}
+{% if has_about or page.rules or page.widgets %}
   <div class="ns-about-panel">
-    {% if about and (about.sidebar_html or about.description) %}
+    {% if has_about %}
       <details class="ns-about"><summary>About community</summary>
-        <div class="sidebar-section"><div class="sidebar-desc md">{% if about.sidebar_html %}{{ about.sidebar_html | md }}{% else %}{{ about.description | mdtext }}{% endif %}</div></div>
+        {% if about.sidebar_html or about.description %}<div class="sidebar-section"><div class="sidebar-desc md">{% if about.sidebar_html %}{{ about.sidebar_html | md }}{% else %}{{ about.description | mdtext }}{% endif %}</div></div>{% endif %}
+        {% if about.ranking or about.created_utc %}<div class="sidebar-section"><div class="sidebar-section-title">Community</div>
+          {% if about.ranking %}<div class="sidebar-desc">{{ about.ranking }}</div>{% endif %}
+          {% if about.created_utc %}<div class="sidebar-desc">Created {{ about.created_utc | fmtdate }}</div>{% endif %}
+        </div>{% endif %}
       </details>
     {% endif %}
     {% if page.rules %}

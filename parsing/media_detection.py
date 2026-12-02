@@ -54,6 +54,16 @@ def clean_url(url):
     return url.replace("&amp;", "&") if url else None
 
 
+def banner_url(url):
+    """A subreddit banner URL, "" for none. Reddit signs its styles.redditmedia.com banners
+    resized to width=4000, scaling a 2000px upload up to ~3x its bytes; without the query
+    the same URL serves the original upload."""
+    url = clean_url(url) or ""
+    if (urlparse(url).hostname or "") == "styles.redditmedia.com":
+        return url.split("?", 1)[0]
+    return url
+
+
 REDDIT_PREVIEW_HOSTS = ('preview.redd.it', 'cf.preview.redd.it', 'external-preview.redd.it')
 
 

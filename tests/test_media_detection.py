@@ -509,3 +509,10 @@ class TestExtractPosts:
 def test_proxy_hls_drops_query():
     url = "https://v.redd.it/abc123/HLSPlaylist.m3u8?a=1&v=1&f=sd"
     assert proxy_hls(url) == "/api/m/v.redd.it/abc123/HLSPlaylist.m3u8"
+
+
+def test_banner_url_drops_reddit_resize_query():
+    from parsing.media_detection import banner_url
+    assert banner_url("https://styles.redditmedia.com/t5_x/styles/b.jpg?width=4000&amp;s=abc") == "https://styles.redditmedia.com/t5_x/styles/b.jpg"
+    assert banner_url("https://b.thumbs.redditmedia.com/x.png") == "https://b.thumbs.redditmedia.com/x.png"
+    assert banner_url(None) == "" and banner_url("") == ""

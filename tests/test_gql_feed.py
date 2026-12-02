@@ -265,19 +265,25 @@ def test_gql_about_maps_to_rest_shape():
     assert a["icon"] == "https://b.thumbs.redditmedia.com/i.png"
 
 
-def test_gql_about_weekly_counts():
-    node = about_node(communityStats={"weeklyActiveUsersCount": 4088390, "weeklyContributionsCount": 63142.0})
+def test_gql_about_extras():
+    node = about_node(communityStats={"weeklyActiveUsersCount": 4088390, "weeklyContributionsCount": 63142.0},
+                      taxonomy={"taxonomyTopics": [{"displayCopy": "#1 in History"}]},
+                      createdAt="2011-08-28T05:07:30.574000+0000",
+                      styles={"bannerBackgroundImage": "https://styles.redditmedia.com/b.jpg"})
     with patch.object(gql_subreddit, "gql_query", about_response(node)):
         a = fetch_gql_about("x")
-        assert gql_subreddit.fetch_gql_weekly("x") == {"weekly_visitors": 4088390, "weekly_contributions": 63142}
-    assert (a["weekly_visitors"], a["weekly_contributions"]) == (4088390, 63142)
+        assert gql_subreddit.fetch_gql_extras("x") == {"weekly_visitors": 4088390, "weekly_contributions": 63142,
+                                                       "ranking": "#1 in History"}
+    assert (a["weekly_visitors"], a["weekly_contributions"], a["ranking"]) == (4088390, 63142, "#1 in History")
+    assert a["created_utc"] == 1314508050 and a["banner"] == "https://styles.redditmedia.com/b.jpg"
     with patch.object(gql_subreddit, "gql_query", about_response(about_node())):
-        assert fetch_gql_about("x")["weekly_visitors"] == 0
+        a = fetch_gql_about("x")
+    assert (a["weekly_visitors"], a["ranking"], a["created_utc"], a["banner"]) == (0, "", 0, "")
 
 
-def test_gql_weekly_failure_is_zero():
+def test_gql_extras_failure_is_empty():
     with patch.object(gql_subreddit, "gql_query", side_effect=RuntimeError("down")):
-        assert gql_subreddit.fetch_gql_weekly("x") == {"weekly_visitors": 0, "weekly_contributions": 0}
+        assert gql_subreddit.fetch_gql_extras("x") == {"weekly_visitors": 0, "weekly_contributions": 0, "ranking": ""}
 
 
 @pytest.mark.parametrize("node,status,state", [

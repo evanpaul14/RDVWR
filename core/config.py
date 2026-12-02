@@ -123,6 +123,7 @@ DEFAULT_SETTINGS = {
     'pagination':        bool_env('RDVWR_DEFAULT_PAGINATION', False),
     'showAvatars':       bool_env('RDVWR_DEFAULT_SHOW_AVATARS', False),
     'showAwards':        bool_env('RDVWR_DEFAULT_SHOW_AWARDS', True),
+    'showBanners':       bool_env('RDVWR_DEFAULT_SHOW_BANNERS', False),
     'linkExternalMedia': bool_env('RDVWR_DEFAULT_LINK_EXTERNAL_MEDIA', False),
     'translateButton':   enum_env('RDVWR_DEFAULT_TRANSLATE_BUTTON', 'auto', {'auto', 'always', 'never'}),
     'nsfwBlur':          bool_env('RDVWR_DEFAULT_NSFW_BLUR', False),

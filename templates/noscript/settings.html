@@ -43,6 +43,7 @@
       </div>
     </details>
     {{ select_row('layout', 'Layout', '', [('card', 'Card'), ('compact', 'Compact'), ('minimal', 'Minimal')]) }}
+    {{ check_row('show_banners', 'Show subreddit banners', 'Show the banner image above a subreddit\'s feed.') }}
 
     <div class="settings-section-title">Feed</div>
     {{ select_row('sub_sort', 'Default sort', 'Used when browsing a subreddit without picking a sort.', [('hot', 'Hot'), ('new', 'New'), ('top', 'Top'), ('rising', 'Rising'), ('controversial', 'Controversial')]) }}
