@@ -1146,6 +1146,14 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 .pv-actions svg { width:13px; height:13px; flex-shrink:0; }
 .pv-actions .save-btn.is-saved, .pv-actions .share-copied { color:var(--ac); }
 .pv-actions .pv-act-reddit { display:none; }
+.minimal-mode .pv-actions svg { display:none; } /* minimal: words only */
+/* Desktop: the line sits in the meta row (placePvActions), its links as the row's own items. */
+.pv-meta .pv-actions { display:contents; }
+.pv-meta .pv-actions > * { font-size:inherit; margin:0; min-height:0; }
+.pv-meta .pv-actions svg { width:11px; height:11px; }
+/* No-JS page: both copies are rendered and the width picks one. */
+.pv-actions-under { display:none; }
+@media (max-width:680px) { .pv-meta .pv-actions-in-meta { display:none; } .pv-actions-under { display:flex; } }
 @media (max-width:680px) { .pv-actions .pv-act-reddit { display:inline-flex; } }
 /* Touch: 44px tall hit areas; the negative margin keeps the line itself short. */
 @media (hover:none) and (pointer:coarse) {

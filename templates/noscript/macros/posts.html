@@ -336,6 +336,13 @@
   {%- set b = badges(p) -%}
   {%- if b | trim %}<div class="post-meta-top" style="margin-bottom:10px">{{ b }}</div>{% endif %}
   <h1 class="pv-title{{ ' is-italic' if p.is_self }}">{{ p.title }}</h1>
+  {#- The JS post view's action line (share and save need JS, so only these two): in the
+      meta row on desktop and under the post on phones, which CSS picks between. #}
+  {%- set dupes = not minimal and not p.is_self and not p.crosspost_from and not p.linked_post -%}
+  {%- set ns_actions -%}
+    {%- if dupes %}<a class="share-btn" href="/r/{{ p.subreddit }}/duplicates/{{ p.id }}"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M11 3V2.5A1.5 1.5 0 0 0 9.5 1h-7A1.5 1.5 0 0 0 1 2.5v7A1.5 1.5 0 0 0 2.5 11H3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span class="pv-lbl">duplicates</span></a>{% endif %}
+    {%- if dl and not minimal %}<a class="share-btn" href="{{ dl }}" download title="Download media" aria-label="Download media"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pv-lbl">download</span></a>{% endif %}
+  {%- endset %}
   <div class="pv-meta pv-meta-ns">
     <span class="up">&#9650; {{ p.score | fmtnum }}</span>{{ vote_form('t3_' ~ p.id, p.likes) }}
     {%- if not minimal %}<span title="{{ p.upvote_ratio }}% upvoted">{{ p.upvote_ratio }}%<span class="pv-lbl"> upvoted</span></span>{% endif %}
@@ -343,6 +350,7 @@
     <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
       {%- if p.is_self and not p.archived %}{{ original_link('/r/' ~ p.subreddit ~ '/comments/' ~ p.id ~ '?original=1', page.original if page.original and page.original.kind == 'post' else None) }}{% endif %}{% endif %}</span>
     <span>{{ p.num_comments | fmtnum }} comments</span>
+    {%- if ns_actions | trim %}<span class="pv-actions pv-actions-in-meta">{{ ns_actions }}</span>{% endif %}
     <a class="meta-item link" href="{{ p.permalink.rstrip('/') ~ '/' ~ page.comment_id ~ '/' if page.comment_id and p.permalink else p.permalink }}" target="_blank" rel="noopener">reddit.com &#8599;</a>
     {{ awards(p.awards) }}
   </div>
@@ -359,12 +367,5 @@
     {{ veiled(p, '<div class="pv-body md">' | safe ~ (p.selftext | mdbody(p.selftext_html)) ~ '</div>' | safe, spoiler=False) }}
   {%- endif -%}
   {%- if page.original and page.original.kind == 'post' %}{{ edit_diff(page.original) }}{% endif -%}
-  {#- The JS post view's action row; share and save need JS, so only these two. #}
-  {%- set dupes = not minimal and not p.is_self and not p.crosspost_from and not p.linked_post -%}
-  {%- if dupes or (dl and not minimal) %}
-  <div class="pv-actions">
-    {%- if dupes %}<a class="share-btn" href="/r/{{ p.subreddit }}/duplicates/{{ p.id }}"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M11 3V2.5A1.5 1.5 0 0 0 9.5 1h-7A1.5 1.5 0 0 0 1 2.5v7A1.5 1.5 0 0 0 2.5 11H3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span class="pv-lbl">duplicates</span></a>{% endif %}
-    {%- if dl and not minimal %}<a class="share-btn" href="{{ dl }}" download title="Download media" aria-label="Download media"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pv-lbl">download</span></a>{% endif %}
-  </div>
-  {%- endif -%}
+  {%- if ns_actions | trim %}<div class="pv-actions pv-actions-under">{{ ns_actions }}</div>{% endif -%}
 {%- endmacro %}

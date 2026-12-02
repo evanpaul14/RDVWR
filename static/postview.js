@@ -62,7 +62,9 @@ function buildDownloadBtn(p) {
 // The meta row shows labels ("share", "% upvoted"…) and poster flair while it fits
 // on one line; once it would wrap, .pv-meta-compact drops them to icons only.
 function _wraps(el) {
-  const kids = [...el.children].filter(k => k.offsetParent !== null);
+  // On desktop the action line sits in the row as display:contents, so its links count as the row's own.
+  const kids = [...el.children].flatMap(k => k.classList.contains('pv-actions') ? [...k.children] : [k])
+    .filter(k => k.offsetParent !== null);
   if (kids.length < 2) return false;
   const first = kids[0].getBoundingClientRect();
   return kids.some(k => k.getBoundingClientRect().top >= first.bottom);
@@ -93,6 +95,18 @@ function fitPvMeta(el) {
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const postView    = document.getElementById('post-view');
 const pvContent   = document.getElementById('pv-content');
+
+// ── Action line placement ─────────────────────────────────────────────────────
+// Desktop keeps the post's actions in the meta row; phones show them on their own
+// line under the post. One element is moved rather than two rendered, so download
+// placeholders (found by querySelector) and save state stay single.
+const _phoneMq = matchMedia('(max-width:680px)');
+function placePvActions() {
+  const actions = pvContent.querySelector('.pv-actions');
+  const slot = pvContent.querySelector(_phoneMq.matches ? '.pv-slot-under' : '.pv-slot-meta');
+  if (actions && slot && actions.nextElementSibling !== slot) slot.before(actions);
+}
+_phoneMq.addEventListener?.('change', placePvActions);
 const pvScroll    = document.getElementById('pv-scroll');
 const pvOpen      = document.getElementById('pv-open');
 const pvBreadcrumb = document.getElementById('pv-breadcrumb');
@@ -414,8 +428,8 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
     const linksOut = !p.crosspost_from && !p.linked_post && linksOutMedia(p, true);
     const articleUrl = settings.layout === 'minimal' ? '' : linksOut ? mediaLinkHref(p) : isArticle ? p.url : '';
 
-    // What you can do with the post sits under it, each action an icon and a word:
-    // minimal keeps its shorter set (no duplicates or download).
+    // What you can do with the post, each action an icon and a word (placePvActions puts
+    // the line in the meta row on desktop, under the post on phones): minimal keeps its shorter set (no duplicates or download).
     const minimal = settings.layout === 'minimal';
     const sharePath = `/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}`;
     const dupesPath = `/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}`;
@@ -438,6 +452,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
+        <span class="pv-slot-meta" hidden></span>
         ${renderAwards(p.awards)}
       </div>` : `
       <div class="pv-meta">
@@ -448,6 +463,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
+        <span class="pv-slot-meta" hidden></span>
         ${renderAwards(p.awards)}
       </div>`}
       ${crosspostHtml}
@@ -455,6 +471,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
       ${articleUrl ? `<div class="pv-article-box"><a class="pv-article-link" href="${escHtml(articleUrl)}" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M7 1h4m0 0v4m0-4L5.5 6.5M1 3h3.5M1 9h10M1 6h1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${escHtml(articleUrl)}</span></a><div class="pv-article-desc" data-og-url="${escHtml(articleUrl)}"></div></div>` : ''}
       ${bodyHtml}
       ${actionsHtml}
+      <span class="pv-slot-under" hidden></span>
       <div class="pv-divider">
         <div class="pv-divider-line"></div>
       </div>
@@ -465,6 +482,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
 
     setPvOpenHref();
     scrollRow(pvContent.querySelector('.comment-sort-bar'));
+    placePvActions();
     fitPvMeta(pvContent.querySelector('.pv-meta'));
     initMedia(pvContent);
     initGifVideos(pvContent);
