@@ -31,7 +31,7 @@ def test_backoff_does_not_exceed_deadline():
         sleep.assert_not_called()
 
 
-def test_feed_fallback_uses_rest_budget():
+def test_feed_fallback_uses_rest_budget(rest_first):
     cache._fetch_cache.clear()
     clock = [100.0]
     def rest(*args, **kwargs):

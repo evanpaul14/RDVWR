@@ -549,7 +549,7 @@ class TestUserAbout:
         assert resp.status_code == 404
 
     @patch.object(reddit_client.SESSION, "get")
-    def test_rest_is_tried_first_and_graphql_left_alone(self, mock_get, client, monkeypatch):
+    def test_logged_in_rest_is_tried_first_and_graphql_left_alone(self, mock_get, client, monkeypatch, rest_first):
         mock_get.return_value = _session_get({"data": {"name": "restuser", "link_karma": 1, "comment_karma": 2}})
         gql = MagicMock(side_effect=AssertionError("GraphQL must not run when REST answers"))
         monkeypatch.setattr(users_routes, "fetch_gql_user_about", gql)
@@ -564,13 +564,26 @@ class TestUserAbout:
         assert client.get("/api/user/gqluser/about").get_json() == about
 
     @patch.object(reddit_client.SESSION, "get")
-    def test_waf_block_with_graphql_failing_reports_the_block(self, mock_get, client, monkeypatch):
+    def test_waf_block_with_graphql_failing_reports_the_block(self, mock_get, client, monkeypatch, rest_first):
         mock_get.return_value = _session_get(status_code=403, headers={"Content-Type": "text/html"})
         monkeypatch.setattr(users_routes, "fetch_gql_user_about", lambda *a, **kw: None)
         assert client.get("/api/user/gqluser2/about").status_code == 403
 
     @patch.object(reddit_client.SESSION, "get")
-    def test_missing_user_does_not_ask_graphql(self, mock_get, client, monkeypatch):
+    def test_anonymous_graphql_answers_first(self, mock_get, client, monkeypatch):
+        about = {"name": "gqlfirst", "karma_total": 3}
+        monkeypatch.setattr(users_routes, "fetch_gql_user_about", lambda *a, **kw: about)
+        assert client.get("/api/user/gqlfirst/about").get_json() == about
+        mock_get.assert_not_called()
+
+    @patch.object(reddit_client.SESSION, "get")
+    def test_anonymous_missing_user_with_rest_blocked_is_404(self, mock_get, client, monkeypatch):
+        mock_get.return_value = _session_get(status_code=403, headers={"Content-Type": "text/html"})
+        monkeypatch.setattr(users_routes, "fetch_gql_user_about", lambda *a, **kw: None)
+        assert client.get("/api/user/gqlnobody/about").status_code == 404
+
+    @patch.object(reddit_client.SESSION, "get")
+    def test_missing_user_does_not_ask_graphql(self, mock_get, client, monkeypatch, rest_first):
         mock_get.return_value = _session_get(status_code=404)
         gql = MagicMock(side_effect=AssertionError("a 404 is not a block"))
         monkeypatch.setattr(users_routes, "fetch_gql_user_about", gql)

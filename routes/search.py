@@ -8,7 +8,7 @@ from reddit.client import reddit_get
 from gql.search import fetch_gql_search_posts, fetch_gql_search_users, fetch_gql_search_communities
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
 from core.helpers import (FEED_LIMIT, error_response, hydrate_linked_posts, is_waf_block, log,
-    UpstreamError)
+    GqlFirst, UpstreamError)
 from core.config import SEARCH_SORTS
 
 bp = Blueprint("search", __name__)
@@ -66,14 +66,22 @@ def fetch_search_posts(q, sort='relevance', t='all', sub='', nsfw=False, after='
         params["restrict_sr"] = 1
     if after:
         params["after"] = after
+
+    def via_gql():
+        feed = fetch_gql_search_posts(q, sort, t, sub, after)
+        hydrate_linked_posts(feed["posts"])
+        if nsfw_only:
+            feed["posts"] = [p for p in feed["posts"] if p.get("over_18")]
+        return feed
+    # GraphQL answers first, except for searches that want NSFW results (it has none) and
+    # pages of a REST search (their cursor is a post fullname)
+    first = GqlFirst(via_gql, "post search", run=not nsfw and not after.startswith("t3_"))
+    if first.ok:
+        return first.value
     resp = reddit_get(url, params=params, timeout=timeout)
-    if is_waf_block(resp):
+    if is_waf_block(resp) and first.waf_fallback():
         try:   # NSFW results are unavailable through the fallback (see gql_search)
-            feed = fetch_gql_search_posts(q, sort, t, sub, after)
-            hydrate_linked_posts(feed["posts"])
-            if nsfw_only:
-                feed["posts"] = [p for p in feed["posts"] if p.get("over_18")]
-            return feed
+            return via_gql()
         except Exception as e:
             log.warning("gql post search failed q=%r: %s", q, e)
     if resp.status_code != 200:
@@ -141,9 +149,14 @@ def _community(d):
 
 @budgeted
 def fetch_search_communities(q, after='', timeout=10):
-    """Community search: Reddit's REST search, else the app's GraphQL search, else (first
-    page only, no paging) the subreddit autocomplete. A page cursor goes back to the search
-    that gave it: REST cursors are subreddit fullnames, anything else is GraphQL's."""
+    """Community search: the app's GraphQL search, else Reddit's REST search (first for the
+    logged-in account), else (first page only, no paging) the subreddit autocomplete. A page
+    cursor goes back to the search that gave it: REST cursors are subreddit fullnames,
+    anything else is GraphQL's."""
+    first = GqlFirst(lambda: fetch_gql_search_communities(q, after, nsfw=not DISABLE_NSFW),
+                     "community search", run=not after.startswith("t5_"))
+    if first.ok:
+        return first.value
     things = None
     if not after or after.startswith("t5_"):
         things, next_after = _search_things(q, "t5", after, timeout)
@@ -151,6 +164,8 @@ def fetch_search_communities(q, after='', timeout=10):
         return {"communities": [_community(d) for d in things if not (DISABLE_NSFW and d.get("over_18"))],
                 "after": next_after}
     try:
+        if first.tried:
+            raise first.error
         return fetch_gql_search_communities(q, after, nsfw=not DISABLE_NSFW)
     except Exception as e:
         if after:
@@ -162,8 +177,15 @@ def fetch_search_communities(q, after='', timeout=10):
 
 @budgeted
 def fetch_search_users(q, after='', timeout=10):
+    """User search: the app's GraphQL search, else Reddit's REST search (first for the
+    logged-in account, and for the pages of a REST search, whose cursor is a fullname)."""
+    first = GqlFirst(lambda: fetch_gql_search_users(q, after), "user search", run=not after.startswith("t2_"))
+    if first.ok:
+        return first.value
     things, next_after = _search_things(q, "t2", after, timeout)
     if things is None:   # REST blocked
+        if first.tried:
+            raise first.error
         return fetch_gql_search_users(q, after)
     results = [{
         "name":          d.get("name", ""),

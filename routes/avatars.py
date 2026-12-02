@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from parsing.media_detection import clean_url
 from reddit.client import reddit_get
 from gql.client import fetch_gql_user_about
-from core.helpers import USERNAME_RE, is_waf_block, log
+from core.helpers import USERNAME_RE, is_waf_block, log, GqlFirst
 from core.cache import TTLCache, CACHE_MISS, cached_json
 
 bp = Blueprint("avatars", __name__)
@@ -28,19 +28,24 @@ THREAD_MAX_DEPTH = 4  # mirrors static/render.js — replies past this depth are
 _avatar_cache = TTLCache(5000, name='avatar')
 AVATAR_CACHE_TTL = 6 * 3600
 
+def _rest_user_icon(username, gql_tried):
+    resp = reddit_get(f"https://www.reddit.com/user/{username}/about.json",
+                      params={"raw_json": 1}, timeout=6, waf_key="user_about")
+    if resp.status_code == 200:
+        d = resp.json().get("data", {})
+        return clean_url(d.get("icon_img") or d.get("snoovatar_img") or "") or None
+    if is_waf_block(resp) and not gql_tried:   # Reddit blocks this IP's REST requests: ask the app's GraphQL API
+        return (fetch_gql_user_about(username, timeout=6) or {}).get("icon") or None
+    return None
+
+
 def _fetch_user_icon(username):
     hit = _avatar_cache.get(username)
     if hit is not CACHE_MISS:
         return hit
-    icon = None
+    first = GqlFirst(lambda: (fetch_gql_user_about(username, timeout=6) or {}).get("icon") or None, "avatar")
     try:
-        resp = reddit_get(f"https://www.reddit.com/user/{username}/about.json",
-                           params={"raw_json": 1}, timeout=6, waf_key="user_about")
-        if resp.status_code == 200:
-            d = resp.json().get("data", {})
-            icon = clean_url(d.get("icon_img") or d.get("snoovatar_img") or "") or None
-        elif is_waf_block(resp):   # Reddit blocks this IP's REST requests: ask the app's GraphQL API
-            icon = (fetch_gql_user_about(username, timeout=6) or {}).get("icon") or None
+        icon = first.value if first.ok else _rest_user_icon(username, first.tried)
     except Exception as e:
         log.warning("avatar fetch failed user=%s: %s", username, e)
         icon = None

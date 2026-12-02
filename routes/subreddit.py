@@ -14,7 +14,7 @@ from gql.wiki import fetch_gql_wiki
 from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_json, server_cache
 from core.helpers import (FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
     add_time_param, feed_time, fetch_posts_by_id, error_response, validate_params,
-    hydrate_linked_posts, is_waf_block, log, parallel, UpstreamError)
+    hydrate_linked_posts, is_waf_block, log, parallel, GqlFirst, UpstreamError)
 from core.config import FEED_SORTS
 
 bp = Blueprint("subreddit", __name__)
@@ -186,6 +186,12 @@ def _scraped_combined_feed(subreddit, sort, after):
     return {"posts": posts, "after": f"t3_{next_id}" if next_id else None}
 
 
+def _gql_feed(subreddit, sort, t, after):
+    feed = fetch_gql_feed(subreddit, sort, t, after)
+    hydrate_linked_posts(feed["posts"])
+    return feed
+
+
 @fetch_cache(CACHE_TTL_FEED)
 @budgeted
 def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout=10):
@@ -198,6 +204,11 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
+    # The app's GraphQL feed answers first; it has no combined (a+b) feeds or quarantine opt-in
+    first = GqlFirst(lambda: _gql_feed(subreddit, sort, t, after), "feed",
+                     run='+' not in subreddit and not quarantine_opt_in)
+    if first.ok:
+        return first.value
     resp = reddit_get(url, quarantine=bool(quarantine_opt_in), params=params, timeout=timeout)
     if resp.status_code != 200:
         if '+' in subreddit and sort in ("new", "rising"):
@@ -206,12 +217,10 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout
                 return _scraped_combined_feed(subreddit, sort, after)
             except Exception as e:
                 log.warning("scraped combined feed failed sub=%s sort=%s: %s", subreddit, sort, e)
-        if is_waf_block(resp) and '+' not in subreddit:
+        if is_waf_block(resp) and '+' not in subreddit and first.waf_fallback():
             # Reddit blocks this IP's REST requests: the app's GraphQL endpoint still answers
             try:
-                feed = fetch_gql_feed(subreddit, sort, t, after)
-                hydrate_linked_posts(feed["posts"])
-                return feed
+                return _gql_feed(subreddit, sort, t, after)
             except UpstreamError:
                 raise
             except Exception as e:
@@ -255,12 +264,16 @@ def get_posts(subreddit):
 def fetch_about(subreddit, timeout=10):
     """A subreddit's header info. `sidebar` is the raw markdown the JS sidebar renders;
     `sidebar_html` is Reddit's pre-rendered, sanitized copy for the noscript page.
-    The weekly counts and ranking only come from GraphQL, fetched alongside."""
+    The weekly counts and ranking only come from GraphQL, fetched alongside REST's answer.
+    GraphQL's own about answers first, though it has no "online now" count."""
+    first = GqlFirst(lambda: fetch_gql_about(subreddit, timeout), "about")
+    if first.ok:
+        return first.value
     resp, extras = parallel(
         lambda: reddit_get(f"https://www.reddit.com/r/{subreddit}/about.json",
                            params={"raw_json": 1}, timeout=timeout),
         lambda: fetch_gql_extras(subreddit, timeout))
-    if is_waf_block(resp):
+    if is_waf_block(resp) and first.waf_fallback():
         try:
             return fetch_gql_about(subreddit)
         except UpstreamError:
@@ -307,12 +320,15 @@ def get_about(subreddit):
 @budgeted
 def fetch_rules(subreddit, timeout=10):
     """Best-effort: [] on any failure."""
+    first = GqlFirst(lambda: fetch_gql_rules(subreddit, timeout), "rules")
+    if first.ok:
+        return first.value
     try:
         resp = reddit_get(
             f"https://www.reddit.com/r/{subreddit}/about/rules.json",
             params={"raw_json": 1}, timeout=timeout)
         if is_waf_block(resp):
-            return fetch_gql_rules(subreddit)
+            return fetch_gql_rules(subreddit) if not first.tried else []
         if resp.status_code != 200:
             return []
         return [{"short_name": r.get("short_name", ""), "description": r.get("description", "")}
@@ -409,15 +425,17 @@ def get_wiki(subreddit, page='index'):
         return error_response(500)
 
 
-def _multireddit_via_graphql(username, multiname, sort, t, after, title=None):
-    """The multireddit from the app's GraphQL API (REST is blocked), or None when that fails
-    too. A multireddit that doesn't exist raises its 404. The app doesn't name a multireddit,
-    so without the REST title it's shown under its path name."""
+def _multireddit_via_graphql(username, multiname, sort, t, after, title=None, raising=False):
+    """The multireddit from the app's GraphQL API, or None when that fails (raising=True
+    lets the failure through). A multireddit that doesn't exist raises its 404. The app
+    doesn't name a multireddit, so without the REST title it's shown under its path name."""
     try:
         feed = fetch_gql_multireddit(username, multiname, sort, t, after)
     except UpstreamError:
         raise
     except Exception as e:
+        if raising:
+            raise
         log.warning("gql multireddit failed user=%s multi=%s: %s", username, multiname, e)
         return None
     hydrate_linked_posts(feed["posts"])
@@ -431,10 +449,14 @@ def fetch_multireddit(username, multiname, sort, t='', after='', timeout=10):
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
+    first = GqlFirst(lambda: _multireddit_via_graphql(username, multiname, sort, t, after, raising=True),
+                     "multireddit")
+    if first.ok:
+        return first.value
     meta = reddit_get(
         f"https://www.reddit.com/api/multi/user/{username}/m/{multiname}.json",
         params={"raw_json": 1}, timeout=timeout)
-    if is_waf_block(meta):
+    if is_waf_block(meta) and first.waf_fallback():
         feed = _multireddit_via_graphql(username, multiname, sort, t, after)
         if feed:
             return feed
@@ -451,7 +473,7 @@ def fetch_multireddit(username, multiname, sort, t='', after='', timeout=10):
     resp = reddit_get(
         f"https://www.reddit.com/r/{combined}/{sort}.json",
         params=params, timeout=timeout)
-    if is_waf_block(resp):
+    if is_waf_block(resp) and first.waf_fallback():
         feed = _multireddit_via_graphql(username, multiname, sort, t, after, display)
         if feed:
             return feed

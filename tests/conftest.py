@@ -8,7 +8,7 @@ GQL_FALLBACKS = (
     "routes.subreddit.fetch_gql_feed", "routes.subreddit.fetch_gql_about", "routes.subreddit.fetch_gql_rules",
     "routes.home.fetch_gql_frontpage", "routes.users.fetch_gql_user_posts",
     "routes.search.fetch_gql_search_posts", "routes.search.fetch_gql_search_users",
-    "routes.search.fetch_gql_search_communities",
+    "routes.search.fetch_gql_search_communities", "core.helpers._gql_posts_by_id",
 )
 
 
@@ -23,6 +23,13 @@ def _no_gql_network():
     yield
     for p in patches:
         p.stop()
+
+
+@pytest.fixture
+def rest_first():
+    """Requests made as the logged-in account: REST answers first, GraphQL only on a WAF block."""
+    with patch("core.helpers.gql_first", return_value=False):
+        yield
 
 
 @pytest.fixture(autouse=True)

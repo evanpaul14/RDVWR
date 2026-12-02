@@ -244,7 +244,7 @@ def test_fetch_feed_falls_back_to_graphql_on_waf_block():
     gql.assert_called_once()
 
 
-def test_fetch_feed_private_subreddit_does_not_use_graphql():
+def test_fetch_feed_private_subreddit_does_not_use_graphql(rest_first):
     private = MagicMock(status_code=403, headers={"content-type": "application/json"})
     private.json.return_value = {"reason": "private"}
     with patch.object(subreddit_routes, "reddit_get", return_value=private), \
@@ -252,6 +252,35 @@ def test_fetch_feed_private_subreddit_does_not_use_graphql():
         with pytest.raises(UpstreamError) as e:
             subreddit_routes.fetch_feed("private_sub1", "hot")
     assert e.value.state == "private"
+    gql.assert_not_called()
+
+
+def test_fetch_feed_anonymous_uses_graphql_first():
+    feed = {"posts": [{"id": "abc"}], "after": None}
+    with patch.object(subreddit_routes, "reddit_get", side_effect=AssertionError("GraphQL answered")), \
+         patch.object(subreddit_routes, "fetch_gql_feed", return_value=feed), \
+         patch.object(subreddit_routes, "hydrate_linked_posts"):
+        assert subreddit_routes.fetch_feed("gqlfirst_sub", "hot") == feed
+
+
+def test_fetch_feed_graphql_miss_lets_rest_report_the_state():
+    private = MagicMock(status_code=403, headers={"content-type": "application/json"})
+    private.json.return_value = {"reason": "private"}
+    with patch.object(subreddit_routes, "reddit_get", return_value=private), \
+         patch.object(subreddit_routes, "fetch_gql_feed",
+                      side_effect=UpstreamError("Subreddit not found", 404, "not_found")):
+        with pytest.raises(UpstreamError) as e:
+            subreddit_routes.fetch_feed("private_sub2", "hot")
+    assert e.value.state == "private"
+
+
+def test_fetch_feed_combined_and_quarantined_skip_graphql():
+    ok = MagicMock(status_code=200, headers={"content-type": "application/json"})
+    ok.json.return_value = {"data": {"children": [], "after": None}}
+    with patch.object(subreddit_routes, "reddit_get", return_value=ok), \
+         patch.object(subreddit_routes, "fetch_gql_feed", side_effect=AssertionError("no GraphQL")) as gql:
+        subreddit_routes.fetch_feed("a+b", "hot")
+        subreddit_routes.fetch_feed("quarsub", "hot", quarantine_opt_in=True)
     gql.assert_not_called()
 
 
@@ -623,7 +652,7 @@ def test_fetch_gql_post_missing_or_unavailable():
         assert e.value.status == 404
 
 
-def test_by_id_post_uses_rest_first():
+def test_by_id_post_uses_rest_first_when_logged_in(rest_first):
     ok = MagicMock(status_code=200, headers={"content-type": "application/json"})
     ok.json.return_value = {"data": {"children": [{"data": {"id": "abc"}}]}}
     with patch.object(comments_routes, "reddit_get", return_value=ok), \
@@ -819,7 +848,7 @@ def test_fetch_multireddit_graphql_fallback_when_rest_is_blocked():
         assert subreddit_routes.fetch_multireddit("kn0thing", "good", "hot") == {**feed, "title": "good"}
 
 
-def test_fetch_multireddit_rest_first_then_listing_block_keeps_the_rest_title():
+def test_fetch_multireddit_rest_first_then_listing_block_keeps_the_rest_title(rest_first):
     meta = MagicMock(status_code=200, headers={"content-type": "application/json"})
     meta.json.return_value = {"data": {"display_name": "Good Stuff", "subreddits": [{"name": "aww"}]}}
     feed = {"posts": [], "after": None}
@@ -829,18 +858,28 @@ def test_fetch_multireddit_rest_first_then_listing_block_keeps_the_rest_title():
         assert subreddit_routes.fetch_multireddit("kn0thing", "good", "hot")["title"] == "Good Stuff"
 
 
-def test_posts_by_id_rest_first_then_graphql_on_block():
+def test_posts_by_id_rest_first_then_graphql_on_block(rest_first):
     ok = MagicMock(status_code=200, ok=True, headers={"content-type": "application/json"})
     ok.json.return_value = {"data": {"children": [{"data": {"id": "abc"}}]}}
     with patch.object(helpers, "reddit_get", return_value=ok):
         assert helpers.fetch_posts_by_id(["abc"]) == {"abc": {"id": "abc"}}
     with patch.object(helpers, "reddit_get", return_value=waf_response()), \
-         patch.object(gql_posts, "fetch_gql_posts_by_id", return_value={"abc": {"id": "abc"}}) as gql:
+         patch.object(helpers, "_gql_posts_by_id", return_value={"abc": {"id": "abc"}}) as gql:
         assert helpers.fetch_posts_by_id(["abc"]) == {"abc": {"id": "abc"}}
     gql.assert_called_once_with(["abc"])
     with patch.object(helpers, "reddit_get", return_value=waf_response()), \
-         patch.object(gql_posts, "fetch_gql_posts_by_id", side_effect=RuntimeError("boom")):
+         patch.object(helpers, "_gql_posts_by_id", side_effect=RuntimeError("boom")):
         assert helpers.fetch_posts_by_id(["abc"]) == {}
+
+
+def test_posts_by_id_anonymous_uses_graphql_first():
+    with patch.object(helpers, "reddit_get", side_effect=AssertionError("GraphQL answered")), \
+         patch.object(helpers, "_gql_posts_by_id", return_value={"abc": {"id": "abc"}}):
+        assert helpers.fetch_posts_by_id(["abc"]) == {"abc": {"id": "abc"}}
+    ok = MagicMock(status_code=200, ok=True, headers={"content-type": "application/json"})
+    ok.json.return_value = {"data": {"children": [{"data": {"id": "abc"}}]}}
+    with patch.object(helpers, "reddit_get", return_value=ok):   # GraphQL fails: REST answers
+        assert helpers.fetch_posts_by_id(["abc"]) == {"abc": {"id": "abc"}}
 
 
 def test_fetch_gql_posts_by_id_skips_unavailable_posts():
@@ -869,14 +908,14 @@ def test_multireddit_joins_subreddits_with_an_encoded_plus():
     assert get.call_args_list[1].args[0] == "https://www.reddit.com/r/aww%2Bpics/hot.json"
 
 
-def test_posts_by_id_uses_by_id_for_one_and_graphql_for_several():
+def test_posts_by_id_uses_by_id_for_one_and_graphql_for_several(rest_first):
     ok = MagicMock(status_code=200, ok=True, headers={"content-type": "application/json"})
     ok.json.return_value = {"data": {"children": []}}
     with patch.object(helpers, "reddit_get", return_value=ok) as get:
         helpers.fetch_posts_by_id(["a1"])
     assert get.call_args.args[0] == "https://www.reddit.com/by_id/t3_a1.json"
     with patch.object(helpers, "reddit_get") as get, \
-         patch.object(gql_posts, "fetch_gql_posts_by_id", return_value={"a1": {}, "b2": {}}) as gql:
+         patch.object(helpers, "_gql_posts_by_id", return_value={"a1": {}, "b2": {}}) as gql:
         assert set(helpers.fetch_posts_by_id(["a1", "b2"])) == {"a1", "b2"}
     get.assert_not_called()
     gql.assert_called_once_with(["a1", "b2"])

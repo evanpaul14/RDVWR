@@ -13,7 +13,7 @@ from gql.posts import fetch_gql_frontpage
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json
 from core.config import DISABLE_PERSONALIZED_HOME, FEED_SORTS
 from core.helpers import (FEED_LIMIT, add_time_param, feed_time, error_response, fetch_posts_by_id,
-    hydrate_linked_posts, is_waf_block, log, UpstreamError)
+    hydrate_linked_posts, is_waf_block, log, GqlFirst, UpstreamError)
 
 bp = Blueprint("home", __name__)
 
@@ -26,12 +26,18 @@ def fetch_frontpage(sort, t='', after='', timeout=10):
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
+
+    def via_gql():
+        feed = fetch_gql_frontpage(sort, t, after)
+        hydrate_linked_posts(feed["posts"])
+        return feed
+    first = GqlFirst(via_gql, "front page")
+    if first.ok:
+        return first.value
     resp = reddit_get(f"https://www.reddit.com/{sort}.json", params=params, timeout=timeout)
-    if is_waf_block(resp):
+    if is_waf_block(resp) and first.waf_fallback():
         try:   # Reddit blocks this IP's REST requests: the app's GraphQL popular feed still answers
-            feed = fetch_gql_frontpage(sort, t, after)
-            hydrate_linked_posts(feed["posts"])
-            return feed
+            return via_gql()
         except Exception as e:
             log.warning("gql front page failed: %s", e)
     if resp.status_code != 200:

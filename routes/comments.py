@@ -13,7 +13,7 @@ from gql.client import fetch_gql_comments, decode_cursor, CURSOR_PREFIX
 from gql.posts import fetch_gql_post
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
 from core.helpers import (COMMENTS_LIMIT, SUBREDDIT_RE, POST_ID_RE, COMMENT_ID_RE, error_response,
-    validate_params, hydrate_linked_posts, is_waf_block, parallel, UpstreamError, log)
+    validate_params, hydrate_linked_posts, is_waf_block, parallel, GqlFirst, UpstreamError, log)
 from core.config import COMMENT_SORTS
 from routes.subreddit import _subreddit_error_state
 from routes.avatars import _embed_comment_avatars
@@ -112,7 +112,11 @@ def _restore_deleted_author(raw):
 
 
 def _reddit_post(post_id):
-    """A post's raw data from by_id; raises UpstreamError when Reddit won't give it."""
+    """A post's raw data (the app's GraphQL API first, then by_id); raises UpstreamError
+    when Reddit won't give it."""
+    first = GqlFirst(lambda: fetch_gql_post(post_id), "post")
+    if first.ok:
+        return first.value
     for attempt in range(BY_ID_ATTEMPTS):
         resp = reddit_get(f"https://www.reddit.com/by_id/t3_{post_id}.json", params={"raw_json": 1},
                           timeout=12)
@@ -124,7 +128,7 @@ def _reddit_post(post_id):
                     attempt + 1, BY_ID_ATTEMPTS)
         if attempt < BY_ID_ATTEMPTS - 1:
             time.sleep(0.3 * (attempt + 1))
-    if is_waf_block(resp):
+    if is_waf_block(resp) and first.waf_fallback():
         try:   # Reddit blocks this IP's REST requests: the app's GraphQL API still answers
             return fetch_gql_post(post_id)
         except UpstreamError:

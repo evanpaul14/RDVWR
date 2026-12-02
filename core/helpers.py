@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from flask import Response, jsonify, request
 from core.config import DEFAULT_SETTINGS, TIME_FILTERS
 from parsing.media_detection import process_post
+from reddit import client as reddit_client
 from reddit.client import reddit_get
 
 
@@ -103,19 +104,64 @@ def is_waf_block(resp):
     return resp.status_code in (403, 429) and "json" not in resp.headers.get("content-type", "")
 
 
+def gql_first():
+    """True when the app's GraphQL API answers before REST: any request not made as the
+    logged-in account. The account's own requests stay on REST, which carries its vote,
+    save and membership state."""
+    provider = reddit_client.USER_TOKEN_PROVIDER
+    return not (provider and provider())
+
+
+class GqlFirst:
+    """Runs a GraphQL fetch before REST when gql_first() says so. `ok` and `value` hold its
+    answer; when it fails (or isn't run) the caller goes on to REST. run=False skips it, for
+    a request GraphQL can't answer."""
+
+    def __init__(self, fetch, what, run=True):
+        self.tried, self.ok, self.value, self.error = run and gql_first(), False, None, None
+        if not self.tried:
+            return
+        try:
+            self.value, self.ok = fetch(), True
+        except Exception as e:
+            self.error = e
+            log.info("gql %s failed, trying REST: %s", what, e)
+
+    def waf_fallback(self):
+        """For a WAF-blocked REST answer: True when the caller's GraphQL fallback should run
+        (GraphQL wasn't asked yet). When it was and gave an UpstreamError (a missing
+        subreddit, say), that error is raised, since it says more than the block page."""
+        if not self.tried:
+            return True
+        if isinstance(self.error, UpstreamError):
+            raise self.error
+        return False
+
+
+def _gql_posts_by_id(ids):
+    from gql.posts import fetch_gql_posts_by_id   # imported here: gql_posts imports helpers
+    return fetch_gql_posts_by_id(ids)
+
+
 def fetch_posts_by_id(ids):
     """{post id: raw REST-shaped post dict} for these ids, {} when they can't be fetched.
-    Reddit's WAF blocks the device tokens outright on api/info.json and on by_id with more
-    than one id, so only a single id goes to REST (by_id); several ids, or a blocked one,
-    go to the app's GraphQL API."""
-    resp = None
-    if len(ids) == 1:
-        resp = reddit_get(f"https://www.reddit.com/by_id/t3_{ids[0]}.json",
-                          params={'raw_json': 1}, timeout=8)
-    if resp is None or is_waf_block(resp):
+    The app's GraphQL API answers first, except for the logged-in account's single-post
+    lookups: Reddit's WAF blocks the device tokens outright on api/info.json and on by_id
+    with more than one id, so only a single id ever goes to REST (by_id)."""
+    if len(ids) != 1:
         try:
-            from gql.posts import fetch_gql_posts_by_id   # imported here: gql_posts imports helpers
-            return fetch_gql_posts_by_id(ids)
+            return _gql_posts_by_id(ids)
+        except Exception as e:
+            log.warning("gql posts-by-id failed: %s", e)
+            return {}
+    first = GqlFirst(lambda: _gql_posts_by_id(ids), "posts-by-id")
+    if first.ok:
+        return first.value
+    resp = reddit_get(f"https://www.reddit.com/by_id/t3_{ids[0]}.json",
+                      params={'raw_json': 1}, timeout=8)
+    if is_waf_block(resp) and not first.tried:
+        try:
+            return _gql_posts_by_id(ids)
         except Exception as e:
             log.warning("gql posts-by-id failed: %s", e)
             return {}
