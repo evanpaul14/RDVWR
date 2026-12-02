@@ -1662,7 +1662,6 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .comments-link { padding:5px 0; }
   .post-author    { padding:5px 0; }
   .comment-collapse { padding:5px 9px; font-size:var(--fs-sm); }
-  .continue-thread  { padding:8px 0; }
   .gallery-btn      { padding:8px 16px; }
 
   /* ── Comment tree: reduce indent so deep threads don't overflow ── */
@@ -2451,6 +2450,20 @@ label.settings-action-btn { cursor:pointer; }
   .acct-dots { width:44px; height:44px; top:0; right:0; }
   .acct-dots-details { top:0; right:0; }
   .acct-dots-details .acct-more-menu { top:44px; }
+
+  /* The post view's Back button gets a real 44px box; it sits alone in the bar. */
+  .pv-back { min-width:44px; min-height:44px; justify-content:center; padding:0; }
+  /* Small controls that sit among text: an invisible ::after widens the hit area past
+     the visible box, so the layout doesn't change. Kept to 8px up and down in the
+     comment header, so a tap on the first line of a comment still reads the comment. */
+  .logo, .ctx-link, .ctx-sub-btn, .load-more-btn, .continue-thread,
+  .comment-collapse, .comment-author, .comment-time { position:relative; }
+  .logo::after, .ctx-link::after, .ctx-sub-btn::after, .load-more-btn::after, .continue-thread::after {
+    content:''; position:absolute; inset:-11px -4px;
+  }
+  .comment-collapse::after, .comment-author::after, .comment-time::after {
+    content:''; position:absolute; inset:-8px -4px;
+  }
 }
 
 /* Translate buttons (post meta row + comment actions) */
