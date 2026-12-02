@@ -536,6 +536,8 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
   display:none; align-items:center; gap:12px;
 }
 .ctx-info.visible { display:flex; }
+/* Search and saved headers have no icon; the empty slot would still take a gap. */
+#ctx-icon-wrap:empty { display:none; }
 /* Banner on (Show subreddit banners): banner across the top, a larger icon overlapping its
    bottom-left edge and the title beside it, like Reddit's own header. #ctx-icon-wrap goes
    display:contents so the banner and icon lay out as items of .ctx-info itself. */
@@ -1610,6 +1612,9 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .ctx-contrib { display:none; } /* members and visitors fit on one line without it */
   .ctx-links .ctx-about { display:inline-block; }
   .ctx-links:empty + .ctx-sub-btn { margin-left:50px; }
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-meta { flex-basis:100%; }
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-links,
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-links:empty + .ctx-sub-btn { margin-left:0; }
   .sidebar-panel { padding:0 12px; }
   .sidebar-panel.open { padding:12px; }
 
@@ -1625,7 +1630,8 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .pv-back span { display:none; }
 
   /* ── Post view content ── */
-  .pv-wrap { padding:20px 16px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  /* 12px sides, like the feed, the headers and the wiki */
+  .pv-wrap { padding:20px 12px calc(110px + env(safe-area-inset-bottom, 0px)); }
   .pv-title { font-size:18px; }
   /* Cap video height so it doesn't eat the whole screen */
   .pv-media video { max-height:min(640px, 60vh); }
@@ -1691,6 +1697,7 @@ a.comment-time:hover { color:var(--ac); }
 
 /* ── Wiki ─────────────────────────────────────────────────────────────────── */
 .wiki-page { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+@media (max-width:680px) { .wiki-page { padding:8px 0 48px; } } /* sits in #feed, which already gives it 12px sides */
 .wiki-header { display:flex; align-items:center; gap:6px; font-size:var(--fs-md); color:var(--tx3); margin-bottom:6px; }
 .wiki-header a { color:var(--ac); text-decoration:none; }
 .wiki-header a:hover { text-decoration:underline; }
