@@ -59,15 +59,19 @@ ctxSubBtn.addEventListener('click', async () => {
 
 // Wiki and RSS links, left of the subscribe button on subreddit pages.
 const ctxLinks = document.getElementById('ctx-links');
+// On phones "about" opens the sidebar (the sort bar's Sidebar button is hidden there)
+// and rss is hidden.
+const aboutBtn = '<button type="button" class="popular-btn ctx-link ctx-about" aria-expanded="false">about</button>';
 function updateCtxLinks(route) {
+  if (route.type === 'user') { ctxLinks.innerHTML = aboutBtn; return; }
   if (route.type !== 'sub' || !route.sub) { ctxLinks.innerHTML = ''; return; }
   const sub = escHtml(route.sub), sort = route.sort || 'hot';
   const timed = sort === 'top' || sort === 'controversial';
   // Hidden once the subreddit's /about says its wiki is disabled (has_wiki === false).
   const wiki = route.sub.toLowerCase() === 'popular' || getAbout(route.sub)?.has_wiki === false ? ''
     : `<a class="popular-btn ctx-link ctx-wiki" href="${BASE}/r/${sub}/wiki" data-nav="/r/${sub}/wiki">wiki</a>`;
-  const rss = `<a class="popular-btn ctx-link" href="${BASE}/r/${sub}/${escHtml(sort)}.rss${timed && route.time ? `?t=${escHtml(route.time)}` : ''}" title="Atom feed for this listing" target="_blank" rel="noopener">rss</a>`;
-  ctxLinks.innerHTML = wiki + rss;
+  const rss = `<a class="popular-btn ctx-link ctx-rss" href="${BASE}/r/${sub}/${escHtml(sort)}.rss${timed && route.time ? `?t=${escHtml(route.time)}` : ''}" title="Atom feed for this listing" target="_blank" rel="noopener">rss</a>`;
+  ctxLinks.innerHTML = (route.sub.toLowerCase() === 'popular' ? '' : aboutBtn) + wiki + rss;
 }
 
 onRoute(route => { if (route.type !== 'post') { updateCtxLinks(route); updateSubscribeBtn(route); } });

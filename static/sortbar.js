@@ -5,6 +5,10 @@ import { sortBar } from './feed.js';
 import { loadProfileTab, buildProfileSortHtml } from './profile.js';
 import { loadSearchResults, loadCommunityResults, loadUserResults, searchTypeBar } from './search.js';
 import { toggleSidebar, toggleUserSidebar } from './sidebar.js';
+import { scrollRow } from './scroll-row.js';
+
+scrollRow(sortBar);
+scrollRow(searchTypeBar);
 
 // Search type tab bar
 searchTypeBar.addEventListener('click', e => {
@@ -29,12 +33,18 @@ function buildSearchUrl(q=state.searchQuery, sort=state.searchSort, time=state.s
 }
 
 // Sort bar click
+// The sort bar's Sidebar button, and its stand-in on phones: "about" in the
+// subreddit/profile header, since the sort bar's end is off-screen there.
+function toggleCurrentSidebar() {
+  if (state.profileMode) toggleUserSidebar(state.profileUser);
+  else toggleSidebar(state.currentSub);
+}
+document.getElementById('ctx-links').addEventListener('click', e => {
+  if (e.target.closest('.ctx-about')) toggleCurrentSidebar();
+});
+
 sortBar.addEventListener('click', e => {
-  if (e.target.closest('#sidebar-toggle-btn')) {
-    if (state.profileMode) toggleUserSidebar(state.profileUser);
-    else toggleSidebar(state.currentSub);
-    return;
-  }
+  if (e.target.closest('#sidebar-toggle-btn')) { toggleCurrentSidebar(); return; }
   const ssortBtn = e.target.closest('.sort-btn[data-ssort]');
   if (ssortBtn && state.searchMode) {
     const newSort = ssortBtn.dataset.ssort;

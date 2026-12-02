@@ -52,6 +52,14 @@ function renderWidget(w) {
 const sidebarPanel = document.getElementById('sidebar-panel');
 const sidebarInner = document.getElementById('sidebar-inner');
 
+// The sort bar's Sidebar button and the header's "about" link (phones) both toggle it.
+function setToggleState(open) {
+  for (const btn of document.querySelectorAll('#sidebar-toggle-btn, .ctx-about')) {
+    btn.classList.toggle('active', open);
+    btn.setAttribute('aria-expanded', String(open));
+  }
+}
+
 let sidebarOpen   = false;
 let sidebarKey    = '';
 let _sidebarCache = new Map();
@@ -61,8 +69,7 @@ export function closeSidebar() {
   sidebarOpen = false;
   sidebarKey  = '';
   sidebarPanel.classList.remove('open');
-  const btn = document.getElementById('sidebar-toggle-btn');
-  if (btn) { btn.classList.remove('active'); btn.setAttribute('aria-expanded', 'false'); }
+  setToggleState(false);
 }
 
 export async function toggleSidebar(sub) {
@@ -71,8 +78,7 @@ export async function toggleSidebar(sub) {
   sidebarKey = key;
   sidebarOpen = true;
   sidebarPanel.classList.add('open');
-  const btn = document.getElementById('sidebar-toggle-btn');
-  if (btn) { btn.classList.add('active'); btn.setAttribute('aria-expanded', 'true'); }
+  setToggleState(true);
 
   const cached = _sidebarCache.get(sub);
   if (cached && Date.now() - cached.ts < SIDEBAR_CACHE_TTL) {
@@ -135,8 +141,7 @@ export async function toggleUserSidebar(username) {
   sidebarKey = key;
   sidebarOpen = true;
   sidebarPanel.classList.add('open');
-  const btn = document.getElementById('sidebar-toggle-btn');
-  if (btn) { btn.classList.add('active'); btn.setAttribute('aria-expanded', 'true'); }
+  setToggleState(true);
 
   const cached = _userSidebarCache.get(username);
   if (cached && Date.now() - cached.ts < SIDEBAR_CACHE_TTL) {

@@ -513,6 +513,13 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
   max-width:720px; margin:0 auto; padding:0 20px;
   display:flex; border-bottom:1px solid var(--b);
 }
+/* Sideways-scrolling tab rows: fade whichever edge has more past it (scroll-row.js) */
+.fade-end   { -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.fade-start { -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.fade-start.fade-end {
+  -webkit-mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
 .sort-btn {
   background:none; border:none; border-bottom:2px solid transparent;
   padding:10px 16px; margin-bottom:-1px;
@@ -559,6 +566,8 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 .ctx-sub-btn { align-self:center; }
 .ctx-links { display:flex; align-self:center; gap:6px; flex-shrink:0; }
 .ctx-links:empty { display:none; }
+.ctx-about { display:none; } /* phones only, see the mobile block */
+.ctx-about.active { color:var(--ac); border-color:var(--ac); }
 .ctx-link { text-decoration:none; }
 .ctx-subs { position:relative; display:inline-block; }
 .ctx-subs summary { cursor:pointer; list-style:none; -webkit-tap-highlight-color:transparent; }
@@ -1583,13 +1592,22 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
     scrollbar-width:none; flex-wrap:nowrap;
   }
   .sort-bar::-webkit-scrollbar { display:none; }
+  /* Phones: the header's "about" link opens the sidebar instead (subscribe-btn.js) */
+  .sort-bar .sidebar-toggle { display:none; }
   .sort-btn, .sidebar-toggle,
   .time-filter-wrap { flex-shrink:0; }
   /* Scope chip: remove auto-margin so it appears right after nsfw toggle */
   .scope-chip { flex-shrink:0; margin-left:6px; }
 
   /* ── Context info / sidebar ── */
-  .ctx-info { padding:12px 12px 0; }
+  /* Stats get the full width beside the icon; the wiki/about/subscribe links go on a
+     row of their own under them, lined up with the stats. */
+  .ctx-info { padding:12px 12px 0; flex-wrap:wrap; row-gap:8px; }
+  .ctx-meta { flex-basis:calc(100% - 50px); }
+  .ctx-links { margin-left:50px; }
+  .ctx-links .ctx-rss { display:none; }
+  .ctx-links .ctx-about { display:inline-block; }
+  .ctx-links:empty + .ctx-sub-btn { margin-left:50px; }
   .sidebar-panel { padding:0 12px; }
   .sidebar-panel.open { padding:12px; }
 
