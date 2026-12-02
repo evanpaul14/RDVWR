@@ -49,6 +49,15 @@ function closeMobileSearch() {
 
 onRoute(route => { closeMobileSearch(); updateBottomNav(route); });
 
+// Select the whole box on focus so typing replaces the current subreddit name.
+for (const input of [subInput, pvSubInput]) {
+  if (!input) continue;
+  let fresh = false;
+  input.addEventListener('focus', () => { fresh = true; input.select(); });
+  // The mouseup that ends the focusing click would collapse the selection.
+  input.addEventListener('mouseup', e => { if (fresh) { e.preventDefault(); fresh = false; } });
+}
+
 // Search input
 function handleSearchInput(e) {
   let activeInput;
