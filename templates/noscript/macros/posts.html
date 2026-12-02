@@ -337,13 +337,13 @@
   <h1 class="pv-title{{ ' is-italic' if p.is_self }}">{{ p.title }}</h1>
   <div class="pv-meta">
     <span class="up">&#9650; {{ p.score | fmtnum }}</span>{{ vote_form('t3_' ~ p.id, p.likes) }}
-    {%- if not minimal %}<span>{{ p.upvote_ratio }}% upvoted</span>{% endif %}
-    {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{{ distinguished(p) }}{{ author_flair(p) }}
+    {%- if not minimal %}<span title="{{ p.upvote_ratio }}% upvoted">{{ p.upvote_ratio }}%</span>{% endif %}
+    {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{{ distinguished(p) }}
     <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
       {%- if p.is_self and not p.archived %}{{ original_link('/r/' ~ p.subreddit ~ '/comments/' ~ p.id ~ '?original=1', page.original if page.original and page.original.kind == 'post' else None) }}{% endif %}{% endif %}</span>
     <span>{{ p.num_comments | fmtnum }} comments</span>
     {%- if not minimal and not p.is_self and not p.crosspost_from and not p.linked_post %}<a class="meta-item link" href="/r/{{ p.subreddit }}/duplicates/{{ p.id }}">duplicates</a>{% endif %}
-    {%- if dl and not minimal %}<a class="share-btn" href="{{ dl }}" download title="Download media"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> download</a>{% endif %}
+    {%- if dl and not minimal %}<a class="share-btn" href="{{ dl }}" download title="Download media" aria-label="Download media"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>{% endif %}
     <a class="meta-item link" href="{{ p.permalink.rstrip('/') ~ '/' ~ page.comment_id ~ '/' if page.comment_id and p.permalink else p.permalink }}" target="_blank" rel="noopener">reddit.com &#8599;</a>
     {{ awards(p.awards) }}
   </div>

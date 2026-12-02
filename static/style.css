@@ -964,6 +964,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 }
 .pagination-btn:hover { border-color:var(--ac); color:var(--ac); }
 @keyframes spin { to { transform:rotate(360deg); } }
+.spin-icon { animation:spin .7s linear infinite; }
 .pv-loader { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:80px 24px; }
 .pv-loader::before { content:''; width:28px; height:28px; border-radius:50%; border:2px solid var(--b2); border-top-color:var(--ac); animation:spin .7s linear infinite; }
 .pv-loader::after { content:'Loading…'; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.05em; }
@@ -1099,7 +1100,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 }
 .pv-title.is-italic { font-style:normal; }
 .pv-meta {
-  display:flex; gap:12px; flex-wrap:wrap;
+  display:flex; gap:4px 9px; flex-wrap:wrap; align-items:center;
   font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.03em;
   margin-bottom:10px;
 }

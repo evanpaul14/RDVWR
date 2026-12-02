@@ -24,3 +24,7 @@ export const CHECK_ICON = svg(11, '0 0 16 16',
 
 export const DL_ICON = svg(11, '0 0 16 16',
   '<path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
+
+export const SPINNER_ICON = svg(11, '0 0 16 16',
+  '<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" opacity=".3"/><path d="M8 2a6 6 0 0 1 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  ' class="spin-icon"');
