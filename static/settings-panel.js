@@ -29,7 +29,7 @@ function _hasHomeCredential() {
 function _loginSectionHtml() {
   const st = window.__REDDIT_LOGIN__;
   if (!st) return '';
-  const hint = '(sign in on reddit.com, then F12 → Application → Cookies → right-click the <code>reddit.com</code> row → Copy all as header value, and paste below)';
+  const hint = '(on a computer: sign in on reddit.com, then F12 → Application → Cookies → right-click the <code>reddit.com</code> row → Copy all as header value, and paste below)';
   const loginForm = `<form method="post" action="/auth/reddit/login"><textarea class="settings-input settings-textarea" name="cookies" spellcheck="false" autocomplete="off" placeholder="reddit_session=…; token_v2=…"></textarea><button class="settings-action-btn" type="submit">Log in</button></form>`;
   const row = st.username && st.expired
     ? `<div class="settings-row settings-row--stack"><span class="settings-label">Login expired for u/${escHtml(st.username)} <span class="settings-hint">Reddit stopped accepting the saved cookies, so posting and voting are off. ${hint}</span></span>${loginForm}</div>`
@@ -96,7 +96,7 @@ function _settingsHtml(importCode = '') {
     ${window.__DISABLE_PERSONALIZED_HOME__ ? '' : `
     <label class="settings-row" id="s-personalized-home-row"${_hasHomeCredential() ? '' : ' style="display:none"'}><span class="settings-label">Personalized home feed</span>${chk('s-personalized-home', settings.personalizedHome)}</label>
     <label class="settings-row" id="s-home-feed-row"${_hasHomeCredential() && settings.personalizedHome ? '' : ' style="display:none"'}><span class="settings-label">Home feed</span>${sel('s-home-feed', [['personalized','Personalized'],['subscribed','Subscribed'],['popular','Popular']], settings.homeFeed || 'personalized')}</label>
-    <label class="settings-row settings-row--stack"><span class="settings-label">Reddit cookies <span class="settings-hint">(for personalised home feed — open reddit.com, F12 → Application → Cookies → right-click the <code>reddit.com</code> row → Copy all as header value, then paste below)</span></span><textarea class="settings-input settings-textarea" id="s-reddit-cookies" spellcheck="false" autocomplete="off" placeholder="loid=…; token_v2=…; session_tracker=…">${escHtml(settings.redditCookies || '')}</textarea></label>`}
+    <label class="settings-row settings-row--stack"><span class="settings-label">Reddit cookies <span class="settings-hint">(for personalised home feed — on a computer, open reddit.com, F12 → Application → Cookies → right-click the <code>reddit.com</code> row → Copy all as header value, then paste below)</span></span><textarea class="settings-input settings-textarea" id="s-reddit-cookies" spellcheck="false" autocomplete="off" placeholder="loid=…; token_v2=…; session_tracker=…">${escHtml(settings.redditCookies || '')}</textarea></label>`}
   </div>
   <div class="settings-section">
     <div class="settings-section-title">Comments</div>
