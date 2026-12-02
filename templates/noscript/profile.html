@@ -16,9 +16,10 @@
 
 <div class="sort-bar ns-sort-bar">
   {% for t, url in page.tab_links %}{{ ui.sort_link(t | capitalize, url, t == page.tab) }}{% endfor %}
-  <span class="ns-sort-divider"></span>
-  {% for s, url in page.sort_links %}{{ ui.sort_link(s | capitalize, url, s == page.sort) }}{% endfor %}
-  {% if page.sort == 'top' %}{{ ui.time_filter(page.base, page.time, {'tab': page.tab if page.tab != 'overview' else '', 'sort': 'top', 'about': '1' if page.show_about else ''}) }}{% endif %}
+  <div class="profile-sorts">
+    {%- for s, url in page.sort_links %}{{ ui.sort_link(s | capitalize, url, s == page.sort) }}{% endfor %}
+    {%- if page.sort == 'top' %}{{ ui.time_filter(page.base, page.time, {'tab': page.tab if page.tab != 'overview' else '', 'sort': 'top', 'about': '1' if page.show_about else ''}) }}{% endif %}
+  </div>
 </div>
 
 {% if page.error %}

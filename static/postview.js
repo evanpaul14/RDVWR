@@ -9,6 +9,7 @@ import { commentFormHtml } from './comment.js';
 import { translateBtnHtml } from './translate.js';
 import { showToast } from './toast.js';
 import { goBack } from './nav.js';
+import { scrollRow } from './scroll-row.js';
 import { originalBtnHtml } from './original.js';
 import { DL_ICON, SHARE_ICON, SPINNER_ICON, DUPES_ICON, TRANSLATE_ICON, EXT_ICON, closeIcon } from './icons.js';
 import { renderCommentTree, renderMd, renderCrosspostFull, renderLinkedPostFull, waitForMdLibs } from './render.js';
@@ -448,6 +449,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
       </div>`;
 
     setPvOpenHref();
+    scrollRow(pvContent.querySelector('.comment-sort-bar'));
     fitPvMeta(pvContent.querySelector('.pv-meta'));
     initMedia(pvContent);
     initGifVideos(pvContent);

@@ -1389,6 +1389,19 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   border-bottom:1px solid var(--b); margin-bottom:16px;
 }
 .comment-sort-bar .sort-btn { padding:8px 12px; font-size:var(--fs-xs); }
+/* Profile: the Hot/New/Top group (and its time filter) after the tabs */
+.profile-sorts { display:flex; align-items:center; gap:2px; border-left:1px solid var(--b); margin-left:4px; padding-left:8px; }
+@media (max-width:680px) {
+  /* Scroll sideways like the feed's sort bar, rather than wrapping a tab onto a
+     line of its own. */
+  .comment-sort-bar { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .comment-sort-bar::-webkit-scrollbar { display:none; }
+  .comment-sort-bar .sort-btn { flex-shrink:0; }
+  /* Profile: tabs on the first row, sorts and time filter on a second */
+  .sort-bar:has(.profile-sorts) { flex-wrap:wrap; overflow-x:visible; }
+  .profile-sorts { flex-basis:100%; border-left:0; margin-left:0; padding-left:0; border-top:1px solid var(--b); }
+  .profile-sorts .time-filter-wrap { margin-left:auto; border-left:0; padding-right:0; }
+}
 
 /* ── Post badges (sticky, OC, spoiler, locked) ───────────────────────────── */
 .badge {
@@ -2152,7 +2165,6 @@ body.nsfw-blur .nsfw-media-wrap.revealed .nsfw-content { filter:none; transform:
 /* Anchors standing in for the JS shell's <button> sort/type/load-more controls. */
 a.sort-btn, a.search-type-btn, a.load-more-btn, a.state-continue-btn { text-decoration:none; display:inline-block; }
 a.community-card, a.user-card { text-decoration:none; color:inherit; }
-.ns-sort-divider { border-left:1px solid var(--b); margin:8px 4px; }
 /* Link standing in for the JS search's "only r/<sub>" checkbox. */
 a.scope-check-label { text-decoration:none; }
 .ns-checkbox {

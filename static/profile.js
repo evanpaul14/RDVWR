@@ -23,7 +23,9 @@ export function buildProfileSortHtml(tab='overview', sort='new', time='all') {
     `<button class="sort-btn${s===sort?' active':''}" data-psort="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`
   ).join('');
   const sidebarBtn = `<button class="sidebar-toggle" id="sidebar-toggle-btn" aria-expanded="false">About</button>`;
-  return tabBtns + `<div style="display:flex;align-items:center;border-left:1px solid var(--b);margin-left:4px;padding-left:8px;gap:2px">` + sortBtns + `</div>` + (sort==='top' ? buildTimeFilterHtml(time) : '') + sidebarBtn;
+  // Sorts and their time filter in one group: on a phone it takes a row of its own
+  // under the Overview/Posts/Comments tabs instead of scrolling off past them.
+  return tabBtns + `<div class="profile-sorts">` + sortBtns + (sort==='top' ? buildTimeFilterHtml(time) : '') + `</div>` + sidebarBtn;
 }
 
 // Archived (Arctic Shift) fetches go through a slower third-party API than a

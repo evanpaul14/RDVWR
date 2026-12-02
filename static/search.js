@@ -93,7 +93,9 @@ export async function loadSearch(query, sort='relevance', time='all', sub='', ns
     const queryLabel = query.startsWith('flair:') ? query : `"${query}"`;
     ctxTitleEl.textContent = sub ? `r/${sub}: ${queryLabel}` : `Search: ${queryLabel}`;
   }
-  document.getElementById('ctx-stats').innerHTML = `<span>${sort}</span>${time !== 'all' ? ` · <span>${time}</span>` : ''}`;
+  // No stats line: the sort and time it used to repeat are the sort bar's active tab
+  // and time filter (the no-JS search header has none either).
+  document.getElementById('ctx-stats').innerHTML = '';
   ctxInfo.classList.add('visible');
 
   const scopeCheckHtml = state.searchSubStored
