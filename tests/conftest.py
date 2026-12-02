@@ -15,6 +15,9 @@ GQL_FALLBACKS = (
 @pytest.fixture(autouse=True)
 def _no_gql_network():
     patches = [patch(name, side_effect=RuntimeError("GraphQL disabled in tests")) for name in GQL_FALLBACKS]
+    # Fetched alongside every about.json, so it answers (with no counts) instead of raising.
+    patches.append(patch("routes.subreddit.fetch_gql_weekly",
+                         return_value={"weekly_visitors": 0, "weekly_contributions": 0}))
     for p in patches:
         p.start()
     yield

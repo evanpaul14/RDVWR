@@ -9,12 +9,12 @@ from parsing.reddit_html import clean_reddit_html
 from reddit.client import reddit_get
 from reddit.scrape import fetch_listing_ids
 from gql.posts import fetch_gql_feed, fetch_gql_multireddit
-from gql.subreddit import fetch_gql_about, fetch_gql_rules
+from gql.subreddit import fetch_gql_about, fetch_gql_rules, fetch_gql_weekly
 from gql.wiki import fetch_gql_wiki
 from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_json, server_cache
 from core.helpers import (FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
     add_time_param, feed_time, fetch_posts_by_id, error_response, validate_params,
-    hydrate_linked_posts, is_waf_block, log, UpstreamError)
+    hydrate_linked_posts, is_waf_block, log, parallel, UpstreamError)
 from core.config import FEED_SORTS
 
 bp = Blueprint("subreddit", __name__)
@@ -254,10 +254,12 @@ def get_posts(subreddit):
 @budgeted
 def fetch_about(subreddit, timeout=10):
     """A subreddit's header info. `sidebar` is the raw markdown the JS sidebar renders;
-    `sidebar_html` is Reddit's pre-rendered, sanitized copy for the noscript page."""
-    resp = reddit_get(
-        f"https://www.reddit.com/r/{subreddit}/about.json",
-        params={"raw_json": 1}, timeout=timeout)
+    `sidebar_html` is Reddit's pre-rendered, sanitized copy for the noscript page.
+    The weekly visitor/contribution counts only come from GraphQL, fetched alongside."""
+    resp, weekly = parallel(
+        lambda: reddit_get(f"https://www.reddit.com/r/{subreddit}/about.json",
+                           params={"raw_json": 1}, timeout=timeout),
+        lambda: fetch_gql_weekly(subreddit, timeout))
     if is_waf_block(resp):
         try:
             return fetch_gql_about(subreddit)
@@ -282,6 +284,7 @@ def fetch_about(subreddit, timeout=10):
         "active":       active,
         "icon":         icon or "",
         "state":        state,
+        **weekly,
     }
 
 

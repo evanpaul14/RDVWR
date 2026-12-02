@@ -227,6 +227,17 @@ class TestSubredditPage:
         assert "<title>r/testsub — RDVWR</title>" in html
 
     @patch.object(reddit_client.SESSION, "get")
+    def test_header_shows_weekly_counts(self, mock_get, client):
+        mock_get.side_effect = _reddit({
+            r"/r/weeklysub/hot\.json": _make_listing([_make_post("p1", "First post", "weeklysub")]),
+            r"/r/weeklysub/about\.json": {"data": {"title": "Weekly", "subscribers": 1200}},
+        })
+        with patch("routes.subreddit.fetch_gql_weekly",
+                   return_value={"weekly_visitors": 4500, "weekly_contributions": 300}):
+            ns = _noscript(client.get("/r/weeklysub"))
+        assert "weekly visitors" in ns and "weekly contributions" in ns
+
+    @patch.object(reddit_client.SESSION, "get")
     def test_unknown_subreddit_redirects_to_community_search(self, mock_get, client):
         mock_get.side_effect = _reddit({})
         resp = client.get("/r/nosuchsub")

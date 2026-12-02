@@ -22,12 +22,32 @@ def _unavailable(node, fallback_message="This subreddit is private"):
     return UpstreamError(message, status, state)
 
 
+def weekly_counts(node):
+    """Reddit's weekly visitors and contributions (posts + comments), which replaced its
+    "online now" count; 0 when the node has none."""
+    stats = (node or {}).get("communityStats") or {}
+    return {"weekly_visitors":      int(stats.get("weeklyActiveUsersCount") or 0),
+            "weekly_contributions": int(stats.get("weeklyContributionsCount") or 0)}
+
+
+def _info(subreddit, timeout):
+    data = gql_query("SubredditInfoByName", {"subredditName": subreddit, "includeRecapFields": False,
+                                             "includeDevvitData": False}, timeout)
+    return (data.get("data") or {}).get("subredditInfoByName")
+
+
+def fetch_gql_weekly(subreddit, timeout=10):
+    """Just the weekly counts, for fetch_about (the REST about.json lacks them); zeros on any failure."""
+    try:
+        return weekly_counts(_info(subreddit, timeout))
+    except Exception:
+        return weekly_counts(None)
+
+
 def fetch_gql_about(subreddit, timeout=15):
     """The dict fetch_about returns. Raises UpstreamError for missing / banned / private
     subreddits. The app has no "online now" count, so `active` is 0 (the UI hides it)."""
-    data = gql_query("SubredditInfoByName", {"subredditName": subreddit, "includeRecapFields": False,
-                                             "includeDevvitData": False}, timeout)
-    node = (data.get("data") or {}).get("subredditInfoByName")
+    node = _info(subreddit, timeout)
     if not node:
         raise UpstreamError("Subreddit not found", 404, "not_found")
     if node.get("__typename") == "UnavailableSubreddit":
@@ -46,6 +66,7 @@ def fetch_gql_about(subreddit, timeout=15):
         "active":       0,
         "icon":         clean_url((styles.get("legacyIcon") or {}).get("url") or styles.get("icon") or ""),
         "state":        state,
+        **weekly_counts(node),
     }
 
 

@@ -265,6 +265,21 @@ def test_gql_about_maps_to_rest_shape():
     assert a["icon"] == "https://b.thumbs.redditmedia.com/i.png"
 
 
+def test_gql_about_weekly_counts():
+    node = about_node(communityStats={"weeklyActiveUsersCount": 4088390, "weeklyContributionsCount": 63142.0})
+    with patch.object(gql_subreddit, "gql_query", about_response(node)):
+        a = fetch_gql_about("x")
+        assert gql_subreddit.fetch_gql_weekly("x") == {"weekly_visitors": 4088390, "weekly_contributions": 63142}
+    assert (a["weekly_visitors"], a["weekly_contributions"]) == (4088390, 63142)
+    with patch.object(gql_subreddit, "gql_query", about_response(about_node())):
+        assert fetch_gql_about("x")["weekly_visitors"] == 0
+
+
+def test_gql_weekly_failure_is_zero():
+    with patch.object(gql_subreddit, "gql_query", side_effect=RuntimeError("down")):
+        assert gql_subreddit.fetch_gql_weekly("x") == {"weekly_visitors": 0, "weekly_contributions": 0}
+
+
 @pytest.mark.parametrize("node,status,state", [
     ({"__typename": "UnavailableSubreddit", "forbiddenReason": "BANNED"}, 404, "banned"),
     ({"__typename": "UnavailableSubreddit", "forbiddenReason": "GOLD_ONLY"}, 403, "private"),

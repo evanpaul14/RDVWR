@@ -323,8 +323,10 @@ export async function loadAbout(sub) {
       ? `<img class="ctx-icon" src="${escHtml(d.icon)}" alt="" data-onerror="hide">` : '';
     document.getElementById('ctx-title').textContent = d.title || `r/${sub}`;
     const activePart = d.active ? ` · <span>${fmtNum(d.active)}</span> online` : '';
+    const weeklyPart = (d.weekly_visitors ? ` · <span>${fmtNum(d.weekly_visitors)}</span> weekly visitors` : '')
+      + (d.weekly_contributions ? ` · <span>${fmtNum(d.weekly_contributions)}</span> weekly contributions` : '');
     const statePart = d.state ? ` · <span class="ctx-state">${escHtml(SUB_STATE_LABELS[d.state] || d.state)}</span>` : '';
-    document.getElementById('ctx-stats').innerHTML = `<span>${fmtNum(d.subscribers)}</span> members${activePart}${statePart}`;
+    document.getElementById('ctx-stats').innerHTML = `<span>${fmtNum(d.subscribers)}</span> members${activePart}${weeklyPart}${statePart}`;
     ctxInfo.classList.add('visible');
   } catch {}
 }
