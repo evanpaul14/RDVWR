@@ -1189,7 +1189,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.04em;
   background:var(--bg3); color:var(--tx3); padding:1px 5px; border-radius:2px;
   display:inline-flex; align-items:center; flex-shrink:0;
-  max-width:160px; overflow:hidden;
+  max-width:min(360px, 100%); overflow:hidden; line-height:1.35;
 }
 .author-flair-emoji { width:14px; height:14px; vertical-align:middle; flex-shrink:0; }
 
