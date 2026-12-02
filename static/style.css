@@ -1100,13 +1100,20 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 }
 .pv-title.is-italic { font-style:normal; }
 .pv-meta {
-  display:flex; gap:4px 9px; flex-wrap:wrap; align-items:center;
+  display:flex; gap:12px; flex-wrap:wrap;
   font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.03em;
   margin-bottom:10px;
 }
 .pv-meta .up { color:var(--up); }
 .pv-meta a { color:var(--tx3); text-decoration:none; transition:color .15s; }
 .pv-meta a:hover { color:var(--ac); }
+/* Set by postview.js when the full row would wrap; the no-JS page uses a width guess. */
+.pv-meta.pv-meta-compact { gap:4px 9px; align-items:center; }
+.pv-meta-compact .pv-lbl, .pv-meta-compact .author-flair { display:none; }
+@media (max-width:640px) {
+  .pv-meta-ns { gap:4px 9px; align-items:center; }
+  .pv-meta-ns .pv-lbl, .pv-meta-ns .author-flair { display:none; }
+}
 .pv-media { margin-bottom:16px; }
 .pv-media img { width:100%; height:auto; max-height:640px; object-fit:contain; border-radius:6px; background:var(--bg3); }
 .pv-media video { width:100%; max-height:640px; border-radius:6px; display:block; background:#000; }

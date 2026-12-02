@@ -1,7 +1,7 @@
 import { observeMedia, unobserveMedia } from './media-lifecycle.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { userLink, escHtml, fmtNum, fmtDate, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderDistinguished, errState, openOnReddit, veilWrap, realMediaUrl, BASE } from './utils.js';
+import { userLink, escHtml, fmtNum, fmtDate, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, renderDistinguished, errState, openOnReddit, veilWrap, realMediaUrl, BASE } from './utils.js';
 import { initMedia, initGifVideos, initGifImages, mediaHtmlFull, linksOutMedia, mediaLinkHref, galleryMini } from './media.js';
 import { rememberPost, saveBtnHtml } from './saved.js';
 import { accountActive, voteCtlHtml } from './vote.js';
@@ -28,22 +28,22 @@ function buildDownloadBtn(p) {
   if (window.__DISABLE_DOWNLOADS__) return '';
   // Redgifs: placeholder replaced by initRedgifs once video URL is resolved
   if (p.redgifs_id) {
-    return `<span class="share-btn pv-dl-placeholder" data-rg-dl="${escHtml(p.redgifs_id)}" title="Download (loading…)" aria-label="Download (loading…)">${DL_ICON}</span>`;
+    return `<span class="share-btn pv-dl-placeholder" data-rg-dl="${escHtml(p.redgifs_id)}" title="Download (loading…)" aria-label="Download (loading…)">${DL_ICON}<span class="pv-lbl">download</span></span>`;
   }
   // Gallery: opens selection popup
   if (p.gallery?.length) {
     if (!p.gallery.some(g => _pvDlOk(g.url))) return '';
-    return `<button class="share-btn pv-gallery-dl-btn" title="Download images" aria-label="Download images">${DL_ICON}</button>`;
+    return `<button class="share-btn pv-gallery-dl-btn" title="Download images" aria-label="Download images">${DL_ICON}<span class="pv-lbl">download</span></button>`;
   }
   // Imgur album: placeholder replaced by initImgurAlbums once images are loaded
   if (p.imgur_album_id) {
-    return `<span class="share-btn pv-dl-placeholder" data-imgur-dl="${escHtml(p.imgur_album_id)}" title="Download (loading…)" aria-label="Download (loading…)">${DL_ICON}</span>`;
+    return `<span class="share-btn pv-dl-placeholder" data-imgur-dl="${escHtml(p.imgur_album_id)}" title="Download (loading…)" aria-label="Download (loading…)">${DL_ICON}<span class="pv-lbl">download</span></span>`;
   }
   let url = '', filename = '';
   if (p.is_video && p.video_url) {
     if (p.hls_url) {
       const href = `${BASE}/api/download/reddit-video?hls=${encodeURIComponent(realMediaUrl(p.hls_url))}&filename=${encodeURIComponent(p.id + '.mp4')}`;
-      return `<a class="share-btn pv-dl-video" href="${escHtml(href)}" download="${escHtml(p.id + '.mp4')}" title="Download video" aria-label="Download video">${DL_ICON}</a>`;
+      return `<a class="share-btn pv-dl-video" href="${escHtml(href)}" download="${escHtml(p.id + '.mp4')}" title="Download video" aria-label="Download video">${DL_ICON}<span class="pv-lbl">download</span></a>`;
     }
     url = p.video_url; filename = `${p.id}.mp4`;
   } else if (p.gif_url) {
@@ -54,7 +54,39 @@ function buildDownloadBtn(p) {
   }
   if (!url || !_pvDlOk(url)) return '';
   const href = `${BASE}/api/download?url=${encodeURIComponent(realMediaUrl(url))}&filename=${encodeURIComponent(filename)}`;
-  return `<a class="share-btn" href="${escHtml(href)}" download="${escHtml(filename)}" title="Download media" aria-label="Download media">${DL_ICON}</a>`;
+  return `<a class="share-btn" href="${escHtml(href)}" download="${escHtml(filename)}" title="Download media" aria-label="Download media">${DL_ICON}<span class="pv-lbl">download</span></a>`;
+}
+
+// ── Meta row fit ──────────────────────────────────────────────────────────────
+// The meta row shows labels ("share", "% upvoted"…) and poster flair while it fits
+// on one line; once it would wrap, .pv-meta-compact drops them to icons only.
+function _wraps(el) {
+  const kids = [...el.children].filter(k => k.offsetParent !== null);
+  if (kids.length < 2) return false;
+  const first = kids[0].getBoundingClientRect();
+  return kids.some(k => k.getBoundingClientRect().top >= first.bottom);
+}
+
+function _fit(el) {
+  el.classList.remove('pv-meta-compact');
+  if (_wraps(el)) el.classList.add('pv-meta-compact');
+}
+
+let _metaObserver = null;
+function fitPvMeta(el) {
+  _metaObserver?.disconnect();
+  if (!el) return;
+  _fit(el);
+  if (typeof ResizeObserver === 'undefined') return;
+  // Re-fit on width changes and on content swaps (download placeholders, save
+  // toggles). _fit settles in one pass, so the class flip doesn't loop.
+  _metaObserver = new ResizeObserver(() => {
+    if (!el.isConnected) { _metaObserver.disconnect(); return; }
+    _fit(el);
+  });
+  _metaObserver.observe(el);
+  new MutationObserver((_, mo) => { if (!el.isConnected) mo.disconnect(); else _fit(el); })
+    .observe(el, { childList: true, subtree: true, characterData: true });
 }
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
@@ -373,7 +405,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
       ${settings.layout === 'minimal' ? `
       <div class="pv-meta">
         <span class="up">▲ ${fmtNum(p.score)}</span>
-        ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}
+        ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
         <button class="share-btn min-share" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link">share</button>
@@ -385,13 +417,13 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${accountActive()
           ? voteCtlHtml('t3_' + p.id, p.likes, p.score, `<span class="up vote-score">${fmtNum(p.score)}</span>`)
           : `<span class="up">▲ ${fmtNum(p.score)}</span>`}
-        <span title="${p.upvote_ratio}% upvoted">${p.upvote_ratio}%</span>
-        ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}
+        <span title="${p.upvote_ratio}% upvoted">${p.upvote_ratio}%<span class="pv-lbl"> upvoted</span></span>
+        ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
         ${!p.is_self && !p.crosspost_from && !p.linked_post ? `<a class="meta-item link" href="${BASE}/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}" data-nav="/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}">duplicates</a>` : ''}
-        <button class="share-btn" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link" aria-label="Copy link">${SHARE_ICON}</button>
-        ${saveBtnHtml(p)}
+        <button class="share-btn" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link" aria-label="Copy link">${SHARE_ICON}<span class="pv-lbl">share</span></button>
+        ${saveBtnHtml(p, { labeled: true })}
         ${translateBtnHtml(p.lang, 'share-btn translate-btn')}
         ${buildDownloadBtn(p)}
         ${renderAwards(p.awards)}
@@ -408,6 +440,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${commentsAreaHtml(data, commentId)}
       </div>`;
 
+    fitPvMeta(pvContent.querySelector('.pv-meta'));
     initMedia(pvContent);
     initGifVideos(pvContent);
     initGifImages(pvContent);

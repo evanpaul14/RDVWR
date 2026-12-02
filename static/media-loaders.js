@@ -71,7 +71,7 @@ async function _buildRedgifsWrap(wrap) {
     a.download = rgFname;
     a.title = 'Download video';
     a.setAttribute('aria-label', a.title);
-    a.innerHTML = DL_ICON;
+    a.innerHTML = `${DL_ICON}<span class="pv-lbl">download</span>`;
     placeholder.replaceWith(a);
   }
 }
@@ -147,7 +147,7 @@ export async function initImgurAlbums(container) {
           a.download = fname;
           a.title = imgs.length === 1 ? 'Download image' : 'Download current image';
           a.setAttribute('aria-label', a.title);
-    a.innerHTML = DL_ICON;
+          a.innerHTML = `${DL_ICON}<span class="pv-lbl">download</span>`;
           placeholder.replaceWith(a);
         } else {
           placeholder.remove();

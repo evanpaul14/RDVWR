@@ -427,7 +427,7 @@ class TestPostPage:
             {"name": "Gold", "count": 2, "icon_url": "https://i.redd.it/x.png", "resized_icons": []}])
         mock_get.side_effect = _reddit({r"%2Fcomments/abc123\.json": payload})
         ns = _noscript(client.get("/r/testsub/comments/abc123"))
-        meta = re.search(r'<div class="pv-meta">.*?</div>', ns, re.S).group(0)
+        meta = re.search(r'<div class="pv-meta[^"]*">.*?</div>', ns, re.S).group(0)
         # plain time span (inherits .pv-meta sizing, like postview.js), edited age shown
         assert 'class="meta-item" title' not in meta and "*edited " in meta
         client.set_cookie("ns_layout", "minimal")

@@ -54,7 +54,7 @@ function _saveSvg(saved) {
 /** Button contents per style: 'text' (minimal layout), 'labeled' (icon + word, post view) or 'icon' (cards). */
 export function saveBtnLabel(saved, style = 'icon') {
   if (style === 'text') return saved ? 'unsave' : 'save';
-  if (style === 'labeled') return `${_saveSvg(saved)} ${saved ? 'saved' : 'save'}`;
+  if (style === 'labeled') return `${_saveSvg(saved)}<span class="pv-lbl">${saved ? 'saved' : 'save'}</span>`;
   return _saveSvg(saved);
 }
 
