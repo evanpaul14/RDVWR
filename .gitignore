@@ -13,3 +13,4 @@ benchmark.py
 benchmarks/
 promo/
 .DS_Store
+.venv/
