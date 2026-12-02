@@ -819,7 +819,9 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
   padding:10px 16px 12px; margin-top:auto;
   border-top:1px solid var(--b); gap:8px; flex-wrap:wrap;
 }
-.footer-left  { display:flex; align-items:center; gap:10px; }
+/* Wraps rather than overflowing: next to a compact thumbnail on a phone, a long
+   username plus a MOD tag left the post age under the thumbnail. */
+.footer-left  { display:flex; align-items:center; gap:4px 10px; flex-wrap:wrap; min-width:0; }
 .score-block  { display:flex; align-items:center; gap:5px; }
 .score-num    { font-family:var(--mono); font-size:var(--fs-md); font-weight:700; color:var(--up); }
 .ratio-bar    { width:28px; height:2px; background:var(--b2); border-radius:1px; overflow:hidden; }
