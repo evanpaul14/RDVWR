@@ -1117,6 +1117,22 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .pv-meta-ns { gap:4px 9px; align-items:center; }
   .pv-meta-ns .pv-lbl, .pv-meta-ns .author-flair { display:none; }
 }
+/* Post actions (share, save, duplicates, download, translate): a line of plain
+   icon-and-word links under the post. Styled by position rather than class, since
+   download placeholders are swapped for plain .share-btn links once ready. */
+.pv-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; margin:0 0 20px; }
+.pv-actions > * {
+  display:inline-flex; align-items:center; gap:6px;
+  background:none; border:0; padding:0; color:var(--tx3); text-decoration:none; cursor:pointer;
+  font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:.03em;
+}
+@media (hover:hover) { .pv-actions > *:hover { color:var(--ac); } } /* a tap would leave it lit */
+.pv-actions svg { width:13px; height:13px; flex-shrink:0; }
+.pv-actions .save-btn.is-saved, .pv-actions .share-copied { color:var(--ac); }
+/* Touch: 44px tall hit areas; the negative margin keeps the line itself short. */
+@media (hover:none) and (pointer:coarse) {
+  .pv-actions > * { min-height:44px; margin-block:-10px; -webkit-tap-highlight-color:transparent; }
+}
 .pv-media { margin-bottom:16px; }
 .pv-media img { width:100%; height:auto; max-height:640px; object-fit:contain; border-radius:6px; background:var(--bg3); }
 .pv-media video { width:100%; max-height:640px; border-radius:6px; display:block; background:#000; }
@@ -1982,8 +1998,6 @@ body.nsfw-blur .nsfw-media-wrap.revealed .nsfw-content { filter:none; transform:
 .minimal-mode .pv-title { font-size:17px; margin:3px 0 6px; }
 .minimal-mode .pv-meta { gap:2px 8px; padding-bottom:6px; font-size:var(--fs-sm); }
 .minimal-mode .pv-meta .up { font-size:var(--fs-sm); }
-.minimal-mode .pv-meta .min-share { font-size:var(--fs-sm); color:var(--tx3); background:none; border:none; padding:0; cursor:pointer; font-family:inherit; }
-.minimal-mode .pv-meta .min-share:hover { text-decoration:underline; color:var(--tx); }
 .minimal-mode .pv-divider { margin:10px 0 6px; }
 .minimal-mode .comment { padding:5px 6px; border-bottom:none; }
 .minimal-mode .comment-header { margin-bottom:2px; gap:4px; }

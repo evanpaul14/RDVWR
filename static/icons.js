@@ -25,6 +25,12 @@ export const CHECK_ICON = svg(11, '0 0 16 16',
 export const DL_ICON = svg(11, '0 0 16 16',
   '<path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
 
+export const DUPES_ICON = svg(11, '0 0 16 16',
+  '<rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M11 3V2.5A1.5 1.5 0 0 0 9.5 1h-7A1.5 1.5 0 0 0 1 2.5v7A1.5 1.5 0 0 0 2.5 11H3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>');
+
+export const TRANSLATE_ICON = svg(11, '0 0 16 16',
+  '<path d="M2 3h7M5.5 1.5V3M4 3c.4 2.5 2 4.6 4 5.5M7.5 3C7 5.6 5 8 2.5 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="m8.5 14.5 3-7 3 7M9.6 12h3.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>');
+
 export const SPINNER_ICON = svg(11, '0 0 16 16',
   '<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" opacity=".3"/><path d="M8 2a6 6 0 0 1 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   ' class="spin-icon"');

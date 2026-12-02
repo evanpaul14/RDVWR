@@ -156,7 +156,8 @@ document.addEventListener('click', e => {
     const prev = btn.innerHTML;
     const hasIcon = !!btn.querySelector('svg') && !btn.closest('.post-minimal');
     const hasText = btn.textContent.trim() !== '';
-    btn.innerHTML = hasIcon ? CHECK_ICON + (hasText ? ' copied' : '') : '✓ copied';
+    btn.innerHTML = btn.querySelector('.pv-lbl') ? CHECK_ICON + '<span class="pv-lbl">copied</span>'
+      : hasIcon ? CHECK_ICON + (hasText ? ' copied' : '') : '✓ copied';
     btn.classList.add('share-copied');
     setTimeout(() => { btn.innerHTML = prev; btn.classList.remove('share-copied'); }, 1500);
   };

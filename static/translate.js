@@ -11,8 +11,12 @@ const deviceLang = () => NORM[escLang()] || escLang();
 /** `lang` is the server-detected language: a code, null (too short/uncertain), or undefined
  *  (no detector on the server). data-foreign decides whether auto mode shows the button; the
  *  translateButton setting (body classes, see applySettings) can force it on or off. */
-export const translateBtnHtml = (lang, cls = 'translate-btn') =>
-  `<button type="button" class="${cls}" data-translate data-foreign="${lang === undefined || (lang !== null && lang !== deviceLang()) ? 1 : 0}" title="Translate to ${escLang()}">translate</button>`;
+// icon: the post view's action row draws an icon beside the word; the word then
+// sits in a .pv-lbl span, which setLabel keeps the icon around.
+export const translateBtnHtml = (lang, cls = 'translate-btn', icon = '') =>
+  `<button type="button" class="${cls}" data-translate data-foreign="${lang === undefined || (lang !== null && lang !== deviceLang()) ? 1 : 0}" title="Translate to ${escLang()}">${icon ? `${icon}<span class="pv-lbl">translate</span>` : 'translate'}</button>`;
+
+const setLabel = (btn, text) => { (btn.querySelector('.pv-lbl') || btn).textContent = text; };
 
 // Kept as-is (moved, never re-created) and sent as an empty tag.
 const ATOM = 'img,video,audio,iframe,picture,svg,canvas,object,embed,code,br,button,.md-video-embed,.md-media-link';
@@ -155,7 +159,7 @@ function targets(btn) {
 
 function restore(els, btn) {
   els.forEach(el => { (undo.get(el) || []).reverse().forEach(fn => fn()); undo.delete(el); });
-  btn.textContent = 'translate';
+  setLabel(btn, 'translate');
 }
 
 async function toggle(btn) {
@@ -163,16 +167,16 @@ async function toggle(btn) {
   if (!els.length || btn.dataset.busy) return;
   if (els.some(el => undo.has(el))) { restore(els, btn); return; }
   btn.dataset.busy = '1';
-  btn.textContent = 'translating…';
+  setLabel(btn, 'translating…');
   try {
     const perEl = els.map(el => runs(el).map(nodes => ({ nodes, enc: encode(nodes) })));
     const all = perEl.flat();
     const texts = all.length ? await translateAll(all.map(r => r.enc.text)) : [];
     let i = 0;
     els.forEach((el, e) => undo.set(el, perEl[e].map(r => apply(r.nodes, r.enc, texts[i++] ?? r.enc.text))));
-    btn.textContent = 'show original';
+    setLabel(btn, 'show original');
   } catch (err) {
-    btn.textContent = 'translate failed — retry';
+    setLabel(btn, 'translate failed — retry');
   } finally {
     delete btn.dataset.busy;
   }

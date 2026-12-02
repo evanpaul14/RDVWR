@@ -10,7 +10,7 @@ import { translateBtnHtml } from './translate.js';
 import { showToast } from './toast.js';
 import { goBack } from './nav.js';
 import { originalBtnHtml } from './original.js';
-import { DL_ICON, SHARE_ICON, SPINNER_ICON, closeIcon } from './icons.js';
+import { DL_ICON, SHARE_ICON, SPINNER_ICON, DUPES_ICON, TRANSLATE_ICON, closeIcon } from './icons.js';
 import { renderCommentTree, renderMd, renderCrosspostFull, renderLinkedPostFull, waitForMdLibs } from './render.js';
 
 // ── Download button ───────────────────────────────────────────────────────────
@@ -398,6 +398,19 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
     const linksOut = !p.crosspost_from && !p.linked_post && linksOutMedia(p, true);
     const articleUrl = settings.layout === 'minimal' ? '' : linksOut ? mediaLinkHref(p) : isArticle ? p.url : '';
 
+    // What you can do with the post sits under it, each action an icon and a word:
+    // minimal keeps its shorter set (no duplicates or download).
+    const minimal = settings.layout === 'minimal';
+    const sharePath = `/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}`;
+    const dupesPath = `/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}`;
+    const actionsHtml = `<div class="pv-actions">
+        <button class="share-btn" data-share="${sharePath}" title="Copy link" aria-label="Copy link">${SHARE_ICON}<span class="pv-lbl">share</span></button>
+        ${saveBtnHtml(p, { labeled: true })}
+        ${!minimal && !p.is_self && !p.crosspost_from && !p.linked_post ? `<a class="share-btn" href="${BASE}${dupesPath}" data-nav="${dupesPath}">${DUPES_ICON}<span class="pv-lbl">duplicates</span></a>` : ''}
+        ${minimal ? '' : buildDownloadBtn(p)}
+        ${translateBtnHtml(p.lang, 'share-btn translate-btn', TRANSLATE_ICON)}
+      </div>`;
+
     pvContent.innerHTML = `
       <a class="pv-sub-link" href="${BASE}/r/${escHtml(p.subreddit)}" data-nav="/r/${escHtml(p.subreddit)}">r/${escHtml(p.subreddit)}</a>
       ${pvBadges ? `<div class="post-meta-top" style="margin-bottom:10px">${pvBadges}</div>` : ''}
@@ -408,9 +421,6 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
-        <button class="share-btn min-share" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link">share</button>
-        ${saveBtnHtml(p, { minimal: true })}
-        ${translateBtnHtml(p.lang, 'share-btn min-share translate-btn')}
         ${renderAwards(p.awards)}
       </div>` : `
       <div class="pv-meta">
@@ -421,17 +431,13 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${userLink(p.author, 'meta-item link', 'u/')}${renderDistinguished(p)}${renderAuthorFlair(p)}
         <span>${timeTag(p.created_utc)}${pvEditedHtml ? ' '+pvEditedHtml : ''}</span>
         <span>${fmtNum(p.num_comments)} comments</span>
-        ${!p.is_self && !p.crosspost_from && !p.linked_post ? `<a class="meta-item link" href="${BASE}/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}" data-nav="/r/${escHtml(p.subreddit)}/duplicates/${escHtml(p.id)}">duplicates</a>` : ''}
-        <button class="share-btn" data-share="/r/${escHtml(p.subreddit)}/comments/${escHtml(p.id)}" title="Copy link" aria-label="Copy link">${SHARE_ICON}<span class="pv-lbl">share</span></button>
-        ${saveBtnHtml(p, { labeled: true })}
-        ${translateBtnHtml(p.lang, 'share-btn translate-btn')}
-        ${buildDownloadBtn(p)}
         ${renderAwards(p.awards)}
       </div>`}
       ${crosspostHtml}
       ${p.crosspost_from || p.linked_post ? '' : mediaHtmlFull(p)}
       ${articleUrl ? `<div class="pv-article-box"><a class="pv-article-link" href="${escHtml(articleUrl)}" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M7 1h4m0 0v4m0-4L5.5 6.5M1 3h3.5M1 9h10M1 6h1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${escHtml(articleUrl)}</span></a><div class="pv-article-desc" data-og-url="${escHtml(articleUrl)}"></div></div>` : ''}
       ${bodyHtml}
+      ${actionsHtml}
       <div class="pv-divider">
         <div class="pv-divider-line"></div>
       </div>
