@@ -32,16 +32,15 @@ function updateBottomNav(route) {
 
 function openMobileSearch() {
   document.body.classList.add('mobile-search-open');
-  document.getElementById('bn-search')?.classList.add('active');
-  document.getElementById('header-search-btn')?.classList.add('active');
+  // Search becomes the one active tab: Home (or Saved) gives up its highlight.
+  updateBottomNav(parseRoute());
   document.getElementById('pv-search-toggle')?.classList.add('active');
   mobileSearchInput?.focus();
 }
 
 function closeMobileSearch() {
   document.body.classList.remove('mobile-search-open');
-  document.getElementById('bn-search')?.classList.remove('active');
-  document.getElementById('header-search-btn')?.classList.remove('active');
+  updateBottomNav(parseRoute());
   document.getElementById('pv-search-toggle')?.classList.remove('active');
   if (mobileSearchInput) mobileSearchInput.value = '';
   hideAllAutocomplete();
@@ -105,7 +104,6 @@ mobileSearchInput.addEventListener('blur', () => {
 document.getElementById('bn-search').addEventListener('click', () => {
   if (document.body.classList.contains('mobile-search-open')) {
     closeMobileSearch();
-    updateBottomNav(parseRoute());
   } else {
     openMobileSearch();
   }
@@ -124,7 +122,6 @@ document.getElementById('pv-search-toggle')?.addEventListener('click', () => {
 document.getElementById('header-search-btn').addEventListener('click', () => {
   if (document.body.classList.contains('mobile-search-open')) {
     closeMobileSearch();
-    updateBottomNav(parseRoute());
   } else {
     openMobileSearch();
   }
