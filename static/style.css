@@ -274,6 +274,10 @@
   /* Type scale: --fs-xs is the smallest text size; don't go below it. */
   --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px;
 }
+/* Phones: the monospace metadata (sort tabs, authors, times, counts) reads small at
+   11px on a handset held further away than a laptop, so the two smallest sizes go
+   up a pixel. */
+@media (max-width:680px) { :root { --fs-xs: 12px; --fs-sm: 13px; } }
 
 /* ── Light theme vars ────────────────────────────────────────────────────── */
 body.theme-light {
