@@ -64,7 +64,8 @@
   {%- if p.over_18 %}<span class="nsfw-tag">nsfw</span>{% endif -%}
   {%- if p.is_spoiler %}<span class="badge badge-spoiler">spoiler</span>{% endif -%}
   {%- if p.locked %}<span class="badge badge-locked">locked</span>{% endif -%}
-  {%- if p.archived %}<span class="badge badge-archived" title="Reddit no longer has this post; this copy comes from an archive">archived</span>{% endif -%}
+  {%- if p.removed_by %}<span class="badge badge-archived" title="Removed on Reddit; this copy comes from an archive">Removed by {{ 'Reddit' if p.removed_by == 'Reddit' else 'moderator' }}</span>
+  {%- elif p.archived %}<span class="badge badge-archived" title="Reddit no longer has this post; this copy comes from an archive">archived</span>{% endif -%}
   {%- if p.is_oc %}<span class="badge badge-oc">oc</span>{% endif -%}
   {%- if p.poll %}<span class="badge badge-poll">poll</span>{% endif -%}
   {{ flair(p) }}

@@ -1,5 +1,6 @@
 """Post comment trees and 'load more' children."""
 from reddit.budget import budgeted
+import re
 import time
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import process_post, _parse_awards
@@ -83,7 +84,7 @@ def _by_id_post(post_id):
     """A post's raw data from by_id, or from the archive when Reddit has dropped it (deleted
     by its author, say); raises UpstreamError when neither has it."""
     try:
-        return _restore_deleted_author(_reddit_post(post_id))
+        return _restore_from_archive(_reddit_post(post_id))
     except UpstreamError as e:
         if e.status != 404:
             raise
@@ -93,22 +94,50 @@ def _by_id_post(post_id):
             raise e
 
 
-def _restore_deleted_author(raw):
-    """Reddit keeps a post its author deleted as a stub (author and body "[deleted]"); take
-    the author and original body from the archive when it has them."""
-    if raw.get("author") != "[deleted]":
+# "[ Removed by moderator ]", "[ Removed by Reddit ]": the title Reddit gives a removed post.
+_REMOVED_TITLE_RE = re.compile(r"^\[ ?Removed by [^\]]+\]$", re.I)
+# What a removal wipes besides the body: the archive's copy still has it. Score, comment
+# count, lock state etc. stay as Reddit has them now.
+_REMOVED_CONTENT_KEYS = ("title", "url", "url_overridden_by_dest", "domain", "is_self", "post_hint",
+                         "is_video", "media", "secure_media", "media_embed", "secure_media_embed",
+                         "preview", "is_gallery", "gallery_data", "media_metadata",
+                         "crosspost_parent_list", "poll_data", "thumbnail")
+_GONE_TEXT = ("[deleted]", "[removed]")
+
+
+def _is_removed(raw):
+    """True for a post a moderator (or Reddit) removed: it keeps its author, but its title,
+    body and media are wiped."""
+    return bool(_REMOVED_TITLE_RE.match(raw.get("title") or "")
+                or (raw.get("selftext") or "").strip() == "[removed]"
+                or raw.get("removed_by_category") not in (None, "", "deleted"))
+
+
+def _restore_from_archive(raw):
+    """Reddit keeps a post its author deleted as a stub (author and body "[deleted]"), and a
+    removed post with its content wiped; take the author and original content from the
+    archive when it has them."""
+    deleted, removed = raw.get("author") == "[deleted]", _is_removed(raw)
+    if not (deleted or removed):
         return raw
     try:
         archived = fetch_archived_post(raw.get("id", ""))
     except UpstreamError:
         return raw
-    if archived.get("author") in (None, "", "[deleted]"):
-        return raw
-    restored = {**raw, "_archived": True, "author": archived["author"]}
-    for key in ("selftext", "selftext_html"):
-        if key in archived and archived[key] not in ("[deleted]", "[removed]"):
-            restored[key] = archived[key] or ""   # an empty body is the original: a title-only post
-    return restored
+    restored = {}
+    if deleted and archived.get("author") not in (None, "", "[deleted]"):
+        restored["author"] = archived["author"]
+    if removed and not _REMOVED_TITLE_RE.match(archived.get("title") or ""):
+        restored.update({k: archived[k] for k in _REMOVED_CONTENT_KEYS if k in archived})
+    if restored:
+        for key in ("selftext", "selftext_html"):
+            if key in archived and archived[key] not in _GONE_TEXT:
+                restored[key] = archived[key] or ""   # an empty body is the original: a title-only post
+    if removed and restored:
+        by_reddit = (raw.get("removed_by_category") in ("reddit", "anti_evil_ops", "content_takedown")
+                     or (raw.get("title") or "").lower().startswith(("[ removed by reddit", "[removed by reddit")))
+        restored["_removed_by"] = "Reddit" if by_reddit else "moderator"
+    return {**raw, **restored, "_archived": True} if restored else raw
 
 
 def _reddit_post(post_id):
@@ -201,7 +230,7 @@ def _listing_comments(subreddit, post_id, comment_id, sort, timeout):
         raise UpstreamError("Post not found", 404)
     author_fullnames = {}
     comments = [_parse_comment_tree(c, author_fullnames) for c in data[1]["data"]["children"]]
-    return posts[0]["data"], comments, author_fullnames
+    return _restore_from_archive(posts[0]["data"]), comments, author_fullnames
 
 
 @fetch_cache(CACHE_TTL_FEED, skip=lambda r: r.get('comments_error'))
@@ -241,6 +270,8 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
     post     = process_post(post_raw)
     if post_raw.get("_archived"):
         post["archived"] = True   # recovered from the archive: Reddit no longer has it
+    if post_raw.get("_removed_by"):
+        post["removed_by"] = post_raw["_removed_by"]   # removed on Reddit, restored from the archive
     if DISABLE_NSFW and post.get("over_18"):
         raise UpstreamError("Post not found", 404)
     post["selftext"] = post_raw.get("selftext", "")   # full text in post view
