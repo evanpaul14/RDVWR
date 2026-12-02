@@ -255,11 +255,25 @@ def fetch_gql_comments(post_id, sort="confidence", after=None, comment_id=None, 
             raise RuntimeError("GraphQL comment fetch failed")
 
     by_id, roots, author_fullnames = {}, [], {}
+    deleted = None   # (placeholder, its siblings) for the last DeletedComment seen
     for entry in data["data"]["postInfoById"]["commentForest"]["trees"]:
         node, more = entry.get("node"), entry.get("more")
-        parent = by_id.get((entry.get("parentId") or "").removeprefix("t1_"))
+        parent_id = (entry.get("parentId") or "").removeprefix("t1_")
+        if deleted and parent_id and parent_id not in by_id and entry.get("depth", 0) == deleted[0]["depth"] + 1:
+            # A DeletedComment comes without an id; its replies (which follow it) name it
+            # as their parent. Keep it as a [deleted] comment so they nest under it instead
+            # of landing among the top-level comments. One with no replies is left out.
+            placeholder, placeholder_siblings = deleted
+            placeholder["id"] = parent_id
+            by_id[parent_id] = placeholder
+            placeholder_siblings.append(placeholder)
+        deleted = None
+        parent = by_id.get(parent_id)
         siblings = parent["replies"] if parent else roots
-        if node and node.get("__typename") == "Comment":
+        if node and node.get("__typename") == "DeletedComment":
+            deleted = ({**_comment({"id": "", "createdAt": node.get("createdAt")}, entry.get("depth", 0)),
+                        "body": "[removed]" if node.get("removedByCategory") else "[deleted]"}, siblings)
+        elif node and node.get("__typename") == "Comment":
             c = _comment(node, entry.get("depth", 0))
             author_fullnames.setdefault(c["author"], (node.get("authorInfo") or {}).get("id"))
             by_id[c["id"]] = c

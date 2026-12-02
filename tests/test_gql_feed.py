@@ -903,3 +903,53 @@ def test_gql_post_skipped_during_waf_cooldown():
     with patch.object(gql_client, "_get_device") as dev:
         assert gql_client._post({}, 5).status_code == 403
     dev.assert_not_called()
+
+
+
+# ── Comment trees ────────────────────────────────────────────────────────────
+
+def _tree_comment(cid):
+    return {"__typename": "Comment", "id": f"t1_{cid}", "createdAt": "2026-10-29T10:00:00.000000+0000",
+            "score": 1, "content": {"markdown": "hi"}, "authorInfo": {"name": "u", "id": "t2_u"}}
+
+
+def _gql_tree(trees):
+    from gql import client as gql_client
+    resp = MagicMock(status_code=200)
+    resp.json.return_value = {"data": {"postInfoById": {"commentForest": {"trees": trees}}}}
+    with patch.object(gql_client, "_post", return_value=resp):
+        return gql_client.fetch_gql_comments("p")[0]
+
+
+def test_replies_to_a_deleted_comment_nest_under_it():
+    """GraphQL sends a DeletedComment without an id; its replies name it as their parent.
+    They used to land among the top-level comments (with their "more" stubs mid-list)."""
+    deleted = {"__typename": "DeletedComment", "createdAt": "2026-10-29T10:00:00.000000+0000",
+               "removedByCategory": None}
+    roots = _gql_tree([
+        {"depth": 0, "parentId": None, "node": _tree_comment("a")},
+        {"depth": 0, "parentId": None, "node": deleted},
+        {"depth": 1, "parentId": "t1_gone", "node": _tree_comment("r1")},
+        {"depth": 2, "parentId": "t1_r1", "more": {"cursor": "c1", "count": 1}},
+        {"depth": 1, "parentId": "t1_gone", "more": {"cursor": "c2", "count": 4}},
+        {"depth": 0, "parentId": None, "node": deleted},   # no replies: left out
+        {"depth": 0, "parentId": None, "node": _tree_comment("b")},
+        {"depth": 0, "parentId": None, "more": {"cursor": "c3", "count": 50}},
+    ])
+    assert [r.get("id") for r in roots] == ["a", "gone", "b", "top"]
+    gone = roots[1]
+    assert gone["author"] == "[deleted]" and gone["body"] == "[deleted]"
+    assert [r.get("id") for r in gone["replies"]] == ["r1", "t1_gone"]
+    assert gone["replies"][0]["replies"][0]["kind"] == "more"
+
+
+def test_deleted_comment_under_a_deleted_comment():
+    deleted = {"__typename": "DeletedComment", "removedByCategory": "MODERATOR"}
+    roots = _gql_tree([
+        {"depth": 0, "parentId": None, "node": deleted},
+        {"depth": 1, "parentId": "t1_d0", "node": deleted},
+        {"depth": 2, "parentId": "t1_d1", "node": _tree_comment("x")},
+    ])
+    assert [r["id"] for r in roots] == ["d0"] and roots[0]["body"] == "[removed]"
+    assert roots[0]["replies"][0]["id"] == "d1"
+    assert roots[0]["replies"][0]["replies"][0]["id"] == "x"
