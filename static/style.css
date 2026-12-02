@@ -2413,6 +2413,7 @@ label.settings-action-btn { cursor:pointer; }
   }
   .post-footer .share-btn, .pv-meta .share-btn, .vote-btn { min-width:44px; justify-content:center; }
   .post-footer .footer-right { gap:0; } /* the 44px boxes already space the icons */
+  .post-footer .ext-link { margin-right:10px; } /* not a 44px box, so it needs its own space */
   .post-footer .post-author { padding:0; }
   .post-footer .comments-link { padding:0; }
   .acct-dots { width:44px; height:44px; top:0; right:0; }
