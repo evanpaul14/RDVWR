@@ -10,7 +10,7 @@ import { translateBtnHtml } from './translate.js';
 import { showToast } from './toast.js';
 import { goBack } from './nav.js';
 import { originalBtnHtml } from './original.js';
-import { DL_ICON, SHARE_ICON, SPINNER_ICON, DUPES_ICON, TRANSLATE_ICON, closeIcon } from './icons.js';
+import { DL_ICON, SHARE_ICON, SPINNER_ICON, DUPES_ICON, TRANSLATE_ICON, EXT_ICON, closeIcon } from './icons.js';
 import { renderCommentTree, renderMd, renderCrosspostFull, renderLinkedPostFull, waitForMdLibs } from './render.js';
 
 // ── Download button ───────────────────────────────────────────────────────────
@@ -409,6 +409,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${!minimal && !p.is_self && !p.crosspost_from && !p.linked_post ? `<a class="share-btn" href="${BASE}${dupesPath}" data-nav="${dupesPath}">${DUPES_ICON}<span class="pv-lbl">duplicates</span></a>` : ''}
         ${minimal ? '' : buildDownloadBtn(p)}
         ${translateBtnHtml(p.lang, 'share-btn translate-btn', TRANSLATE_ICON)}
+        <a class="share-btn pv-act-reddit" href="#" target="_blank" rel="noopener">${EXT_ICON}<span class="pv-lbl">reddit</span></a>
       </div>`;
 
     pvContent.innerHTML = `
@@ -446,6 +447,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
         ${commentsAreaHtml(data, commentId)}
       </div>`;
 
+    setPvOpenHref();
     fitPvMeta(pvContent.querySelector('.pv-meta'));
     initMedia(pvContent);
     initGifVideos(pvContent);
@@ -458,11 +460,14 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
 }
 
 // "↗ reddit" points at the focused comment on a comment permalink, else at the post.
+// Phones show it as "reddit" in the post's action line instead of the bar.
 function setPvOpenHref() {
   const permalink = state._pvData?.post?.permalink;
-  if (!permalink) { pvOpen.href = '#'; return; }
   const cid = state._pvCommentId;
-  pvOpen.href = cid ? permalink.replace(/\/?$/, '/') + encodeURIComponent(cid) + '/' : permalink;
+  const href = !permalink ? '#' : cid ? permalink.replace(/\/?$/, '/') + encodeURIComponent(cid) + '/' : permalink;
+  pvOpen.href = href;
+  const inline = pvContent.querySelector('.pv-act-reddit');
+  if (inline) inline.href = href;
 }
 
 export async function stepViewFullThread() {
@@ -619,8 +624,10 @@ document.addEventListener('click', e => {
   _showGalleryDlModal(gallery, dlName);
 });
 
-pvOpen.addEventListener('click', e => {
-  const href = pvOpen.getAttribute('href');
+document.addEventListener('click', e => {
+  const link = e.target.closest('#pv-open, .pv-act-reddit');
+  if (!link) return;
+  const href = link.getAttribute('href');
   if (!href || href === '#') { e.preventDefault(); return; }
   e.preventDefault();
   openOnReddit(href);

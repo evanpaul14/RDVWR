@@ -31,6 +31,9 @@ export const DUPES_ICON = svg(11, '0 0 16 16',
 export const TRANSLATE_ICON = svg(11, '0 0 16 16',
   '<path d="M2 3h7M5.5 1.5V3M4 3c.4 2.5 2 4.6 4 5.5M7.5 3C7 5.6 5 8 2.5 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="m8.5 14.5 3-7 3 7M9.6 12h3.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>');
 
+export const EXT_ICON = svg(11, '0 0 16 16',
+  '<path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>');
+
 export const SPINNER_ICON = svg(11, '0 0 16 16',
   '<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" opacity=".3"/><path d="M8 2a6 6 0 0 1 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   ' class="spin-icon"');

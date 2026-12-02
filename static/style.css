@@ -1129,6 +1129,8 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 @media (hover:hover) { .pv-actions > *:hover { color:var(--ac); } } /* a tap would leave it lit */
 .pv-actions svg { width:13px; height:13px; flex-shrink:0; }
 .pv-actions .save-btn.is-saved, .pv-actions .share-copied { color:var(--ac); }
+.pv-actions .pv-act-reddit { display:none; }
+@media (max-width:680px) { .pv-actions .pv-act-reddit { display:inline-flex; } }
 /* Touch: 44px tall hit areas; the negative margin keeps the line itself short. */
 @media (hover:none) and (pointer:coarse) {
   .pv-actions > * { min-height:44px; margin-block:-10px; -webkit-tap-highlight-color:transparent; }
@@ -1595,7 +1597,9 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .pv-bar { grid-template-columns:auto 1fr auto; padding:0 12px; gap:8px; }
   .pv-search-container { max-width:none; width:100%; }
   .pv-search-wrap { max-width:none; }
-  .pv-open { font-size:var(--fs-xs); letter-spacing:0; }
+  /* The bottom bar already has Home and Search, and "reddit" moves into the
+     post's action line, so the bar keeps just Back. */
+  .pv-open, .pv-home-icon { display:none; }
   .pv-bar-left { gap:2px; }
   .pv-back { padding:6px; }
   .pv-back span { display:none; }
@@ -2050,34 +2054,7 @@ body.nsfw-blur .nsfw-media-wrap.revealed .nsfw-content { filter:none; transform:
   body:has(#post-view.open) .mobile-search-bar { top:68px; }
 }
 
-/* ── Header search button (mobile only) ─────────────────────────────────── */
-.header-search-btn { display:none; }
-@media (max-width:680px) {
-  .header-search-btn {
-    display:flex; align-items:center; justify-content:center;
-    background:none; border:none; cursor:pointer; color:var(--tx2);
-    padding:6px; border-radius:6px; margin-left:auto;
-    transition:color .15s, background .15s;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .header-search-btn:hover, .header-search-btn.active { color:var(--ac); }
-  .header-search-btn.active { background:var(--bg3); }
-}
 
-/* ── Post-view search toggle (mobile only) ───────────────────────────────── */
-.pv-search-toggle { display:none; }
-@media (max-width:680px) {
-  .pv-search-toggle {
-    display:flex; align-items:center; justify-content:center;
-    background:none; border:none; cursor:pointer; color:var(--tx2);
-    padding:6px; border-radius:6px;
-    transition:color .15s, background .15s;
-    -webkit-tap-highlight-color:transparent;
-    flex-shrink:0;
-  }
-  .pv-search-toggle:hover, .pv-search-toggle.active { color:var(--ac); }
-  .pv-search-toggle.active { background:var(--bg3); }
-}
 
 /* ── Post-view drag handle ───────────────────────────────────────────────── */
 .pv-handle-bar {

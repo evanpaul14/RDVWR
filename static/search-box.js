@@ -27,21 +27,18 @@ function updateBottomNav(route) {
     if (b === active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  document.getElementById('header-search-btn')?.classList.toggle('active', searching);
 }
 
 function openMobileSearch() {
   document.body.classList.add('mobile-search-open');
   // Search becomes the one active tab: Home (or Saved) gives up its highlight.
   updateBottomNav(parseRoute());
-  document.getElementById('pv-search-toggle')?.classList.add('active');
   mobileSearchInput?.focus();
 }
 
 function closeMobileSearch() {
   document.body.classList.remove('mobile-search-open');
   updateBottomNav(parseRoute());
-  document.getElementById('pv-search-toggle')?.classList.remove('active');
   if (mobileSearchInput) mobileSearchInput.value = '';
   hideAllAutocomplete();
 }
@@ -109,20 +106,4 @@ document.getElementById('bn-search').addEventListener('click', () => {
   }
 });
 
-// Post-view search toggle (mobile)
-document.getElementById('pv-search-toggle')?.addEventListener('click', () => {
-  if (document.body.classList.contains('mobile-search-open')) {
-    closeMobileSearch();
-  } else {
-    openMobileSearch();
-  }
-});
 
-// Header search button (mobile)
-document.getElementById('header-search-btn').addEventListener('click', () => {
-  if (document.body.classList.contains('mobile-search-open')) {
-    closeMobileSearch();
-  } else {
-    openMobileSearch();
-  }
-});
