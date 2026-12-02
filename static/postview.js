@@ -225,10 +225,21 @@ function buildCommentSortBar(active) {
 // Comments render in isolation: a failed or malformed tree shows a retry state in
 // the comments area instead of taking the post down with it.
 function commentsAreaHtml(data, commentId) {
-  if (data.comments_error) return errState(escHtml(data.comments_error), 'comments');
+  if (data.comments_error) return commentsErrState(data.comments_error);
   try { return buildCommentsHtml(data, commentId); }
-  catch { return errState('Failed to display comments', 'comments'); }
+  catch (e) { return errState('Failed to display comments', 'comments', escHtml(e?.message || '')); }
 }
+
+const commentsErrState = reason => errState("Couldn't load comments", 'comments', escHtml(reason));
+
+// The server's reason for a failed /api response, else its status.
+async function apiError(res) {
+  try { return (await res.json()).error || `Server returned ${res.status}`; }
+  catch { return `Server returned ${res.status}`; }
+}
+
+const fetchErrReason = e => e?.name === 'TimeoutError' ? 'The server took too long to answer'
+  : `Couldn't reach the server${e?.message ? ` (${e.message})` : ''}`;
 
 function buildCommentsHtml(data, commentId) {
   const p = data.post;
@@ -331,8 +342,10 @@ export async function changeCommentSort(sort) {
   area.innerHTML = '<div class="state" style="padding:30px 0"><div class="state-icon">⌗</div><div class="state-title">Loading…</div></div>';
   try {
     const apiUrl = `/api/r/${encodeURIComponent(state._pvSub)}/comments/${encodeURIComponent(state._pvPostId)}?sort=${sort}${settings.showAvatars && settings.layout !== 'minimal' ? '&avatars=1' : ''}${state._pvCommentId ? `&comment=${encodeURIComponent(state._pvCommentId)}` : ''}`;
-    const res  = await fetch(apiUrl);
-    if (!res.ok) { area.innerHTML = errState('Failed to load comments', 'comments'); return; }
+    let res;
+    try { res = await fetch(apiUrl, { signal: AbortSignal.timeout(30000) }); }
+    catch (e) { area.innerHTML = commentsErrState(fetchErrReason(e)); return; }
+    if (!res.ok) { area.innerHTML = commentsErrState(await apiError(res)); return; }
     const data = await res.json();
     state._pvData = data;
     area.innerHTML = commentsAreaHtml(data, state._pvCommentId);
@@ -340,8 +353,8 @@ export async function changeCommentSort(sort) {
     initGifVideos(area);
     initGifImages(area);
     initCommentAvatars(area, data.avatar_prefetch);
-  } catch {
-    area.innerHTML = errState('Network error', 'comments');
+  } catch (e) {
+    area.innerHTML = commentsErrState(e?.message || 'Unknown error');
   }
 }
 
@@ -364,10 +377,11 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
       data = inj;
     } else {
       const apiUrl = `/api/r/${encodeURIComponent(sub)}/comments/${encodeURIComponent(postId)}?sort=${state.currentCommentSort}` + (settings.showAvatars && settings.layout !== 'minimal' ? '&avatars=1' : '') + (commentId ? `&comment=${encodeURIComponent(commentId)}` : '');
-      const res  = await fetch(apiUrl);
-      const resData = await res.json();
-      if (!res.ok) { pvContent.innerHTML = errState(escHtml(resData.error||'Failed to load'), 'post'); return; }
-      data = resData;
+      let res;
+      try { res = await fetch(apiUrl, { signal: AbortSignal.timeout(30000) }); }
+      catch (e) { pvContent.innerHTML = errState('Failed to load post', 'post', escHtml(fetchErrReason(e))); return; }
+      if (!res.ok) { pvContent.innerHTML = errState(escHtml(await apiError(res)), 'post'); return; }
+      data = await res.json();
     }
     await waitForMdLibs();
     state._pvData = data;
@@ -457,8 +471,8 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
     initGifImages(pvContent);
     try { initCommentAvatars(pvContent, data.avatar_prefetch); } catch {}
     if (restorePvScroll) pvScroll.scrollTop = restorePvScroll;
-  } catch {
-    pvContent.innerHTML = errState('Network error', 'post');
+  } catch (e) {
+    pvContent.innerHTML = errState('Failed to load post', 'post', escHtml(e?.message || 'Unknown error'));
   }
 }
 

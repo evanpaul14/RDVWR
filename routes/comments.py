@@ -2,6 +2,7 @@
 from reddit.budget import budgeted
 import re
 import time
+from curl_cffi.requests.exceptions import Timeout as RequestTimeout, ConnectionError as RequestConnectionError
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import process_post, _parse_awards
 from core.config import DISABLE_NSFW
@@ -233,6 +234,25 @@ def _listing_comments(subreddit, post_id, comment_id, sort, timeout):
     return _restore_from_archive(posts[0]["data"]), comments, author_fullnames
 
 
+def _comments_error_message(e):
+    """What went wrong loading a post's comments, for the comments area (the post itself
+    loaded, so a 404 there is about the comments, not the post)."""
+    if isinstance(e, UpstreamError):
+        if e.status == 404:
+            return "Reddit couldn't find this post's comments (404)"
+        return e.message
+    if isinstance(e, RequestTimeout):
+        return "Reddit took too long to send the comments"
+    if isinstance(e, RequestConnectionError):
+        return "Couldn't reach Reddit to load the comments"
+    return f"Comments failed to load ({type(e).__name__})"
+
+
+def _missing_comments(post_raw, comments, comment_id):
+    """True when a source sent an empty tree for a post whose count says it has comments."""
+    return not comments and not comment_id and bool(post_raw.get("num_comments"))
+
+
 @fetch_cache(CACHE_TTL_FEED, skip=lambda r: r.get('comments_error'))
 @budgeted
 def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeout=12, with_avatars=False):
@@ -244,6 +264,9 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
     try:
         try:
             post_raw, comments, author_fullnames = _gql_comments(post_id, comment_id, sort)
+            if _missing_comments(post_raw, comments, comment_id):
+                # GraphQL sometimes answers with an empty forest; try the other sources.
+                raise UpstreamError("Reddit sent an empty comment tree", 502)
         except Exception as e:
             log.warning("gql comments failed post=%s: %s", post_id, e)
             # Reddit's WAF blocks the comment-tree endpoint for OAuth device tokens, so the
@@ -265,8 +288,13 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
         if not posts:
             raise e if isinstance(e, UpstreamError) else UpstreamError("Post not found", 502)
         post_raw, comments, author_fullnames = posts[0], [], {}
-        comments_error = (e.message if isinstance(e, UpstreamError) and e.status == 403
-                          else "Couldn't load comments")
+        comments_error = _comments_error_message(e)
+    if not comments_error and _missing_comments(post_raw, comments, comment_id):
+        # Every source came back empty though Reddit counts comments: say so rather than
+        # "No comments yet". (They may all have been removed, so this is no hard error.)
+        n = post_raw["num_comments"]
+        comments_error = (f"Reddit sent no comments, though it counts {n} on this post. "
+                          "They may have been removed, or Reddit failed to send them.")
     post     = process_post(post_raw)
     if post_raw.get("_archived"):
         post["archived"] = True   # recovered from the archive: Reddit no longer has it

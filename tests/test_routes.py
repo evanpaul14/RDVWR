@@ -349,6 +349,22 @@ class TestComments:
         assert urls == ["https://www.reddit.com/by_id/t3_abc123.json"]
 
     @patch.object(reddit_client.SESSION, "get")
+    def test_empty_tree_for_counted_comments_reports_error(self, mock_get, client, monkeypatch):
+        post = {**_make_post(), "num_comments": 5, "permalink": "/r/testsubreddit/comments/abc123/title/"}
+        listing = [{"data": {"children": [{"kind": "t3", "data": post}]}}, {"data": {"children": []}}]
+        mock_get.side_effect = lambda url, *a, **kw: _session_get(
+            listing if "%2Fcomments" in url else
+            {"data": []} if "arctic" in url or "/comments/tree" in url else
+            {"data": {"children": [{"kind": "t3", "data": post}]}})
+        monkeypatch.setattr(comments_routes, "fetch_gql_comments", lambda *a, **kw: ([], {}))
+        resp = client.get("/api/r/testsubreddit/comments/abc123")
+        assert resp.status_code == 200
+        body = resp.get_json()
+        assert body["comments"] == []
+        assert "counts 5" in body["comments_error"]
+        assert "no-store" in resp.headers["Cache-Control"]
+
+    @patch.object(reddit_client.SESSION, "get")
     def test_graphql_failure_falls_back_to_comment_endpoint(self, mock_get, client):
         mock_get.return_value = _session_get(self._comments_response())
         resp = client.get("/api/r/testsubreddit/comments/abc123")

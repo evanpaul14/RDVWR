@@ -22,7 +22,7 @@
           {% for c in page.comments %}{{ comments.comment(c, page.post, page.comment_sort) }}{% endfor %}
         </div>
       {% elif page.comments_error %}
-        {{ ui.empty_state(page.comments_error) }}
+        <div class="state"><div class="state-icon">&#9888;</div><div class="state-title">Couldn't load comments</div><div class="state-sub">{{ page.comments_error }}</div><a class="state-retry-btn" href="{{ page.sort_links[page.comment_sort] }}">Try again</a></div>
       {% else %}
         {{ ui.empty_state('No comments yet') }}
       {% endif %}
