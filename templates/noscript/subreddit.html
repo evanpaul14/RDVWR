@@ -22,7 +22,7 @@
     <span>{{ about.subscribers | fmtnum }}</span> members
     {%- if about.active %} &middot; <span>{{ about.active | fmtnum }}</span> online{% endif -%}
     {%- if about.weekly_visitors %} &middot; <span title="Visitors this week">{{ about.weekly_visitors | fmtnum }}</span> visitors{% endif -%}
-    {%- if about.weekly_contributions %} &middot; <span title="Posts and comments this week">{{ about.weekly_contributions | fmtnum }}</span> contributions{% endif -%}
+    {%- if about.weekly_contributions %}<span class="ctx-contrib"> &middot; <span title="Posts and comments this week">{{ about.weekly_contributions | fmtnum }}</span> contributions</span>{% endif -%}
     {%- if about.state %} &middot; <span class="ctx-state">{{ SUB_STATE_LABELS.get(about.state, about.state) }}</span>{% endif -%}
   {%- endset %}
   {{ ui.ctx_header(about.title or 'r/' ~ page.sub, stats, about.icon, ctx_actions, about.banner if ns.show_banners else '', about.banner_mobile) }}

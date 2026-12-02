@@ -589,6 +589,7 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 .ctx-title { font-family:var(--serif); font-size:16px; color:var(--tx); font-style:italic; }
 .ctx-stats { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.05em; line-height:1.6; }
 .ctx-stats span { color:var(--ac); }
+.ctx-stats span.ctx-contrib { color:inherit; }
 .ctx-stats span.ctx-state { color:var(--warn, #d97706); text-transform:uppercase; }
 
 /* ── Feed ────────────────────────────────────────────────────────────────── */
@@ -1606,6 +1607,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .ctx-meta { flex-basis:calc(100% - 50px); }
   .ctx-links { margin-left:50px; }
   .ctx-links .ctx-rss { display:none; }
+  .ctx-contrib { display:none; } /* members and visitors fit on one line without it */
   .ctx-links .ctx-about { display:inline-block; }
   .ctx-links:empty + .ctx-sub-btn { margin-left:50px; }
   .sidebar-panel { padding:0 12px; }
