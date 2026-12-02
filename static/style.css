@@ -552,7 +552,7 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 }
 .ctx-info:has(.ctx-banner) .ctx-meta { padding-top:2px; }
 .ctx-info:has(.ctx-banner) .ctx-title { font-size:19px; }
-@media (max-width:600px) {
+@media (max-width:680px) {
   .ctx-info:has(.ctx-banner) .ctx-icon { width:56px; height:56px; margin:-30px 0 0 10px; }
   /* Room for the stats line: the header buttons move to a row of their own. */
   .ctx-info:has(.ctx-banner) .ctx-meta { flex-basis:calc(100% - 80px); }
@@ -1123,7 +1123,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 /* Set by postview.js when the full row would wrap; the no-JS page uses a width guess. */
 .pv-meta.pv-meta-compact { gap:4px 9px; align-items:center; }
 .pv-meta-compact .pv-lbl, .pv-meta-compact .author-flair { display:none; }
-@media (max-width:640px) {
+@media (max-width:680px) {
   .pv-meta-ns { gap:4px 9px; align-items:center; }
   .pv-meta-ns .pv-lbl, .pv-meta-ns .author-flair { display:none; }
 }

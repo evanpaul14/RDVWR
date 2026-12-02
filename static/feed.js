@@ -321,7 +321,7 @@ export async function loadAbout(sub) {
     if (!onCurrentRoute() || myGen !== state.feedGen || state.currentSub.toLowerCase() !== key) return;
     document.getElementById('ctx-icon-wrap').innerHTML =
       (settings.showBanners && d.banner ? `<picture class="ctx-banner">${d.banner_mobile
-        ? `<source media="(max-width: 600px)" srcset="${escHtml(d.banner_mobile)}">` : ''}<img src="${escHtml(d.banner)}" alt="" data-onerror="remove-parent"></picture>` : '')
+        ? `<source media="(max-width: 680px)" srcset="${escHtml(d.banner_mobile)}">` : ''}<img src="${escHtml(d.banner)}" alt="" data-onerror="remove-parent"></picture>` : '')
       + (d.icon ? `<img class="ctx-icon" src="${escHtml(d.icon)}" alt="" data-onerror="hide">` : '');
     document.getElementById('ctx-title').textContent = d.title || `r/${sub}`;
     const activePart = d.active ? ` · <span>${fmtNum(d.active)}</span> online` : '';
