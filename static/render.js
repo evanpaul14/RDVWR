@@ -1,4 +1,4 @@
-import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE } from './utils.js';
+import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, renderDistinguished, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE } from './utils.js';
 import { mediaHtmlCard, mediaHtmlFull, linksOutMedia, mediaLinkHref, mediaLinkDomain, galleryMini } from './media.js';
 import { isVisited } from './visited.js';
 import { rememberPost, saveBtnHtml } from './saved.js';
@@ -317,7 +317,7 @@ function renderMinimalRow(p, { sub, id, visitedClass, nsfwAttr, showSub }) {
       <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none" aria-hidden="true"><path d="M5 1L9 6H1L5 1Z" style="fill:var(--up)"/></svg>${fmtNum(p.score)}</div>
       <div class="min-body">
         <div class="min-title-row">${badges}<a class="min-title${titleExtra}" href="${postNav}" data-nav="${postNav}">${escHtml(p.title)}</a>${domainHtml ? ' '+domainHtml : ''}${flairHtml ? ' '+flairHtml : ''}</div>
-        <div class="min-meta">${subLink}${userLink(p.author, 'min-author', 'u/')} · ${timeTag(p.created_utc)}${editedHtml}${renderAwards(p.awards)} · <a class="min-comments" href="${postNav}" data-nav="${postNav}">${fmtNum(p.num_comments)} comments</a> · <button class="share-btn" data-share="${postNav}" title="Copy link">share</button> · ${saveBtnHtml(p, { minimal: true })}</div>
+        <div class="min-meta">${subLink}${userLink(p.author, 'min-author', 'u/')}${renderDistinguished(p) ? ' ' + renderDistinguished(p) : ''} · ${timeTag(p.created_utc)}${editedHtml}${renderAwards(p.awards)} · <a class="min-comments" href="${postNav}" data-nav="${postNav}">${fmtNum(p.num_comments)} comments</a> · <button class="share-btn" data-share="${postNav}" title="Copy link">share</button> · ${saveBtnHtml(p, { minimal: true })}</div>
       </div>
       ${thumbHtml}
     </div>`;
@@ -360,7 +360,7 @@ export function renderPost(p, idx, showSub=false) {
             <span class="score-num">${fmtNum(p.score)}</span>`}
             <div class="ratio-bar" role="img" aria-label="${p.upvote_ratio}% upvoted" title="${p.upvote_ratio}% upvoted"><div class="ratio-fill" style="width:${p.upvote_ratio}%"></div></div>
           </div>
-          ${userLink(p.author, 'post-author', 'u/')}
+          ${userLink(p.author, 'post-author', 'u/')}${renderDistinguished(p)}
           <span class="meta-item">${timeTag(p.created_utc)}${editedHtml ? ' '+editedHtml : ''}</span>
           ${renderAwards(p.awards)}
         </div>
@@ -467,7 +467,6 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
     const startCollapsed = isAutoMod || isBotUser;
     const isOP    = postAuthor && postAuthor !== '[deleted]' && !isDeleted && c.author === postAuthor;
     const isMod   = c.distinguished === 'moderator';
-    const isAdmin = c.distinguished === 'admin';
     const permalinkHref = `/r/${escHtml(sub)}/comments/${escHtml(postId)}/_/${escHtml(c.id)}`;
 
     let repliesHtml = '';
@@ -489,8 +488,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
             : `<img class="comment-avatar comment-avatar-lazy" data-author="${escHtml(c.author)}" alt="">`
         ) : ''}
         ${userLink(c.author, `comment-author${isMod?' is-mod':''}`)}
-        ${isMod      ? '<span class="comment-mod">MOD</span>'        : ''}
-        ${isAdmin    ? '<span class="comment-admin">ADMIN</span>'    : ''}
+        ${renderDistinguished(c)}
         ${isOP       ? '<span class="comment-op">OP</span>'         : ''}
         ${isStickied ? '<span class="badge badge-sticky">📌 stickied</span>' : ''}
         ${renderAuthorFlair(c)}

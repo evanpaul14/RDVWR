@@ -244,6 +244,23 @@ class TestSubredditPage:
         assert '<picture class="ctx-banner"><img src="https://styles.redditmedia.com/b.jpg"' in ns
 
     @patch.object(reddit_client.SESSION, "get")
+    def test_wiki_link_hidden_when_disabled_and_post_author_chips(self, mock_get, client):
+        post = {**_make_post("p1", "Rules update", "nowikisub"), "distinguished": "moderator",
+                "author_flair_text": "Head mod"}
+        mock_get.side_effect = _reddit({
+            r"/r/(nowikisub|maybewikisub)/hot\.json": _make_listing([post]),
+            r"/r/(nowikisub|maybewikisub)/about\.json": {"data": {"title": "No wiki", "subscribers": 1}},
+        })
+        extras = {"weekly_visitors": 0, "weekly_contributions": 0, "ranking": "", "has_wiki": False}
+        with patch("routes.subreddit.fetch_gql_extras", return_value=extras):
+            ns = _noscript(client.get("/r/nowikisub"))
+        assert 'href="/r/nowikisub/wiki"' not in ns
+        assert '<span class="comment-mod">MOD</span>' in ns and "Head mod" not in ns   # flair is post-view only
+        with patch("routes.subreddit.fetch_gql_extras", return_value={**extras, "has_wiki": None}):
+            # Unknown (GraphQL didn't say): the link stays. A fresh sub, since fetch_about is cached.
+            assert 'href="/r/maybewikisub/wiki"' in _noscript(client.get("/r/maybewikisub"))
+
+    @patch.object(reddit_client.SESSION, "get")
     def test_unknown_subreddit_redirects_to_community_search(self, mock_get, client):
         mock_get.side_effect = _reddit({})
         resp = client.get("/r/nosuchsub")

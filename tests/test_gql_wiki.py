@@ -9,9 +9,9 @@ from gql import wiki as gql_wiki
 from routes import subreddit as subreddit_routes
 
 
-def _node(status="VALID", content=None, typename="Subreddit"):
+def _node(status="VALID", content=None, typename="Subreddit", revision=None):
     return {"data": {"subredditInfoByName": {
-        "__typename": typename, "wiki": {"page": {"status": status, "content": content}}}}}
+        "__typename": typename, "wiki": {"page": {"status": status, "content": content, "revision": revision}}}}}
 
 
 def _richtext(*blocks):
@@ -83,3 +83,9 @@ def test_fetch_wiki_prefers_graphql(monkeypatch):
     monkeypatch.setattr(subreddit_routes, "fetch_gql_wiki",
                         lambda sub, page: {"content_html": "<p>gql</p>", "revision_date": None})
     assert subreddit_routes.fetch_wiki("x", "index")["content_html"] == "<p>gql</p>"
+
+
+def test_wiki_revision_date():
+    revision = {"revisedAt": "2026-01-04T02:48:28.883885+0000", "authorInfo": {"name": "someone"}}
+    with patch.object(gql_wiki, "gql_query", lambda *a, **k: _node(content={"richtext": _richtext()}, revision=revision)):
+        assert gql_wiki.fetch_gql_wiki("x", "index")["revision_date"] == 1767494908

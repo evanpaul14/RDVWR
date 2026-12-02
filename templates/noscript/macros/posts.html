@@ -31,6 +31,11 @@
   {%- endif -%}
 {%- endmacro %}
 
+{# MOD / ADMIN chip for a distinguished post or comment (utils.js renderDistinguished). #}
+{% macro distinguished(x) -%}
+  {%- if x.distinguished == 'moderator' %}<span class="comment-mod">MOD</span>{% elif x.distinguished == 'admin' %}<span class="comment-admin">ADMIN</span>{% endif -%}
+{%- endmacro %}
+
 {% macro author_flair(c) -%}
   {%- if c.author_flair_text or c.author_flair_richtext -%}
     <span class="author-flair"{% if c.author_flair_bg | usable_bg %} style="background:{{ c.author_flair_bg }};color:{{ c.author_flair_bg | author_flair_color(c.author_flair_tc) }}"{% endif %}>
@@ -126,7 +131,7 @@
   {%- elif p.gif_url and p.gif_is_video -%}
     <div class="{{ 'pv-media' if full else 'post-video' }}"><video controls loop muted playsinline preload="{{ 'metadata' if full else 'none' }}" poster="{{ (p.thumb_url or p.preview_img or '') if not full else (p.preview_img or '') }}"><source src="{{ p.gif_url }}" type="video/mp4"></video></div>
   {%- elif p.gif_url -%}
-    <div class="{{ cls }}"><img loading="lazy" src="{{ p.gif_url }}" alt="{{ p.title if full else '' }}"></div>
+    <div class="{{ cls }}"><img loading="lazy" src="{{ p.gif_url }}" alt="{{ p.image_alt or (p.title if full else '') }}"></div>
   {%- elif p.imgur_album_id -%}
     {{ link_out('https://imgur.com/a/' ~ p.imgur_album_id, 'Imgur album — view on imgur.com →') }}
   {%- elif p.is_devvit -%}
@@ -136,7 +141,7 @@
     {# Feed cards show the ~640px thumb; the link still opens the full-size original. #}
     {%- set src = p.preview_img or p.thumb_url -%}
     {%- set shown = (p.thumb_url or src) if not full else src -%}
-    <div class="{{ cls }}"><a href="{{ src }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ shown }}" alt="{{ p.title if full else '' }}"></a></div>
+    <div class="{{ cls }}"><a href="{{ src }}" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="{{ shown }}" alt="{{ p.image_alt or (p.title if full else '') }}"></a></div>
   {%- endif -%}
 {%- endmacro %}
 
@@ -214,7 +219,7 @@
         <div class="ratio-bar" role="img" aria-label="{{ p.upvote_ratio }}% upvoted" title="{{ p.upvote_ratio }}% upvoted"><div class="ratio-fill" style="width:{{ p.upvote_ratio }}%"></div></div>
       </div>
       {{ vote_form('t3_' ~ p.id, p.likes) }}
-      {% if p.author == '[deleted]' %}<span class="post-author">u/[deleted]</span>{% else %}<a class="post-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}
+      {% if p.author == '[deleted]' %}<span class="post-author">u/[deleted]</span>{% else %}<a class="post-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{{ distinguished(p) }}
       {{ time_ago(p.created_utc, p.edited_utc) }}
       {{ awards(p.awards) }}
     </div>
@@ -243,7 +248,7 @@
       <div class="min-title-row">{{ badges(p, short=True) }}<a class="min-title{{ ' min-title-self' if p.is_self }}" href="{{ post_path(p) }}">{{ p.title }}</a>{% if domain %} <a class="min-domain" href="{{ p.url }}" target="_blank" rel="noopener">({{ domain }})</a>{% endif %}</div>
       <div class="min-meta">
         {%- if show_sub %}<a class="min-sub" href="/r/{{ p.subreddit }}">r/{{ p.subreddit }}</a> &middot; {% endif -%}
-        {% if p.author == '[deleted]' %}<span class="min-author">u/[deleted]</span>{% else %}<a class="min-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %} &middot; {{ time_ago(p.created_utc, p.edited_utc) }} &middot; <a class="min-comments" href="{{ post_path(p) }}">{{ p.num_comments | fmtnum }} comments</a>
+        {% if p.author == '[deleted]' %}<span class="min-author">u/[deleted]</span>{% else %}<a class="min-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{% if p.distinguished %} {{ distinguished(p) }}{% endif %} &middot; {{ time_ago(p.created_utc, p.edited_utc) }} &middot; <a class="min-comments" href="{{ post_path(p) }}">{{ p.num_comments | fmtnum }} comments</a>
       </div>
     </div>
     {%- if not is_article(p) %}{{ thumb(p, 'min-thumb', post_path(p)) }}{% endif -%}
@@ -333,7 +338,7 @@
   <div class="pv-meta">
     <span class="up">&#9650; {{ p.score | fmtnum }}</span>{{ vote_form('t3_' ~ p.id, p.likes) }}
     {%- if not minimal %}<span>{{ p.upvote_ratio }}% upvoted</span>{% endif %}
-    {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}
+    {% if p.author == '[deleted]' %}<span class="meta-item link">u/[deleted]</span>{% else %}<a class="meta-item link" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{{ distinguished(p) }}{{ author_flair(p) }}
     <span><time datetime="{{ p.created_utc | isodatetime }}" title="{{ p.created_utc | fmtdatetime }}">{{ p.created_utc | timeago }}</time>{% if p.edited_utc %} <span class="edited-mark" title="edited {{ p.edited_utc | fmtdate }}">*edited {{ p.edited_utc | timeago }}</span>
       {%- if p.is_self and not p.archived %}{{ original_link('/r/' ~ p.subreddit ~ '/comments/' ~ p.id ~ '?original=1', page.original if page.original and page.original.kind == 'post' else None) }}{% endif %}{% endif %}</span>
     <span>{{ p.num_comments | fmtnum }} comments</span>

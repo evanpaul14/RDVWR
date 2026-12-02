@@ -195,6 +195,13 @@ function authorFlairColor(bg, preference) {
   return light >= dark ? '#fff' : '#1a1a1a';
 }
 
+// MOD / ADMIN chip for a distinguished post or comment.
+export function renderDistinguished(x) {
+  if (x.distinguished === 'moderator') return '<span class="comment-mod">MOD</span>';
+  if (x.distinguished === 'admin') return '<span class="comment-admin">ADMIN</span>';
+  return '';
+}
+
 export function renderAuthorFlair(c) {
   const hasRichtext = c.author_flair_type === 'richtext' && c.author_flair_richtext?.length;
   if (!hasRichtext && !c.author_flair_text) return '';
@@ -211,7 +218,12 @@ export function renderAuthorFlair(c) {
   if (!inner.trim() && !c.author_flair_richtext?.some(p => p.e === 'emoji')) return '';
   const bg = isUsableBg(c.author_flair_bg) ? c.author_flair_bg : '';
   const style = bg ? ` style="background:${escHtml(bg)};color:${authorFlairColor(bg, c.author_flair_tc)}"` : '';
-  return `<span class="author-flair"${style}>${inner}</span>`;
+  // Hover shows the full text (cards truncate it); richtext's emoji codes (":georgia:") are left out.
+  const titleText = (hasRichtext
+    ? c.author_flair_richtext.filter(p => p.e === 'text').map(p => p.t || '').join('')
+    : c.author_flair_text || '').replace(/\s+/g, ' ').trim();
+  const title = titleText ? ` title="${escHtml(titleText)}"` : '';
+  return `<span class="author-flair"${title}${style}>${inner}</span>`;
 }
 
 // Click-to-reveal overlay for spoiler/nsfw content. Reveal is handled by a delegated

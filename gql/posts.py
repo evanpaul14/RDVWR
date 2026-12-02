@@ -11,7 +11,7 @@ import html as html_lib
 import json
 import re
 from datetime import datetime
-from gql.client import gql_query, _resolve_media
+from gql.client import gql_query, _flair_parts, _resolve_media
 from gql.richtext import richtext_html
 from core.helpers import FEED_LIMIT, UpstreamError, feed_time, log
 from parsing.media_detection import extract_posts
@@ -123,6 +123,8 @@ def gql_post_to_rest(n):
     except ValueError:
         richtext = []
     content = n.get("content") or {}
+    author_flair = n.get("authorFlair") or {}
+    author_flair_parts = _flair_parts(author_flair)
     p = {
         "id": n["id"].removeprefix("t3_"),
         "title": n.get("postTitle", ""),
@@ -147,6 +149,12 @@ def gql_post_to_rest(n):
         "link_flair_type": flair.get("type") or "text",
         "link_flair_background_color": ((flair.get("template") or {}).get("backgroundColor") or "").lower(),
         "link_flair_text_color": (flair.get("textColor") or "dark").lower(),
+        "author_flair_text": author_flair.get("text") or "",
+        "author_flair_richtext": author_flair_parts,
+        "author_flair_type": "richtext" if author_flair_parts else "text",
+        "author_flair_background_color": (author_flair.get("template") or {}).get("backgroundColor") or "",
+        "author_flair_text_color": (author_flair.get("textColor") or "dark").lower(),
+        "distinguished": (n.get("distinguishedAs") or "").lower() or None,
         "domain": n.get("domain", ""),
         "stickied": bool(n.get("isStickied")),
         "spoiler": bool(n.get("isSpoiler")),
@@ -160,6 +168,9 @@ def gql_post_to_rest(n):
     preview = _preview(media.get("still"))
     if preview:
         p["preview"] = preview
+    alt = ((media.get("still") or {}).get("altText") or "").strip()
+    if alt:
+        p["media_alt_text"] = alt   # not a REST field: only the app's query has image alt text
     _video_fields(p, n, media)
     items = (n.get("gallery") or {}).get("items")
     if items:

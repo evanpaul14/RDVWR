@@ -25,14 +25,17 @@ def _unavailable(node, fallback_message="This subreddit is private"):
 
 def community_extras(node):
     """What only GraphQL knows about a subreddit: Reddit's weekly visitors and contributions
-    (posts + comments), which replaced its "online now" count, and its topic ranking
-    ("#1 in History"). Zeros / "" when the node has none."""
+    (posts + comments), which replaced its "online now" count, its topic ranking
+    ("#1 in History") and whether its wiki is turned on. Zeros / "" when the node has none;
+    has_wiki is None when unknown, False only when Reddit says the wiki is disabled."""
     node = node or {}
     stats = node.get("communityStats") or {}
     topics = (node.get("taxonomy") or {}).get("taxonomyTopics") or []
+    wiki_status = ((node.get("wiki") or {}).get("indexPage") or {}).get("status")
     return {"weekly_visitors":      int(stats.get("weeklyActiveUsersCount") or 0),
             "weekly_contributions": int(stats.get("weeklyContributionsCount") or 0),
-            "ranking":              next((t.get("displayCopy") for t in topics if t.get("displayCopy")), "")}
+            "ranking":              next((t.get("displayCopy") for t in topics if t.get("displayCopy")), ""),
+            "has_wiki":             None if not wiki_status else wiki_status != "WIKI_DISABLED"}
 
 
 def _created_utc(iso):

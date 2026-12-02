@@ -52,6 +52,31 @@ def test_basic_fields_and_image_preview():
     assert "width%3D640" in out["thumb_url"]   # the >=640px rendition becomes the card thumbnail
 
 
+def test_distinguished_and_author_flair():
+    flair = {"text": "Mod :snoo:", "richtext": '[{"e":"text","t":"Mod "},{"e":"emoji","a":":snoo:","u":"https://emoji.redditmedia.com/s.png"}]',
+             "template": {"backgroundColor": "#FF4500"}, "textColor": "LIGHT"}
+    out = process_post(gql_post_to_rest(gql_post(distinguishedAs="MODERATOR", authorFlair=flair)))
+    assert out["distinguished"] == "moderator"
+    assert out["author_flair_text"] == "Mod :snoo:" and out["author_flair_type"] == "richtext"
+    assert [p["e"] for p in out["author_flair_richtext"]] == ["text", "emoji"]
+    assert (out["author_flair_bg"], out["author_flair_tc"]) == ("#FF4500", "light")
+    plain = process_post(gql_post_to_rest(gql_post()))
+    assert plain["distinguished"] is None and plain["author_flair_text"] == "" and plain["author_flair_richtext"] == []
+
+
+def test_rest_post_keeps_distinguished_and_author_flair():
+    out = process_post({"id": "abc", "distinguished": "admin", "author_flair_text": "Staff",
+                        "author_flair_background_color": "#123456", "author_flair_text_color": "light"})
+    assert (out["distinguished"], out["author_flair_text"], out["author_flair_bg"], out["author_flair_tc"]) == \
+        ("admin", "Staff", "#123456", "light")
+
+
+def test_image_alt_text():
+    still = {"source": source(1080, 900), "altText": "  A cat on a mat  "}
+    assert process_post(gql_post_to_rest(gql_post(media={"typeHint": "IMAGE", "still": still})))["image_alt"] == "A cat on a mat"
+    assert process_post(gql_post_to_rest(gql_post(media={"typeHint": "IMAGE", "still": {"source": source(10, 10)}})))["image_alt"] == ""
+
+
 def test_reddit_video_gets_hls_and_muxed_fallback():
     media = {"typeHint": "VIDEO", "streaming": {"hlsUrl": "https://v.redd.it/abc/HLSPlaylist.m3u8?f=sd", "isGif": False},
              "packagedMedia": {"muxedMp4s": {"recommended": {"url": "https://packaged-media.redd.it/abc/m.mp4"}}}}
@@ -273,7 +298,7 @@ def test_gql_about_extras():
     with patch.object(gql_subreddit, "gql_query", about_response(node)):
         a = fetch_gql_about("x")
         assert gql_subreddit.fetch_gql_extras("x") == {"weekly_visitors": 4088390, "weekly_contributions": 63142,
-                                                       "ranking": "#1 in History"}
+                                                       "ranking": "#1 in History", "has_wiki": None}
     assert (a["weekly_visitors"], a["weekly_contributions"], a["ranking"]) == (4088390, 63142, "#1 in History")
     assert a["created_utc"] == 1314508050 and a["banner"] == "https://styles.redditmedia.com/b.jpg"
     with patch.object(gql_subreddit, "gql_query", about_response(about_node())):
@@ -283,7 +308,14 @@ def test_gql_about_extras():
 
 def test_gql_extras_failure_is_empty():
     with patch.object(gql_subreddit, "gql_query", side_effect=RuntimeError("down")):
-        assert gql_subreddit.fetch_gql_extras("x") == {"weekly_visitors": 0, "weekly_contributions": 0, "ranking": ""}
+        assert gql_subreddit.fetch_gql_extras("x") == {"weekly_visitors": 0, "weekly_contributions": 0, "ranking": "",
+                                                       "has_wiki": None}
+
+
+@pytest.mark.parametrize("status,has_wiki", [("VALID", True), ("WIKI_DISABLED", False), ("PAGE_NOT_FOUND", True)])
+def test_gql_about_has_wiki(status, has_wiki):
+    with patch.object(gql_subreddit, "gql_query", about_response(about_node(wiki={"indexPage": {"status": status}}))):
+        assert fetch_gql_about("x")["has_wiki"] is has_wiki
 
 
 @pytest.mark.parametrize("node,status,state", [

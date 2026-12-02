@@ -1,6 +1,7 @@
 import { accountActive } from './vote.js';
 import { getSubs, isSubscribed, isSubscribable, toggleSub, MAX_SUBS } from './subscriptions.js';
 import { onRoute } from './nav.js';
+import { getAbout, onAbout } from './about-cache.js';
 import { escHtml, BASE } from './utils.js';
 
 // Subscribe / unsubscribe. Local list by default; while logged in to Reddit (localhost
@@ -62,10 +63,16 @@ function updateCtxLinks(route) {
   if (route.type !== 'sub' || !route.sub) { ctxLinks.innerHTML = ''; return; }
   const sub = escHtml(route.sub), sort = route.sort || 'hot';
   const timed = sort === 'top' || sort === 'controversial';
-  const wiki = route.sub.toLowerCase() === 'popular' ? ''
-    : `<a class="popular-btn ctx-link" href="${BASE}/r/${sub}/wiki" data-nav="/r/${sub}/wiki">wiki</a>`;
+  // Hidden once the subreddit's /about says its wiki is disabled (has_wiki === false).
+  const wiki = route.sub.toLowerCase() === 'popular' || getAbout(route.sub)?.has_wiki === false ? ''
+    : `<a class="popular-btn ctx-link ctx-wiki" href="${BASE}/r/${sub}/wiki" data-nav="/r/${sub}/wiki">wiki</a>`;
   const rss = `<a class="popular-btn ctx-link" href="${BASE}/r/${sub}/${escHtml(sort)}.rss${timed && route.time ? `?t=${escHtml(route.time)}` : ''}" title="Atom feed for this listing" target="_blank" rel="noopener">rss</a>`;
   ctxLinks.innerHTML = wiki + rss;
 }
 
 onRoute(route => { if (route.type !== 'post') { updateCtxLinks(route); updateSubscribeBtn(route); } });
+onAbout((sub, d) => {
+  if (d?.has_wiki !== false) return;
+  const link = ctxLinks.querySelector('.ctx-wiki');
+  if (link && link.dataset.nav.toLowerCase() === `/r/${sub.toLowerCase()}/wiki`) link.remove();
+});

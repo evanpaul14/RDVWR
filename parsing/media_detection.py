@@ -423,6 +423,13 @@ def process_post(p):
         "flair_type":     p.get("link_flair_type", "text"),
         "flair_bg":       p.get("link_flair_background_color") or "",
         "flair_tc":       p.get("link_flair_text_color") or "dark",
+        "distinguished":  p.get("distinguished"),   # "moderator" / "admin" / None
+        "author_flair_text":     p.get("author_flair_text") or "",
+        "author_flair_richtext": p.get("author_flair_richtext") or [],
+        "author_flair_type":     p.get("author_flair_type") or "text",
+        "author_flair_bg":       p.get("author_flair_background_color") or "",
+        "author_flair_tc":       p.get("author_flair_text_color") or "dark",
+        "image_alt":      p.get("media_alt_text") or "",   # GraphQL only
         "domain":         p.get("domain", ""),
         "poll":           _poll(p),
         "crosspost_from": crosspost_from,

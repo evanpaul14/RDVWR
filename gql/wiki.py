@@ -4,6 +4,7 @@ the dict routes/subreddit.fetch_wiki builds. The heading ids and table of conten
 Reddit's own wiki HTML (ported from Nachtalb/redlib) so section links keep working."""
 import html as html_lib
 import re
+from datetime import datetime
 from gql.client import gql_query
 from gql.richtext import richtext_html
 from core.helpers import UpstreamError
@@ -75,7 +76,7 @@ def _page_list(subreddit, index):
 
 def fetch_gql_wiki(subreddit, page, timeout=15):
     """The dict fetch_wiki returns. Raises UpstreamError for a missing page or an
-    unavailable subreddit; the app doesn't send a revision date, so it's None."""
+    unavailable subreddit."""
     data = gql_query("SubredditWiki", {
         "subredditName": subreddit, "pageName": page, "includePage": True,
         "includePageContent": True, "includeMediaFragment": True, "includeIsRevisable": False,
@@ -93,4 +94,9 @@ def fetch_gql_wiki(subreddit, page, timeout=15):
     content = wiki_page.get("content") or {}
     media = {m["id"]: m["url"] for m in content.get("richtextMedia") or [] if m.get("url")}
     body = richtext_html(content.get("richtext"), media)
-    return {"content_html": f'<div class="md wiki">{wiki_toc(body)}</div>', "revision_date": None}
+    revised = (wiki_page.get("revision") or {}).get("revisedAt")
+    try:
+        revision_date = int(datetime.fromisoformat(revised).timestamp()) if revised else None
+    except ValueError:
+        revision_date = None
+    return {"content_html": f'<div class="md wiki">{wiki_toc(body)}</div>', "revision_date": revision_date}
