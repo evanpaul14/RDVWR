@@ -1,5 +1,4 @@
-# 3.14 runs the API about 16% faster than 3.12/3.13 (feed endpoint benchmark).
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # ffmpeg is needed by /api/download/reddit-video to merge video + audio
 RUN apt-get update \
