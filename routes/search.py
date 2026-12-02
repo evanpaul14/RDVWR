@@ -16,28 +16,32 @@ bp = Blueprint("search", __name__)
 
 # ── Subreddit autocomplete ────────────────────────────────────────────────────
 
+def fetch_subreddit_autocomplete(q, limit=8, timeout=5):
+    """Raw `data` dicts of the subreddits Reddit's autocomplete suggests for `q` (at most 10)."""
+    resp = reddit_get(
+        "https://www.reddit.com/api/subreddit_autocomplete_v2.json",
+        params={"query": q, "include_over_18": str(not DISABLE_NSFW).lower(),
+                "include_profiles": "false", "limit": limit},
+        timeout=timeout)
+    if resp.status_code != 200:
+        raise UpstreamError.from_status(resp.status_code)
+    return [c["data"] for c in resp.json().get("data", {}).get("children", [])
+            if c.get("data", {}).get("display_name")
+            and not (DISABLE_NSFW and c["data"].get("over18"))]
+
+
 @bp.route("/api/subreddit-search")
 def subreddit_search():
     q = request.args.get("q", "").strip()
     if len(q) < 2:
         return jsonify({"subs": []})
     try:
-        resp = reddit_get(
-            "https://www.reddit.com/api/subreddit_autocomplete_v2.json",
-            params={"query": q, "include_over_18": str(not DISABLE_NSFW).lower(),
-                    "include_profiles": "false", "limit": 8},
-            timeout=5)
-        if resp.status_code != 200:
-            return jsonify({"subs": []})
-        children = resp.json().get("data", {}).get("children", [])
         subs = [{
-            "name":        c["data"].get("display_name", ""),
-            "icon":        clean_url(c["data"].get("icon_img") or c["data"].get("community_icon") or ""),
-            "subscribers": c["data"].get("subscribers", 0),
-            "over18":      bool(c["data"].get("over18")),
-        } for c in children
-            if c.get("data", {}).get("display_name")
-            and not (DISABLE_NSFW and c["data"].get("over18"))]
+            "name":        d.get("display_name", ""),
+            "icon":        clean_url(d.get("icon_img") or d.get("community_icon") or ""),
+            "subscribers": d.get("subscribers", 0),
+            "over18":      bool(d.get("over18")),
+        } for d in fetch_subreddit_autocomplete(q)]
         return jsonify({"subs": subs[:8]})
     except Exception as e:
         log.warning("subreddit_search failed q=%r: %s", q, e)
@@ -103,11 +107,19 @@ def search_posts():
 
 def _search_things(q, kind, after, timeout):
     """Raw `data` dicts of one kind (t5 subreddits / t2 users) from Reddit's search,
-    plus the next-page cursor."""
-    params = {"q": q, "limit": FEED_LIMIT, "raw_json": 1, "type": {"t5": "sr", "t2": "user"}[kind]}
+    plus the next-page cursor; (None, None) when the WAF blocks it. Subreddits come from
+    /subreddits/search, which Reddit still answers when /search?type=sr is blocked."""
+    params = {"q": q, "limit": FEED_LIMIT, "raw_json": 1}
+    if kind == "t5":
+        url = "https://www.reddit.com/subreddits/search.json"
+        if not DISABLE_NSFW:
+            params["include_over_18"] = "on"
+    else:
+        url = "https://www.reddit.com/search.json"
+        params["type"] = "user"
     if after:
         params["after"] = after
-    resp = reddit_get("https://www.reddit.com/search.json", params=params, timeout=timeout)
+    resp = reddit_get(url, params=params, timeout=timeout)
     if is_waf_block(resp):
         return None, None
     if resp.status_code != 200:
@@ -116,20 +128,36 @@ def _search_things(q, kind, after, timeout):
     return [c["data"] for c in listing["children"] if c.get("kind") == kind], listing.get("after")
 
 
-@budgeted
-def fetch_search_communities(q, after='', timeout=10):
-    things, next_after = _search_things(q, "t5", after, timeout)
-    if things is None:   # REST blocked
-        return fetch_gql_search_communities(q)
-    results = [{
+def _community(d):
+    return {
         "name":        d.get("display_name", ""),
         "title":       d.get("title", ""),
         "description": d.get("public_description", ""),
         "subscribers": d.get("subscribers", 0),
-        "over_18":     d.get("over_18", False),
+        "over_18":     bool(d.get("over_18") or d.get("over18")),
         "icon":        clean_url(d.get("icon_img") or d.get("community_icon") or "") or "",
-    } for d in things if not (DISABLE_NSFW and d.get("over_18"))]
-    return {"communities": results, "after": next_after}
+    }
+
+
+@budgeted
+def fetch_search_communities(q, after='', timeout=10):
+    """Community search: Reddit's REST search, else the app's GraphQL search, else (first
+    page only, no paging) the subreddit autocomplete. A page cursor goes back to the search
+    that gave it: REST cursors are subreddit fullnames, anything else is GraphQL's."""
+    things = None
+    if not after or after.startswith("t5_"):
+        things, next_after = _search_things(q, "t5", after, timeout)
+    if things is not None:
+        return {"communities": [_community(d) for d in things if not (DISABLE_NSFW and d.get("over_18"))],
+                "after": next_after}
+    try:
+        return fetch_gql_search_communities(q, after, nsfw=not DISABLE_NSFW)
+    except Exception as e:
+        if after:
+            raise
+        log.warning("gql community search failed q=%r, using autocomplete: %s", q, e)
+    return {"communities": [_community(d) for d in fetch_subreddit_autocomplete(q, limit=10, timeout=timeout)],
+            "after": None}
 
 
 @budgeted

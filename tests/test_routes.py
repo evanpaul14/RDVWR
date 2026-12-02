@@ -471,6 +471,9 @@ class TestSearchCommunities:
         data = resp.get_json()
         assert len(data["communities"]) == 1
         assert data["communities"][0]["name"] == "python"
+        url = mock_get.call_args[0][0]
+        assert url.endswith("/subreddits/search.json")
+        assert mock_get.call_args.kwargs["params"]["include_over_18"] == "on"
 
 
 # ── /api/search/users ────────────────────────────────────────────────────────

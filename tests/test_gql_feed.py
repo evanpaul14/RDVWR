@@ -469,14 +469,62 @@ def test_search_users_carry_total_karma():
     assert u["created_utc"] > 0
 
 
-def test_search_communities():
-    data = {"data": {"targetableCommunityInfo": [
-        {"subredditInfo": {"name": "Python"}, "description": "Pythons", "subscriberCount": 12, "iconUrl": "https://x/i.png"},
-        {"subredditInfo": None, "description": "no name", "subscriberCount": 1}]}}
-    with patch.object(gql_search, "gql_query", lambda *a, **k: data):
-        out = gql_search.fetch_gql_search_communities("python")
-    assert out["communities"] == [{"name": "Python", "title": "Python", "description": "Pythons", "subscribers": 12,
-                                   "over_18": False, "icon": "https://x/i.png"}] and out["after"] is None
+def _community_result(name, nsfw=False):
+    return {"__typename": "SearchCommunity", "community": {
+        "name": name, "isNsfw": nsfw, "publicDescriptionText": f"About {name}", "subscribersCount": 12.0,
+        "styles": {"icon": "https://styles.redditmedia.com/i.png"}}}
+
+
+def dynamic_search_response(results, cursor=None, has_next=False):
+    return {"data": {"search": {"dynamic": {"components": {"main": {
+        "edges": [{"node": {"children": results}}], "pageInfo": {"endCursor": cursor, "hasNextPage": has_next}}}}}}}
+
+
+def test_search_communities_uses_dynamic_search():
+    calls = []
+    data = dynamic_search_response([_community_result("Python"), _community_result("pics", nsfw=True),
+                                    {"__typename": "SearchAdPost"}], cursor="next", has_next=True)
+    with patch.object(gql_search, "gql_query", lambda op, v, t=15: calls.append((op, v)) or data):
+        out = gql_search.fetch_gql_search_communities("python", after="c1")
+    op, v = calls[0]
+    opts = {o["key"]: o["value"] for o in v["options"]}
+    assert op == "DynamicSearch" and (opts["pane"], opts["after"], opts["pref_allow_nsfw"]) == ("communities", "c1", "0")
+    assert v["filters"] == [{"key": "safe_search", "value": "on"}]
+    assert out == {"communities": [{"name": "Python", "title": "Python", "description": "About Python", "subscribers": 12,
+                                    "over_18": False, "icon": "https://styles.redditmedia.com/i.png"}], "after": "next"}
+
+
+def test_search_communities_keeps_nsfw_when_asked():
+    calls = []
+    data = dynamic_search_response([_community_result("pics", nsfw=True)])
+    with patch.object(gql_search, "gql_query", lambda op, v, t=15: calls.append(v) or data):
+        out = gql_search.fetch_gql_search_communities("pics", nsfw=True)
+    assert calls[0]["filters"] == [{"key": "safe_search", "value": "off"}]
+    assert [c["over_18"] for c in out["communities"]] == [True] and out["after"] is None
+    with patch.object(gql_search, "gql_query", lambda op, v, t=15: calls.append(v) or data):
+        gql_search.fetch_gql_search_communities("pics", nsfw=True)
+    assert calls[0]["queryId"] == calls[1]["queryId"]   # one id per query text, like the app
+
+
+def test_search_communities_graphql_cursor_skips_rest():
+    comms = {"communities": [{"name": "c"}], "after": None}
+    with patch.object(search_routes, "reddit_get") as rest, \
+         patch.object(search_routes, "fetch_gql_search_communities", return_value=comms) as gql:
+        assert search_routes.fetch_search_communities("q5", after="eyJjYW5k") == comms
+    rest.assert_not_called()
+    assert gql.call_args[0][:2] == ("q5", "eyJjYW5k")
+
+
+def test_search_communities_fall_back_to_autocomplete():
+    auto = [{"display_name": "Python", "title": "Python!", "public_description": "d", "subscribers": 5, "over18": False}]
+    with patch.object(search_routes, "reddit_get", return_value=waf_response()), \
+         patch.object(search_routes, "fetch_gql_search_communities", side_effect=RuntimeError("auth")), \
+         patch.object(search_routes, "fetch_subreddit_autocomplete", return_value=auto):
+        out = search_routes.fetch_search_communities("waf q4")
+        assert out == {"communities": [{"name": "Python", "title": "Python!", "description": "d", "subscribers": 5,
+                                        "over_18": False, "icon": ""}], "after": None}
+        with pytest.raises(RuntimeError):   # a later page can't come from autocomplete
+            search_routes.fetch_search_communities("waf q4", after="t5_x")
 
 
 def test_search_routes_fall_back_on_waf_block():
