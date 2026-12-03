@@ -417,7 +417,9 @@ def process_post(p):
         "permalink":      f"https://www.reddit.com{p.get('permalink', '')}",
         "is_self":        is_self,
         "selftext":       p.get("selftext", "")[:SELFTEXT_MAX_LEN] if is_self else "",
-        "selftext_html":  clean_reddit_html(p.get("selftext_html")) if is_self else "",
+        # Only for bodies without markdown: the JS app and the no-JS pages render the
+        # markdown when there is any (renderMd / mdbody), so the HTML would go unused.
+        "selftext_html":  clean_reddit_html(p.get("selftext_html")) if is_self and not p.get("selftext") else "",
         "preview_img":    media["preview_img"],
         "thumb_url":      media["thumb_url"],
         "gallery":        media["gallery"],

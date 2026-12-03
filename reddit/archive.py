@@ -20,7 +20,7 @@ def _normalize_comment(d):
         "id":             d.get("id", ""),
         "author":         d.get("author", "[deleted]"),
         "body":           d.get("body", ""),
-        "body_html":      clean_reddit_html(d.get("body_html")),
+        "body_html":      clean_reddit_html(d.get("body_html")) if not d.get("body") else "",
         "score":          d.get("score", 0),
         "created_utc":    d.get("created_utc", 0),
         "subreddit":      d.get("subreddit", ""),

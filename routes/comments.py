@@ -34,7 +34,8 @@ def _parse_comment_fields(d):
         "id":                    d["id"],
         "author":                d.get("author", "[deleted]"),
         "body":                  d.get("body", ""),
-        "body_html":             clean_reddit_html(d.get("body_html")),
+        # Only for bodies without markdown (see process_post's selftext_html).
+        "body_html":             clean_reddit_html(d.get("body_html")) if not d.get("body") else "",
         "score":                 d.get("score", 0),
         "score_hidden":          bool(d.get("score_hidden")),
         "likes":                 d.get("likes"),

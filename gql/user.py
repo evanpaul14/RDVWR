@@ -8,9 +8,8 @@ import base64
 import json
 from datetime import datetime
 from gql.client import gql_query
-from gql.posts import fetch_gql_user_posts, from_gql_cursor, to_gql_cursor, _selftext_html
+from gql.posts import fetch_gql_user_posts, from_gql_cursor, to_gql_cursor
 from core.helpers import FEED_LIMIT, UpstreamError, parallel
-from parsing.reddit_html import clean_reddit_html
 
 GONE = "User not found or profile is private"
 PREVIEW_LIMIT = 300
@@ -35,7 +34,7 @@ def _comment(n, username):
         "id":             (n.get("id") or "").removeprefix("t1_"),
         "author":         username,
         "body":           body,
-        "body_html":      clean_reddit_html(_selftext_html({"markdown": body})) if body else "",
+        "body_html":      "",   # the body is markdown; renderers only use the HTML without it
         "score":          n.get("score") or 0,
         "created_utc":    _epoch(n.get("createdAt")),
         "subreddit":      sub,

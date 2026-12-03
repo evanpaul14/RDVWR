@@ -159,33 +159,25 @@ def test_gallery_skips_reddits_blurred_copies():
     assert "blur" not in g["thumb"] and "blur" not in g["mini"] and "width%3D640" in g["thumb"]
 
 
-def test_selftext_falls_back_to_paragraphs_and_escapes():
-    post = gql_post(isSelfPost=True, content={"markdown": "hi <b>x</b>\nsee https://example.com/a?b=1\n\nsecond"})
-    html = process_post(gql_post_to_rest(post))["selftext_html"]   # already sanitized by process_post
-    assert "<b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
-    assert 'href="https://example.com/a?b=1"' in html
-    assert html.count("<p>") == 2
-
-
 def rt(*blocks):
     import json
     return json.dumps({"document": list(blocks)})
 
 
-def test_selftext_renders_richtext_formatting_lists_and_code():
+def test_richtext_formatting_lists_and_code():
+    from gql.richtext import richtext_html
     par = {"e": "par", "c": [{"e": "text", "t": "bold and code", "f": [[1, 0, 4], [64, 9, 4]]},
                              {"e": "link", "t": "a link", "u": "https://example.com/"}]}
     lst = {"e": "list", "o": True, "c": [{"e": "li", "c": [{"e": "par", "c": [{"e": "text", "t": "one"}]}]}]}
     code = {"e": "code", "c": [{"e": "raw", "t": "a < b"}, {"e": "raw", "t": "c"}]}
     quote = {"e": "blockquote", "c": [{"e": "par", "c": [{"e": "text", "t": "quoted", "f": [[2, 0, 6]]}]}]}
     spoiler = {"e": "par", "c": [{"e": "spoilertext", "c": [{"e": "text", "t": "secret"}]}]}
-    post = gql_post(isSelfPost=True, content={"markdown": "x", "richtext": rt(par, lst, code, quote, spoiler)})
-    html = process_post(gql_post_to_rest(post))["selftext_html"]
+    html = richtext_html(rt(par, lst, code, quote, spoiler))
     assert "<strong>bold</strong> and <code>code</code>" in html
     assert 'href="https://example.com/"' in html and "<ol>" in html and "<li><p>one</p></li>" in html
     assert "<pre><code>a &lt; b\nc</code></pre>" in html
     assert "<blockquote><p><em>quoted</em></p></blockquote>" in html
-    assert 'class="spoiler"' in html and "secret" in html
+    assert 'class="md-spoiler-text">secret<' in html
 
 
 def test_richtext_table_and_heading():
@@ -206,6 +198,11 @@ def test_richtext_format_offsets_count_utf16_units():
 def test_richtext_garbage_gives_empty_html():
     from gql.richtext import richtext_html
     assert richtext_html("not json") == "" and richtext_html(None) == "" and richtext_html("{}") == ""
+
+
+def test_selftext_html_is_left_out_when_markdown_is_there():
+    out = process_post(gql_post_to_rest(gql_post(isSelfPost=True, content={"markdown": "hello **there**"})))
+    assert out["selftext"] == "hello **there**" and out["selftext_html"] == ""
 
 
 def test_selftext_image_refs_become_urls():

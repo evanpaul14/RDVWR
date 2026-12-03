@@ -7,12 +7,10 @@ posts. So a feed is two calls: the cells give the post ids and the next-page cur
 PostsByIds returns the full posts. Each is converted to the dict the REST listing would
 have carried, so media_detection.process_post() handles both identically."""
 import base64
-import html as html_lib
 import json
 import re
 from datetime import datetime
 from gql.client import gql_query, _flair_parts, _resolve_media
-from gql.richtext import richtext_html
 from core.helpers import FEED_LIMIT, UpstreamError, feed_time, log
 from parsing.media_detection import extract_posts
 
@@ -20,7 +18,6 @@ MAX_FEED_PAGES = 5   # SDUI pages hold ~7-18 posts; stop once a request has FEED
 # Extra renditions / video fields PostsByIds only returns when asked for.
 POSTS_FLAGS = {"includeExtendedVideoAsset": True, "includePlaybackMp4s": True,
                "includeExtraStillResolutions": True, "includeStillMediaAltText": True}
-URL_RE = re.compile(r"(https?://[^\s<>\"]+)")
 
 
 def _epoch(iso):
@@ -78,21 +75,6 @@ def _gallery(items):
     return {"items": data}, meta
 
 
-def _selftext_html(content):
-    """Post body HTML, entity-escaped the way REST's selftext_html is (clean_reddit_html
-    unescapes it before sanitizing). Rendered from the rich text; failing that, plain
-    paragraphs with auto-linked URLs from the markdown."""
-    body = richtext_html(content.get("richtext"),
-                         {m["id"]: m["url"] for m in content.get("richtextMedia") or [] if m.get("url")})
-    if not body:
-        paras = []
-        for para in re.split(r"\n\s*\n", (content.get("markdown") or "").strip()):
-            text = html_lib.escape(para.strip()).replace("\n", "<br>")
-            paras.append("<p>" + URL_RE.sub(r'<a href="\1">\1</a>', text) + "</p>")
-        body = "".join(paras)
-    return html_lib.escape(body)
-
-
 def _video_fields(p, n, media):
     """Reddit-hosted video, the Reddit copy of an external clip, and embeds, in REST's shapes."""
     streaming, packaged = media.get("streaming"), media.get("packagedMedia") or {}
@@ -142,7 +124,8 @@ def gql_post_to_rest(n):
         "permalink": n.get("permalink", ""),
         "is_self": bool(n.get("isSelfPost")),
         "selftext": _resolve_media(content),
-        "selftext_html": _selftext_html(content) if content.get("markdown") else "",
+        # No selftext_html: the markdown above is always there when there is a body, and
+        # renderers only fall back to the HTML for bodies without it.
         "is_video": False,
         "post_hint": {"IMAGE": "image", "VIDEO": "hosted:video", "EMBED": "rich:video",
                       "GIFVIDEO": "image"}.get(media.get("typeHint"), ""),
