@@ -79,13 +79,13 @@ plays with sound in browsers that support HLS; other browsers get the MP4 fallba
 
 | Page | Metric | self-hosted rdvwr | reddit.com | Change vs. reddit.com |
 |---|---|---:|---:|---:|
-| Home | Browser load event | 199 ms | 847 ms | 76.5% shorter |
-| Home | Completed-response bytes | 1.22 MiB | 8.22 MiB | 85.1% fewer |
-| Home | Requests started | 34 | 162 | 79.0% fewer |
-| Feed (r/pics) | First post available | 238 ms | 797 ms | 70.2% shorter |
-| Feed (r/pics) | Browser load event | 430 ms | 1367 ms | 68.6% shorter |
-| Feed (r/pics) | Completed-response bytes | 1.69 MiB | 6.10 MiB | 72.3% fewer |
-| Feed (r/pics) | Requests started | 31 | 95 | 67.4% fewer |
+| Home | Browser load event | 156 ms | 921 ms | 83.1% shorter |
+| Home | Completed-response bytes | 0.99 MiB | 3.71 MiB | 73.5% fewer |
+| Home | Requests started | 28 | 136 | 79.4% fewer |
+| Feed (r/pics) | First post available | 280 ms | 723 ms | 61.3% shorter |
+| Feed (r/pics) | Browser load event | 332 ms | 1562 ms | 78.8% shorter |
+| Feed (r/pics) | Completed-response bytes | 1.98 MiB | 3.31 MiB | 40.2% fewer |
+| Feed (r/pics) | Requests started | 29 | 123 | 76.4% fewer |
 
 ---
 
