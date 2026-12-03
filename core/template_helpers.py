@@ -17,7 +17,7 @@ from parsing.markdown import render_markdown
 from core.ns_prefs import all_prefs, get_pref
 from core import custom_theme
 from core.filters import post_hidden
-from core.base_path import BASE_PATH
+from core.base_path import BASE_PATH, app_path
 
 
 def timeago(utc):
@@ -325,6 +325,22 @@ def pager_urls(next_url):
     return prev_url, next_url
 
 
+# Set by the JS app (app.js) once it has run in this browser. Pages then leave out the
+# no-JS copy of their content (most of a page's HTML and render time, never shown with JS
+# on) and only carry a <noscript> redirect to /nojs, which clears this cookie and comes
+# back, for a browser that has since turned JS off.
+JS_COOKIE = 'rdvwr_js'
+
+
+def js_seen():
+    return has_request_context() and request.cookies.get(JS_COOKIE) == '1'
+
+
+def nojs_url():
+    """/nojs, coming back to the current page."""
+    return app_path('/nojs?' + urlencode({'next': request.full_path.rstrip('?')}))
+
+
 def register(app):
     for f in (timeago, fmtnum, fmtdate, fmtdatetime, isodatetime, usable_bg, author_flair_color, md, mdtext, mdbody):
         app.add_template_filter(f)
@@ -336,6 +352,8 @@ def register(app):
     app.add_template_global(lambda: reddit_login.request_account_active() and bool(reddit_login.username()), 'account_active')
     app.add_template_global(pager_urls)
     app.add_template_global(post_hidden)
+    app.add_template_global(js_seen)
+    app.add_template_global(nojs_url)
 
     def asset_v(filename):
         try:

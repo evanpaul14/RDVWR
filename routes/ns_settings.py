@@ -14,8 +14,19 @@ from core.ns_prefs import PREFS, all_prefs, set_pref_cookie
 from core.filters import FILTERS, all_filters, set_filter_cookie
 from core import backup, custom_theme
 from core.base_path import site_root
+from core.template_helpers import JS_COOKIE
 
 bp = Blueprint("ns_settings", __name__)
+
+
+@bp.route("/nojs")
+def nojs():
+    """Back to `next` with the full no-JS page: forget that this browser ran the JS app
+    (see template_helpers.JS_COOKIE)."""
+    resp = redirect(safe_next(request.args.get('next')))
+    resp.delete_cookie(JS_COOKIE)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 @bp.route("/settings", methods=["GET", "POST"])

@@ -26,7 +26,8 @@
 {% if custom_theme_css %}<style>{{ custom_theme_css }}</style>
 {% endif %}<meta name="theme-color" content="#0c0c0c">
 <link rel="modulepreload" href="{{ url_for('static', filename='app.bundle.js', v=asset_v('app.bundle.js')) }}">
-</head>
+{% set skip_noscript = js_seen() %}{% if skip_noscript %}<noscript><meta http-equiv="refresh" content="0;url={{ nojs_url() }}"></noscript>
+{% endif %}</head>
 <body class="theme-{{ ns.theme }}{% if ns.layout == 'minimal' %} minimal-mode{% endif %}{% if ns.nsfw_blur %} nsfw-blur{% endif %}{% if ns.nsfw_hide %} nsfw-hide{% endif %}">
 <noscript><style>#app-shell{display:none}</style></noscript>
 <div id="app-shell">
@@ -208,7 +209,9 @@
   <div class="settings-body" id="settings-body"></div>
 </div>
 </div><!-- /#app-shell -->
-<noscript>{% include "noscript/layout.html" %}</noscript>
+{# With JS known to be on (template_helpers.JS_COOKIE) the no-JS copy is left out; this link
+   is the fallback for blockers that ignore the <noscript> refresh in <head>. #}
+<noscript>{% if skip_noscript %}<p class="ns-note" style="padding:16px"><a href="{{ nojs_url() }}">Load this page without JavaScript</a></p>{% else %}{% include "noscript/layout.html" %}{% endif %}</noscript>
 {% if initial_listing %}<script nonce="{{ csp_nonce }}">window.__INITIAL_LISTING__={{ initial_listing | tojson | safe }};</script>{% endif %}
 {% if initial_data %}<script nonce="{{ csp_nonce }}">window.__INITIAL_DATA__={{ initial_data | tojson | safe }};</script>{% endif %}
 {% if initial_about %}<script nonce="{{ csp_nonce }}">window.__INITIAL_ABOUT__={{ initial_about | tojson | safe }};</script>{% endif %}

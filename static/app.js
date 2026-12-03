@@ -32,6 +32,11 @@ const postView          = document.getElementById('post-view');
 const pvContent         = document.getElementById('pv-content');
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
+// Tells the server this browser runs the app, so pages leave out their no-JS copy
+// (core/template_helpers.py JS_COOKIE). Path / to match the server's /nojs, which clears it.
+if (!/(?:^|; )rdvwr_js=1(?:;|$)/.test(document.cookie)) {
+  document.cookie = 'rdvwr_js=1; path=/; max-age=31536000; samesite=lax';
+}
 initVotes(fmtNum);
 initCommenting(renderCommentTree);
 initSubmit({ getSub: () => state.currentSub, navigate });

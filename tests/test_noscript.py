@@ -605,3 +605,25 @@ class TestJsonPassthrough:
 
     def test_static_json_untouched(self, client):
         assert client.get("/static/manifest.json").status_code == 200
+
+
+# ── Browsers known to run JS (template_helpers.JS_COOKIE) ─────────────────────
+
+def test_js_cookie_leaves_out_the_noscript_copy():
+    c = app.test_client()
+    full = c.get('/this/does/not/exist').get_data(as_text=True)
+    assert 'class="ns-root' in full and 'http-equiv="refresh"' not in full
+    c.set_cookie('rdvwr_js', '1')
+    slim = c.get('/this/does/not/exist?a=1').get_data(as_text=True)
+    assert 'class="ns-root' not in slim
+    assert '<noscript><meta http-equiv="refresh" content="0;url=/nojs?next=%2Fthis%2Fdoes%2Fnot%2Fexist%3Fa%3D1">' in slim
+    assert 'href="/nojs?next=%2Fthis%2Fdoes%2Fnot%2Fexist%3Fa%3D1"' in slim
+    assert 'id="app-shell"' in slim
+
+
+def test_nojs_clears_the_cookie_and_goes_back():
+    c = app.test_client()
+    r = c.get('/nojs?next=/r/pics%3Fsort%3Dnew')
+    assert r.status_code == 302 and r.headers['Location'] == '/r/pics?sort=new'
+    assert any(h.startswith('rdvwr_js=;') for h in r.headers.getlist('Set-Cookie'))
+    assert c.get('/nojs?next=//evil.example').headers['Location'] == '/'
