@@ -162,7 +162,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         ${N}
       </div>
       ${Pe}
-    </div>`}let fe=e.selftext_html?_a.default.sanitize(e.selftext_html,{ADD_TAGS:["span"],ADD_ATTR:["class","tabindex","role"]}):e.selftext?ke(e.selftext):"",Le=fe?`<div class="post-excerpt"><div class="md">${fe}</div></div>`:"";return fe&&e.is_spoiler&&(Le=Ae("spoiler",Le)),fe&&e.over_18&&(Le=Ae("nsfw",Le,"text")),`
+    </div>`}let fe=e.selftext_plain&&e.selftext_html?_a.default.sanitize(e.selftext_html,{ADD_TAGS:["span"],ADD_ATTR:["class","tabindex","role"]}):e.selftext?.trim()?ke(e.selftext):"",Le=fe?`<div class="post-excerpt"><div class="md">${fe}</div></div>`:"";return fe&&e.is_spoiler&&(Le=Ae("spoiler",Le)),fe&&e.over_18&&(Le=Ae("nsfw",Le,"text")),`
     <div class="post${Z}"${P} data-post-id="${a}" style="animation-delay:${l}ms">
       <div class="post-header">
         ${C}

@@ -127,6 +127,11 @@ def fetch_personalized_home(cookie, sort, t='', after='', distance=4, timeout=15
                 post['flair_type'] = full['flair_type']
                 post['flair_bg'] = full['flair_bg']
                 post['flair_tc'] = full['flair_tc']
+                if full.get('selftext'):
+                    # The real markdown, so the card renders it like the post view does
+                    post['selftext'] = full['selftext']
+                    post['selftext_html'] = full['selftext_html']
+                    post['selftext_plain'] = False
                 if post['post_hint'] == 'gallery' and not post['gallery'] and full.get('gallery'):
                     post['gallery'] = full['gallery']
                     if full.get('preview_img'):

@@ -427,9 +427,11 @@ export function renderPost(p, idx, showSub=false) {
     </div>`;
   }
 
-  const excerptContent = p.selftext_html
+  // Render the markdown exactly as the post view does; selftext_html is only used when
+  // selftext is flattened card text rather than markdown (home feed's shreddit HTML).
+  const excerptContent = p.selftext_plain && p.selftext_html
     ? DOMPurify.sanitize(p.selftext_html, { ADD_TAGS: ['span'], ADD_ATTR: ['class', 'tabindex', 'role'] })
-    : p.selftext ? renderMd(p.selftext) : '';
+    : p.selftext?.trim() ? renderMd(p.selftext) : '';
   const excerptInner = excerptContent ? `<div class="post-excerpt"><div class="md">${excerptContent}</div></div>` : '';
   let excerptHtml = excerptInner;
   if (excerptContent && p.is_spoiler) excerptHtml = veilWrap('spoiler', excerptHtml);

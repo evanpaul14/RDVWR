@@ -362,6 +362,8 @@ def _parse_shreddit_post(el):
         'num_comments': num_comments, 'created_utc': created_utc,
         'url': url, 'permalink': f'https://www.reddit.com{permalink}',
         'is_self': is_self, 'selftext': selftext, 'selftext_html': selftext_html,
+        # selftext here is the card's flattened text, not markdown: render selftext_html
+        'selftext_plain': bool(selftext_html),
         'preview_img': preview_img, 'gallery': gallery,
         'is_video': is_video, 'video_url': video_url,
         'hls_url': hls_url, 'audio_url': audio_url,
