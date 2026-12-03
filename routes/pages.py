@@ -13,6 +13,7 @@ from core.ns_prefs import get_pref
 from routes.live import LIVE_ID_RE
 from routes.media import resolve_reddit_url
 from routes.actions import require_account
+from core.template_helpers import js_seen
 from routes.page_data import (build_account, build_home, build_subscribed, build_subreddit, build_multi, build_duplicates, build_wiki,
                               build_post, build_profile, build_search, build_live, build_message,
                               clean_time, TIMED_SORTS)
@@ -23,6 +24,28 @@ _TOKEN_RE = re.compile(r'^[A-Za-z0-9]{1,20}$')
 # What the header search box accepts besides a search query (see _search_shortcut).
 _SEARCH_SHORTCUT_RE = re.compile(
     r'^/?(?:r/(?P<sub>[A-Za-z0-9_+]+)|u(?:ser)?/(?P<user>[A-Za-z0-9_-]+)(?:/m/(?P<multi>[A-Za-z0-9_]+))?)/?$', re.I)
+
+
+# The JS app resumes the home feed from where the last visit left off (feed.js keeps the
+# cursor in localStorage and mirrors it into this cookie, `mode~sort~time~after~distance`).
+# Fetching that same page here means the app can use the page's hydration data instead of
+# discarding it and asking /api/home again.
+HOME_CURSOR_COOKIE = 'rdvwr_home_cursor'
+_HOME_CURSOR_RE = re.compile(r'^[A-Za-z0-9_=:+/.-]{1,700}$')
+
+
+def _saved_home_cursor(sort, t, logged_in):
+    """(after, distance) from the JS app's saved home cursor if it is for this feed,
+    else ('', 4)."""
+    parts = request.cookies.get(HOME_CURSOR_COOKIE, '').split('~') if js_seen() else []
+    if len(parts) != 5:
+        return '', 4
+    mode, c_sort, c_time, after, distance = parts
+    time = (t or 'all') if sort in TIMED_SORTS else ''
+    if (mode != ('login' if logged_in else 'anon') or c_sort != sort or c_time != time
+            or not _HOME_CURSOR_RE.match(after) or not distance.isdigit()):
+        return '', 4
+    return after, min(max(int(distance), 4), 500)
 
 
 def _respond(ctx, status=200):
@@ -60,6 +83,8 @@ def home(sort='best'):
         distance = min(max(int(_arg('distance', '4')), 4), 500)
     except ValueError:
         distance = 4
+    if not after and 'distance' not in request.args:
+        after, distance = _saved_home_cursor(sort, t, bool(cookie))
     return _respond(build_home(sort, t, after, cookie, distance))
 
 
