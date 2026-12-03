@@ -941,6 +941,14 @@ class TestImgProxy:
         assert resp.data == b"img"
         assert mock_get.call_args.args[0] == "https://preview.redd.it/x.jpg"
 
+    @pytest.mark.parametrize("length, status", [("2000001", 413), ("2000000", 200), (None, 200)])
+    @patch.object(reddit_client.SESSION, "get")
+    def test_size_cap(self, mock_get, client, length, status):
+        headers = {"Content-Type": "image/gif", **({"Content-Length": length} if length else {})}
+        mock_get.return_value = MockResponse(status_code=200, headers=headers, raw_bytes=b"gif")
+        resp = client.get("/api/img", query_string={"url": "https://preview.redd.it/a.gif?width=108", "max": 2000000})
+        assert resp.status_code == status
+
     @patch.object(reddit_client.SESSION, "get")
     def test_external_preview_host_allowed(self, mock_get, client):
         mock_get.return_value = MockResponse(

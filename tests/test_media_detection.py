@@ -220,7 +220,7 @@ class TestProcessPost:
             media_metadata={"m1": {"status": "valid", "s": {"gif": "https://i.redd.it/anim.gif", "x": 800, "y": 600}}},
         )
         g = process_post(p)["gallery"][0]
-        assert g["mini"] is None and g["thumb"] == g["url"]
+        assert g["mini"] is None and g["mini_gif"] is None and g["thumb"] == g["url"]
 
     def test_gallery_skips_deleted_items(self):
         p = _post(

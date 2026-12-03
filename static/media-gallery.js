@@ -12,9 +12,10 @@ export function zoomAttrs(alt = '') {
 const zoomLabel = alt => alt ? `${alt} (view full size)` : 'View image full size';
 
 // Gallery items carry downscaled `thumb` (≥640px, for feed cards) and `mini` (strip
-// thumbnails) renditions; Imgur albums and older payloads only have `url`.
+// thumbnails) renditions; Imgur albums and older payloads only have `url`. A gif with no
+// still has `mini_gif` instead: Reddit's smallest animated copy.
 export const galleryThumb = g => g.thumb || g.url;
-export const galleryMini  = g => g.mini || g.thumb || g.url;
+export const galleryMini  = g => g.mini || g.mini_gif || g.thumb || g.url;
 
 // `full` (post view) shows originals on the stage; feed cards show the card rendition.
 // data-full always holds the original, for the lightbox and downloads.
@@ -24,14 +25,14 @@ export function renderGallery(images, full = true, title = '') {
   const stageSrc = img => full ? img.url : galleryThumb(img);
   const n = images.length;
   const altFor = (img, i) => img.caption || (full && title ? (n > 1 ? `${title}, image ${i+1} of ${n}` : title) : '');
-  // A gif with no still (`mini` null) gets a text tile: its only small renditions are
-  // animated gifs that can weigh as much as the original.
+  // A gif with no still gets a text tile; when the gif has a small animated copy
+  // (mini_gif), initGifPreviews swaps that in once everything else has loaded.
   const thumbsHtml = images.map((img,i) => {
     const label = `Image ${i+1} of ${n}${img.animated ? ' (GIF)' : ''}`;
     const attrs = `tabindex="0" role="button" aria-label="${label}"${i===0?' aria-current="true"':''} data-main="${escHtml(stageSrc(img))}" data-full="${escHtml(img.url)}" data-idx="${i}" data-caption="${escHtml(img.caption||'')}" data-w="${img.width||''}" data-h="${img.height||''}" data-alt="${escHtml(altFor(img, i))}"`;
     const cls = `gallery-thumb${i===0?' active':''}`;
     return img.animated && !img.mini
-      ? `<span class="${cls} gallery-thumb-gif" ${attrs}>GIF</span>`
+      ? `<span class="${cls} gallery-thumb-gif" ${attrs}${img.mini_gif ? ` data-gif="${escHtml(img.mini_gif)}"` : ''}>GIF</span>`
       : `<img class="${cls}" ${attrs} src="${escHtml(galleryMini(img))}" loading="lazy" alt="${escHtml(altFor(img, i))}">`;
   }).join('');
   return `
@@ -48,6 +49,80 @@ export function renderGallery(images, full = true, title = '') {
       ${images[0].caption ? `<div class="gallery-caption">${escHtml(images[0].caption)}</div>` : ''}
       ${images.length > 1 ? `<div class="gallery-thumbs">${thumbsHtml}</div>` : ''}
     </div>`;
+}
+
+// ── Deferred gif previews in gallery strips ─────────────────────────────────
+// Even Reddit's smallest animated copy of a gif can weigh megabytes (or be the whole
+// original), so these load after everything else: only while the tile is on screen
+// (the strip's own scroll clips it), a couple at a time, at low fetch priority, and
+// each one waits for the browser to go idle. The tile stays until its gif has loaded.
+const GIF_PREVIEW_CONCURRENCY = 2;
+const _gifPending = new Set();   // on-screen tiles waiting for a slot, oldest first
+let _gifLoading = 0;
+let _gifPumpQueued = false;
+
+const _gifTileObserver = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (isIntersecting) _gifPending.add(target); else _gifPending.delete(target);
+  }
+  _queueGifPump();
+});
+
+const _whenIdle = cb => window.requestIdleCallback ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 200);
+
+// Other media near the viewport (within a screen of it) that is still loading.
+function _otherMediaLoading() {
+  const vh = window.innerHeight;
+  for (const el of document.querySelectorAll('img:not(.gallery-thumb), video[autoplay]')) {
+    const busy = el.tagName === 'IMG' ? !el.complete : el.readyState < 3 && !el.paused;
+    if (!busy) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.bottom > -vh && r.top < 2 * vh) return true;
+  }
+  return false;
+}
+
+const GIF_PREVIEW_MAX_WAIT = 8000;   // ms; a stalled video can't hold the previews off forever
+
+function _queueGifPump() {
+  if (_gifPumpQueued || !_gifPending.size || _gifLoading >= GIF_PREVIEW_CONCURRENCY) return;
+  _gifPumpQueued = true;
+  // Not before the page itself has finished loading, then only when the browser is idle
+  // and nothing else near the viewport is still loading.
+  const since = performance.now();
+  const go = () => _whenIdle(() => {
+    if (_otherMediaLoading() && performance.now() - since < GIF_PREVIEW_MAX_WAIT) { setTimeout(go, 400); return; }
+    _gifPumpQueued = false;
+    _pumpGifPreviews();
+  });
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+}
+
+function _pumpGifPreviews() {
+  while (_gifLoading < GIF_PREVIEW_CONCURRENCY && _gifPending.size) {
+    const tile = _gifPending.values().next().value;
+    _gifPending.delete(tile);
+    if (!tile.isConnected || !tile.dataset.gif) continue;
+    _gifTileObserver.unobserve(tile);
+    _gifLoading++;
+    const img = new Image();
+    img.fetchPriority = 'low';
+    img.decoding = 'async';
+    const done = () => { _gifLoading--; _queueGifPump(); };
+    img.onload = () => {
+      for (const a of tile.attributes) if (a.name !== 'data-gif') img.setAttribute(a.name, a.value);
+      img.classList.remove('gallery-thumb-gif');
+      img.alt = tile.dataset.alt || '';
+      tile.replaceWith(img);
+      done();
+    };
+    img.onerror = () => { delete tile.dataset.gif; done(); };   // keep the tile
+    img.src = tile.dataset.gif;
+  }
+}
+
+export function initGifPreviews(container) {
+  container.querySelectorAll('.gallery-thumb-gif[data-gif]').forEach(t => _gifTileObserver.observe(t));
 }
 
 // ── Gallery event delegation ─────────────────────────────────────────────────

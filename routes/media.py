@@ -170,6 +170,12 @@ def proxy_img():
         if not upstream.ok:
             upstream.close()
             return ('', upstream.status_code)
+        # Optional size cap (gallery strips' gif previews): refused before the body is read.
+        max_bytes = request.args.get('max', type=int)
+        length = upstream.headers.get('Content-Length', '')
+        if max_bytes and length.isdigit() and int(length) > max_bytes:
+            upstream.close()
+            return ('', 413)
         content_type = upstream.headers.get('Content-Type', 'image/jpeg')
         resp = stream_response(upstream, content_type=content_type)
         resp.headers['Cache-Control'] = 'public, max-age=604800, immutable'

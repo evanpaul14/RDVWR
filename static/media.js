@@ -2,6 +2,7 @@
 // rendering. The pieces live in media-{html,gallery,video,loaders,download}.js.
 import { initVideos, initGifVideos, initGifImages, setupHls, syncAudio } from './media-video.js';
 import { observeRedgifsPrefetch, initImgurAlbums, initOgImages, initOgDescriptions } from './media-loaders.js';
+import { initGifPreviews } from './media-gallery.js';
 
 export { initVideos, initGifVideos, initGifImages, setupHls, syncAudio };
 export { observeRedgifsPrefetch, initImgurAlbums, initOgImages, initOgDescriptions };
@@ -14,6 +15,7 @@ export function initMedia(container) {
   initImgurAlbums(container);
   initOgImages(container);
   initOgDescriptions(container);
+  initGifPreviews(container);
 }
 
 document.addEventListener('click', e => {

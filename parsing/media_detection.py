@@ -165,6 +165,16 @@ def _preview_images(p):
     return preview_img, thumb_url
 
 
+# Gallery strips' gif previews (Reddit's smallest animated copy) above this are skipped:
+# when Reddit won't resize a gif, its "108px" copy is the whole original, up to ~50 MB.
+GIF_PREVIEW_MAX_BYTES = 2_000_000
+
+
+def _gif_preview_url(r):
+    u = proxy_if_reddit_preview(clean_url(r["u"])) if r and r.get("u") else None
+    return f"{u}&max={GIF_PREVIEW_MAX_BYTES}" if u and "/api/img?" in u else None
+
+
 def _gallery_item(item, meta):
     """One gallery image with downscaled renditions, or None if it has no usable source."""
     mid = str(item.get("media_id", ""))
@@ -193,14 +203,15 @@ def _gallery_item(item, meta):
     else:
         card = at_least(640) or (res[-1] if res else None)
         # GraphQL's renditions of a gif are animated gifs too: a "216px" one can weigh
-        # megabytes, or be Reddit's whole original when it won't resize it. A gif with no
-        # still gets no strip thumbnail (mini None); the strip shows a placeholder tile.
+        # megabytes, or be Reddit's whole original when it won't resize it. Those get no
+        # still (mini None); the strip loads the smallest animated copy last (mini_gif).
         mini = None if animated else at_least(216)
     src = lambda r: proxy_if_reddit_preview(clean_url(r["u"])) if r and r.get("u") else None
     return {
         "url":      proxy_if_reddit_preview(url),
         "thumb":    src(card) or proxy_if_reddit_preview(url),
         "mini":     src(mini) or (None if animated else proxy_if_reddit_preview(url)),
+        "mini_gif": _gif_preview_url(res[0]) if animated and not mini and res else None,
         "animated": animated,
         "width":    s.get("x", 0),
         "height":   s.get("y", 0),

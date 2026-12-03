@@ -133,15 +133,17 @@ def test_gallery():
     assert "width%3D640" in out["gallery"][0]["thumb"]
 
 
-def test_gallery_gif_gets_no_strip_thumbnail():
+def test_gallery_gif_strip_gets_smallest_animated_copy():
     # A gif's renditions are animated gifs too (a "216px" one can be Reddit's whole
-    # original), so the strip shows a placeholder instead of loading one.
+    # original): no still, and the strip's deferred preview is the smallest copy.
     item = {"id": "9", "media": {"id": "m1", "url": "https://i.redd.it/m1.gif", "mimetype": "image/gif",
-                                 "width": 800, "height": 600, "medium": source(216, 162, "m1"),
+                                 "width": 800, "height": 600, "small": source(108, 81, "m1"),
+                                 "medium": source(216, 162, "m1"),
                                  "xlarge": source(640, 480, "m1")}}
     out = process_post(gql_post_to_rest(gql_post(url="https://www.reddit.com/gallery/abc", gallery={"items": [item]})))
     g = out["gallery"][0]
-    assert g["animated"] and g["mini"] is None and "width%3D640" in g["thumb"]
+    assert g["animated"] and "width%3D640" in g["thumb"]
+    assert g["mini"] is None and "width%3D108" in g["mini_gif"] and g["mini_gif"].endswith("&max=2000000")
 
 
 def test_gallery_skips_reddits_blurred_copies():
