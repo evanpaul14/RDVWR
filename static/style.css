@@ -1038,6 +1038,11 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   cursor:pointer; opacity:.5; border:2px solid transparent; transition:opacity .15s,border-color .15s;
 }
 .gallery-thumb.active { opacity:1; border-color:var(--ac); }
+/* A gif with no still: a text tile instead of a strip image that could weigh megabytes. */
+.gallery-thumb-gif {
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--bg2); color:var(--tx2); font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.05em;
+}
 .gallery-caption {
   padding:6px 12px; font-family:var(--sans); font-size:var(--fs-sm);
   color:var(--tx3); line-height:1.4;

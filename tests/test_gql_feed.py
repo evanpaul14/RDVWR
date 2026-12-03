@@ -133,6 +133,17 @@ def test_gallery():
     assert "width%3D640" in out["gallery"][0]["thumb"]
 
 
+def test_gallery_gif_gets_no_strip_thumbnail():
+    # A gif's renditions are animated gifs too (a "216px" one can be Reddit's whole
+    # original), so the strip shows a placeholder instead of loading one.
+    item = {"id": "9", "media": {"id": "m1", "url": "https://i.redd.it/m1.gif", "mimetype": "image/gif",
+                                 "width": 800, "height": 600, "medium": source(216, 162, "m1"),
+                                 "xlarge": source(640, 480, "m1")}}
+    out = process_post(gql_post_to_rest(gql_post(url="https://www.reddit.com/gallery/abc", gallery={"items": [item]})))
+    g = out["gallery"][0]
+    assert g["animated"] and g["mini"] is None and "width%3D640" in g["thumb"]
+
+
 def test_gallery_skips_reddits_blurred_copies():
     # NSFW items also carry obfuscated_* copies at the same widths, blurred by Reddit;
     # blurring is up to the visitor's own setting, so they must never be picked.

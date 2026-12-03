@@ -72,7 +72,8 @@ def _gallery(items):
         if not mid or not m.get("url"):
             continue
         data.append({"media_id": mid, "id": item.get("id"), "caption": item.get("caption") or ""})
-        meta[mid] = {"status": "valid", "s": {"u": m["url"], "x": m.get("width", 0), "y": m.get("height", 0)},
+        meta[mid] = {"status": "valid", "m": m.get("mimetype"),
+                     "s": {"u": m["url"], "x": m.get("width", 0), "y": m.get("height", 0)},
                      "p": [{"u": r["u"], "x": r["x"], "y": r["y"]} for r in _renditions(m)]}
     return {"items": data}, meta
 

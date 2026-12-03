@@ -210,7 +210,7 @@ document.addEventListener('click', e => {
     const thumbs = [...gallery.querySelectorAll('.gallery-thumb')];
     if (thumbs.length > 1) {
       const idx = Math.max(0, thumbs.findIndex(t => t.classList.contains('active')));
-      openLightbox(thumbs.map(t => t.dataset.full || t.src), idx, thumbs.map(t => t.alt));
+      openLightbox(thumbs.map(t => t.dataset.full || t.src), idx, thumbs.map(t => t.dataset.alt ?? t.alt ?? ''));
       return;
     }
   }

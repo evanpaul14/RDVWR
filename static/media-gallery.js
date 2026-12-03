@@ -24,13 +24,20 @@ export function renderGallery(images, full = true, title = '') {
   const stageSrc = img => full ? img.url : galleryThumb(img);
   const n = images.length;
   const altFor = (img, i) => img.caption || (full && title ? (n > 1 ? `${title}, image ${i+1} of ${n}` : title) : '');
-  const thumbsHtml = images.map((img,i) =>
-    `<img class="gallery-thumb${i===0?' active':''}" tabindex="0" role="button" aria-label="Image ${i+1} of ${images.length}"${i===0?' aria-current="true"':''} src="${escHtml(galleryMini(img))}" data-main="${escHtml(stageSrc(img))}" data-full="${escHtml(img.url)}" data-idx="${i}" data-caption="${escHtml(img.caption||'')}" data-w="${img.width||''}" data-h="${img.height||''}" loading="lazy" alt="${escHtml(altFor(img, i))}">`
-  ).join('');
+  // A gif with no still (`mini` null) gets a text tile: its only small renditions are
+  // animated gifs that can weigh as much as the original.
+  const thumbsHtml = images.map((img,i) => {
+    const label = `Image ${i+1} of ${n}${img.animated ? ' (GIF)' : ''}`;
+    const attrs = `tabindex="0" role="button" aria-label="${label}"${i===0?' aria-current="true"':''} data-main="${escHtml(stageSrc(img))}" data-full="${escHtml(img.url)}" data-idx="${i}" data-caption="${escHtml(img.caption||'')}" data-w="${img.width||''}" data-h="${img.height||''}" data-alt="${escHtml(altFor(img, i))}"`;
+    const cls = `gallery-thumb${i===0?' active':''}`;
+    return img.animated && !img.mini
+      ? `<span class="${cls} gallery-thumb-gif" ${attrs}>GIF</span>`
+      : `<img class="${cls}" ${attrs} src="${escHtml(galleryMini(img))}" loading="lazy" alt="${escHtml(altFor(img, i))}">`;
+  }).join('');
   return `
     <div class="gallery">
       <div class="gallery-stage">
-        <img class="gallery-main-img"${full ? zoomAttrs(altFor(images[0], 0)) : ''} src="${escHtml(stageSrc(images[0]))}" data-full="${escHtml(images[0].url)}" alt="${escHtml(altFor(images[0], 0))}"${images[0].width ? ` width="${images[0].width}" height="${images[0].height}"` : ''}>
+        <img class="gallery-main-img"${full ? zoomAttrs(altFor(images[0], 0)) : ' loading="lazy"'} src="${escHtml(stageSrc(images[0]))}" data-full="${escHtml(images[0].url)}" alt="${escHtml(altFor(images[0], 0))}"${images[0].width ? ` width="${images[0].width}" height="${images[0].height}"` : ''}>
         ${images.length > 1 ? `
           <div class="gallery-nav">
             <button class="gallery-btn gallery-prev" aria-label="Previous image" disabled>${chevronLeft()}</button>
@@ -68,8 +75,9 @@ document.addEventListener('click', e => {
   if (thumb) idx = parseInt(thumb.dataset.idx);
 
   const t = thumbs[idx];
-  mainImg.src = t.dataset.main || t.src; mainImg.alt = t.alt;
-  if (mainImg.hasAttribute('aria-label')) mainImg.setAttribute('aria-label', zoomLabel(t.alt));
+  const alt = t.dataset.alt ?? t.alt ?? '';
+  mainImg.src = t.dataset.main || t.src; mainImg.alt = alt;
+  if (mainImg.hasAttribute('aria-label')) mainImg.setAttribute('aria-label', zoomLabel(alt));
   mainImg.dataset.full = t.dataset.full || t.src;
   if (t.dataset.w) { mainImg.width = t.dataset.w; mainImg.height = t.dataset.h; }
   else { mainImg.removeAttribute('width'); mainImg.removeAttribute('height'); }

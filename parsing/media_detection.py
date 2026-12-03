@@ -182,18 +182,29 @@ def _gallery_item(item, meta):
     if not url:
         return None
     # Downscaled renditions for feed cards / strip thumbnails, so only the post view and
-    # lightbox pull the full-size original. Animated items ("gif" source) only have still
-    # previews, so they keep the original.
-    res = (entry.get("p") or []) if s.get("u") else []
-    card = next((r for r in res if r.get("x", 0) >= 640), None) or (res[-1] if res else None)
-    mini = next((r for r in res if r.get("x", 0) >= 216), None)
+    # lightbox pull the full-size original.
+    res = entry.get("p") or []
+    at_least = lambda w: next((r for r in res if r.get("x", 0) >= w and r.get("u")), None)
+    animated = bool(s.get("gif")) or entry.get("m") == "image/gif"
+    if s.get("gif"):
+        # REST animated item: `p` holds still previews only, so the card keeps the
+        # original and the strip gets a still.
+        card, mini = None, at_least(216) or (res[-1] if res else None)
+    else:
+        card = at_least(640) or (res[-1] if res else None)
+        # GraphQL's renditions of a gif are animated gifs too: a "216px" one can weigh
+        # megabytes, or be Reddit's whole original when it won't resize it. A gif with no
+        # still gets no strip thumbnail (mini None); the strip shows a placeholder tile.
+        mini = None if animated else at_least(216)
+    src = lambda r: proxy_if_reddit_preview(clean_url(r["u"])) if r and r.get("u") else None
     return {
-        "url":     proxy_if_reddit_preview(url),
-        "thumb":   proxy_if_reddit_preview(clean_url(card["u"]) if card and card.get("u") else url),
-        "mini":    proxy_if_reddit_preview(clean_url(mini["u"]) if mini and mini.get("u") else url),
-        "width":   s.get("x", 0),
-        "height":  s.get("y", 0),
-        "caption": item.get("caption", ""),
+        "url":      proxy_if_reddit_preview(url),
+        "thumb":    src(card) or proxy_if_reddit_preview(url),
+        "mini":     src(mini) or (None if animated else proxy_if_reddit_preview(url)),
+        "animated": animated,
+        "width":    s.get("x", 0),
+        "height":   s.get("y", 0),
+        "caption":  item.get("caption", ""),
     }
 
 

@@ -202,7 +202,7 @@ class TestProcessPost:
         assert "width%3D640" in g["thumb"] and "amp%3B" not in g["thumb"]
         assert "width%3D216" in g["mini"]
 
-    def test_gallery_animated_item_keeps_original(self):
+    def test_gallery_animated_item_keeps_original_with_still_mini(self):
         p = _post(
             is_gallery=True,
             gallery_data={"items": [{"media_id": "m1"}]},
@@ -210,7 +210,17 @@ class TestProcessPost:
                                    "s": {"gif": "https://i.redd.it/anim.gif", "x": 800, "y": 600}}},
         )
         g = process_post(p)["gallery"][0]
-        assert g["thumb"] == g["mini"] == g["url"] == "https://i.redd.it/anim.gif"
+        assert g["thumb"] == g["url"] == "https://i.redd.it/anim.gif"
+        assert "still.jpg" in g["mini"] and g["animated"]
+
+    def test_gallery_animated_item_without_still_has_no_mini(self):
+        p = _post(
+            is_gallery=True,
+            gallery_data={"items": [{"media_id": "m1"}]},
+            media_metadata={"m1": {"status": "valid", "s": {"gif": "https://i.redd.it/anim.gif", "x": 800, "y": 600}}},
+        )
+        g = process_post(p)["gallery"][0]
+        assert g["mini"] is None and g["thumb"] == g["url"]
 
     def test_gallery_skips_deleted_items(self):
         p = _post(
