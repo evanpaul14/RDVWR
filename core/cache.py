@@ -50,9 +50,10 @@ CACHE_MISS = object()
 
 
 class TTLCache:
-    """Thread-safe cache with a per-entry TTL and a size cap. When full, expired
-    entries are swept first; only if none have expired is the oldest-inserted entry
-    evicted (not true LRU, but keeps memory bounded predictably).
+    """Thread-safe cache with a per-entry TTL and a size cap. Expired entries are swept
+    out at most every SWEEP_INTERVAL seconds as entries are added; when it's full anyway,
+    the oldest-inserted entry is evicted (not true LRU, but keeps memory bounded
+    predictably).
 
     In-process by default (one dict per worker). Pass `name=` to make an instance
     share state via Redis instead, when REDIS_URL is set — needed for a cache to stay
@@ -97,7 +98,10 @@ class TTLCache:
         now = time.time()
         with self._lock:
             self._data.pop(key, None)
-            if len(self._data) >= self._max_size and now - self._last_sweep >= self.SWEEP_INTERVAL:
+            # Sweep on a timer, not only when full: otherwise expired entries stay in memory
+            # until the cap is reached, so every cache sits at its maximum size after a
+            # while of browsing.
+            if now - self._last_sweep >= self.SWEEP_INTERVAL:
                 self._last_sweep = now
                 self._data = {k: v for k, v in self._data.items() if v[0] > now}
             if len(self._data) >= self._max_size:

@@ -139,3 +139,14 @@ def test_fetch_cache_never_shares_account_reads():
         fetch('private')
         fetch('private')
     assert calls == ['private', 'private']
+
+
+def test_ttl_cache_sweeps_expired_entries_before_it_is_full():
+    clock = [1000.0]
+    with patch('core.cache.time.time', side_effect=lambda: clock[0]):
+        c = cache.TTLCache(100)
+        for i in range(10):
+            c.set(i, i, 5)
+        clock[0] += c.SWEEP_INTERVAL + 1
+        c.set('fresh', 1, 60)
+        assert len(c) == 1 and c.get('fresh') == 1
