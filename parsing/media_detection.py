@@ -167,7 +167,7 @@ def _preview_images(p):
 
 # Gallery strips' gif previews (Reddit's smallest animated copy) above this are skipped:
 # when Reddit won't resize a gif, its "108px" copy is the whole original, up to ~50 MB.
-GIF_PREVIEW_MAX_BYTES = 2_000_000
+GIF_PREVIEW_MAX_BYTES = 3_000_000
 
 
 def _gif_preview_url(r):

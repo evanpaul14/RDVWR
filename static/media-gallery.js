@@ -52,12 +52,14 @@ export function renderGallery(images, full = true, title = '') {
 }
 
 // ── Deferred gif previews in gallery strips ─────────────────────────────────
-// Even Reddit's smallest animated copy of a gif can weigh megabytes (or be the whole
-// original), so these load after everything else: only while the tile is on screen
-// (the strip's own scroll clips it), a couple at a time, at low fetch priority, and
-// each one waits for the browser to go idle. The tile stays until its gif has loaded.
-const GIF_PREVIEW_CONCURRENCY = 2;
-const _gifPending = new Set();   // on-screen tiles waiting for a slot, oldest first
+// Even Reddit's smallest animated copy of a gif can weigh megabytes, so these yield to
+// the page's other media: they start as their tile nears the screen (the strip's own
+// scroll still clips it), but only once the images and gif videos on screen have
+// loaded, a few at a time, at low fetch priority. The tile stays until its gif loads.
+const GIF_PREVIEW_CONCURRENCY = 3;
+const GIF_PREVIEW_POLL        = 150;    // ms between checks while other media loads
+const GIF_PREVIEW_MAX_WAIT    = 3000;   // ms; a stalled video can't hold them off forever
+const _gifPending = new Set();   // tiles near the screen waiting for a slot, oldest first
 let _gifLoading = 0;
 let _gifPumpQueued = false;
 
@@ -66,36 +68,30 @@ const _gifTileObserver = new IntersectionObserver(entries => {
     if (isIntersecting) _gifPending.add(target); else _gifPending.delete(target);
   }
   _queueGifPump();
-});
+}, { rootMargin: '400px 0px' });
 
-const _whenIdle = cb => window.requestIdleCallback ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 200);
-
-// Other media near the viewport (within a screen of it) that is still loading.
+// Other media on screen that is still loading.
 function _otherMediaLoading() {
   const vh = window.innerHeight;
   for (const el of document.querySelectorAll('img:not(.gallery-thumb), video[autoplay]')) {
     const busy = el.tagName === 'IMG' ? !el.complete : el.readyState < 3 && !el.paused;
     if (!busy) continue;
     const r = el.getBoundingClientRect();
-    if (r.width && r.bottom > -vh && r.top < 2 * vh) return true;
+    if (r.width && r.bottom > 0 && r.top < vh) return true;
   }
   return false;
 }
 
-const GIF_PREVIEW_MAX_WAIT = 8000;   // ms; a stalled video can't hold the previews off forever
-
 function _queueGifPump() {
   if (_gifPumpQueued || !_gifPending.size || _gifLoading >= GIF_PREVIEW_CONCURRENCY) return;
   _gifPumpQueued = true;
-  // Not before the page itself has finished loading, then only when the browser is idle
-  // and nothing else near the viewport is still loading.
   const since = performance.now();
-  const go = () => _whenIdle(() => {
-    if (_otherMediaLoading() && performance.now() - since < GIF_PREVIEW_MAX_WAIT) { setTimeout(go, 400); return; }
+  const go = () => {
+    if (_otherMediaLoading() && performance.now() - since < GIF_PREVIEW_MAX_WAIT) { setTimeout(go, GIF_PREVIEW_POLL); return; }
     _gifPumpQueued = false;
     _pumpGifPreviews();
-  });
-  if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  };
+  setTimeout(go, 0);
 }
 
 function _pumpGifPreviews() {

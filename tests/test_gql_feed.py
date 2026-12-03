@@ -143,7 +143,7 @@ def test_gallery_gif_strip_gets_smallest_animated_copy():
     out = process_post(gql_post_to_rest(gql_post(url="https://www.reddit.com/gallery/abc", gallery={"items": [item]})))
     g = out["gallery"][0]
     assert g["animated"] and "width%3D640" in g["thumb"]
-    assert g["mini"] is None and "width%3D108" in g["mini_gif"] and g["mini_gif"].endswith("&max=2000000")
+    assert g["mini"] is None and "width%3D108" in g["mini_gif"] and g["mini_gif"].endswith("&max=3000000")
 
 
 def test_gallery_skips_reddits_blurred_copies():
