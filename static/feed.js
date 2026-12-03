@@ -103,6 +103,27 @@ function buildHomeSortHtml(sort='best', time='all') {
 const HOME_TARGET_UNSEEN = 20;
 const HOME_MAX_EXTRA_FETCHES = 3;
 
+// Mirror of the saved home cursor for the server (routes/pages.py HOME_CURSOR_COOKIE), so
+// a reload's server-rendered first page can be the one this resumes from. Logged-out feed
+// only: the server only renders a resumed page from its cache, and personalized feeds
+// aren't cached.
+const HOME_CURSOR_RE = /^[A-Za-z0-9_=:+/.-]{1,700}$/;
+function _saveHomeCursorCookie(mode, sort, time, after, distance) {
+  const timed = sort === 'top' || sort === 'controversial';
+  const keep = !mode && after && HOME_CURSOR_RE.test(after);
+  const value = keep ? ['anon', sort, timed ? (time || 'all') : '', after, distance].join('~') : '';
+  document.cookie = `rdvwr_home_cursor=${value}; path=/; max-age=${keep ? 1800 : 0}; samesite=lax`;
+}
+
+// Ask for the page a reload (or scrolling on) will want next, once the browser is idle,
+// so it is in the server's cache by then (5 minutes). The response itself is dropped.
+function _prefetchHomePage(sort, time, after, distance) {
+  const timed = sort === 'top' || sort === 'controversial';
+  const url = `/api/home?sort=${sort}${timed ? `&t=${time || 'all'}` : ''}&after=${encodeURIComponent(after)}&distance=${distance}`;
+  const go = () => fetch(url, { priority: 'low' }).catch(() => {});
+  (window.requestIdleCallback || (cb => setTimeout(cb, 2000)))(go, { timeout: 5000 });
+}
+
 async function _fetchHomePage(sort, time, after, distance, mode, identity) {
   let url = `/api/home?sort=${sort}`;
   if (sort === 'top' || sort === 'controversial') url += `&t=${time || 'all'}`;
@@ -143,6 +164,7 @@ export async function loadHomeFeed(sort, time, after=null, append=false) {
     }
 
     let rendered = 0;
+    let nextDistance = curDistance;
     await streamHomePages({
       after: curAfter, distance: curDistance,
       maxPages: append ? 1 : HOME_MAX_EXTRA_FETCHES + 1, target: HOME_TARGET_UNSEEN,
@@ -167,10 +189,13 @@ export async function loadHomeFeed(sort, time, after=null, append=false) {
           markHomeSeen(posts.map(p => p.id), scope);
         }
         setHomeCursor(sort, time, cursor, distance, scope);
+        _saveHomeCursorCookie(mode, sort, time, cursor, distance);
+        nextDistance = distance;
         state.afterToken = cursor;
       },
     });
     if (!isCurrent()) return;
+    if (!append && !mode && state.afterToken) _prefetchHomePage(sort, time, state.afterToken, nextDistance);
     if (!rendered && !append) {
       feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No posts found</div></div>';
     }

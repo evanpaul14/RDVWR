@@ -150,3 +150,48 @@ def test_ttl_cache_sweeps_expired_entries_before_it_is_full():
         clock[0] += c.SWEEP_INTERVAL + 1
         c.set('fresh', 1, 60)
         assert len(c) == 1 and c.get('fresh') == 1
+
+
+@pytest.mark.parametrize('cookies, path, cached, expected', [
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/', True, ('t3_abc', 8)),
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~top~week~gql:Zm9v~12'}, '/home/top?t=week', True, ('gql:Zm9v', 12)),
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/', False, ('', 4)),   # not cached: page one
+    ({'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/', True, ('', 4)),                    # JS not known on
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'login~best~~t3_abc~8'}, '/', True, ('', 4)),  # other feed source
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~new~~t3_abc~8'}, '/', True, ('', 4)),    # other sort
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~bad cursor~8'}, '/', True, ('', 4)),
+    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/?after=t3_x', True, ('t3_x', 4)),
+])
+def test_home_page_resumes_from_the_saved_cursor_when_cached(cookies, path, cached, expected):
+    from app import app
+    from routes import pages
+    seen, peeked = [], []
+    def fake_build_home(sort, t, after, cookie, distance):
+        seen.append((after, distance))
+        return pages.build_message('Home', 'x', '/', 'Go home')
+    def fake_cached(sort, t, after):
+        peeked.append((sort, t, after))
+        return cached
+    client = app.test_client()
+    for name, value in cookies.items():
+        client.set_cookie(name, value)
+    with patch.object(pages, 'build_home', fake_build_home), \
+         patch.object(pages.fetch_frontpage, 'cached', fake_cached), \
+         patch('reddit.login.request_cookie_header', return_value=None):
+        client.get(path)
+    assert seen == [expected]
+    if expected[0] == 't3_abc':
+        assert peeked == [('best', '', 't3_abc')]   # the key /api/home caches it under
+
+
+def test_fetch_cache_reports_cached_calls():
+    cache._fetch_cache.clear()
+    @cache.fetch_cache(60)
+    def fetch(value, optional='', timeout=10):
+        return {'v': value}
+    with patch('core.cache.reddit_login.request_account_active', return_value=False):
+        assert not fetch.cached('a')
+        fetch('a', timeout=3)
+        assert fetch.cached('a') and fetch.cached('a', '') and not fetch.cached('a', 'x')
+    with patch('core.cache.reddit_login.request_account_active', return_value=True):
+        assert not fetch.cached('a')

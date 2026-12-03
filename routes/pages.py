@@ -13,9 +13,11 @@ from core.ns_prefs import get_pref
 from routes.live import LIVE_ID_RE
 from routes.media import resolve_reddit_url
 from routes.actions import require_account
+from core.template_helpers import js_seen
+from routes.home import fetch_frontpage
 from routes.page_data import (build_account, build_home, build_subscribed, build_subreddit, build_multi, build_duplicates, build_wiki,
                               build_post, build_profile, build_search, build_live, build_message,
-                              clean_time, TIMED_SORTS)
+                              clean_time, listing_time, TIMED_SORTS)
 
 bp = Blueprint("pages", __name__)
 
@@ -23,6 +25,30 @@ _TOKEN_RE = re.compile(r'^[A-Za-z0-9]{1,20}$')
 # What the header search box accepts besides a search query (see _search_shortcut).
 _SEARCH_SHORTCUT_RE = re.compile(
     r'^/?(?:r/(?P<sub>[A-Za-z0-9_+]+)|u(?:ser)?/(?P<user>[A-Za-z0-9_-]+)(?:/m/(?P<multi>[A-Za-z0-9_]+))?)/?$', re.I)
+
+
+# The JS app resumes the logged-out home feed from where the last visit left off (feed.js
+# keeps the cursor in localStorage and mirrors it into this cookie,
+# `anon~sort~time~after~distance`, and fetches that page in the background so it is in
+# the cache). When that page is cached, render it, so the app can use the page's
+# hydration data instead of discarding it and asking /api/home again. When it isn't,
+# render page one as usual: waiting on Reddit here would hold up the whole page.
+HOME_CURSOR_COOKIE = 'rdvwr_home_cursor'
+_HOME_CURSOR_RE = re.compile(r'^[A-Za-z0-9_=:+/.-]{1,700}$')
+
+
+def _saved_home_cursor(sort, t):
+    """(after, distance) from the JS app's saved home cursor if it is for this feed and
+    its page is cached, else ('', 4)."""
+    parts = request.cookies.get(HOME_CURSOR_COOKIE, '').split('~') if js_seen() else []
+    if len(parts) != 5:
+        return '', 4
+    mode, c_sort, c_time, after, distance = parts
+    time = listing_time(sort, t)
+    if (mode != 'anon' or c_sort != sort or c_time != time or not _HOME_CURSOR_RE.match(after)
+            or not distance.isdigit() or not fetch_frontpage.cached(sort, time, after)):
+        return '', 4
+    return after, min(max(int(distance), 4), 500)
 
 
 def _respond(ctx, status=200):
@@ -60,6 +86,8 @@ def home(sort='best'):
         distance = min(max(int(_arg('distance', '4')), 4), 500)
     except ValueError:
         distance = 4
+    if not cookie and not after and 'distance' not in request.args:
+        after, distance = _saved_home_cursor(sort, t)
     return _respond(build_home(sort, t, after, cookie, distance))
 
 

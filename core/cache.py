@@ -192,16 +192,22 @@ def fetch_cache(ttl, empty_ttl=None, skip=None):
     out of the key; calls made as the logged-in account bypass the cache. Exceptions are
     never cached. A falsy result is held for `empty_ttl` instead when given (for best-effort
     fetchers that return [] on failure), and `skip(result)` can veto caching. Callers get a
-    private copy, so they can mutate what they receive."""
+    private copy, so they can mutate what they receive. `fn.cached(*args)` says whether a
+    call with these arguments would be answered from the cache right now."""
     def decorator(f):
         sig = signature(f)
+
+        def key_of(args, kwargs):
+            bound = sig.bind(*args, **kwargs)
+            bound.apply_defaults()
+            return bound, (f.__module__, f.__qualname__,
+                           tuple((k, v) for k, v in bound.arguments.items() if k != 'timeout'))
+
         @wraps(f)
         def wrapper(*args, **kwargs):
             if reddit_login.request_account_active():
                 return f(*args, **kwargs)
-            bound = sig.bind(*args, **kwargs)
-            bound.apply_defaults()
-            key = (f.__module__, f.__qualname__, tuple((k, v) for k, v in bound.arguments.items() if k != 'timeout'))
+            bound, key = key_of(args, kwargs)
             # Coordinate the cache lookup and leader election to avoid a miss racing
             # with another leader publishing its completed result.
             with _fetch_inflight_lock:
@@ -236,5 +242,10 @@ def fetch_cache(ttl, empty_ttl=None, skip=None):
             finally:
                 with _fetch_inflight_lock:
                     _fetch_inflight.pop(key, None)
+
+        def cached(*args, **kwargs):
+            return (not reddit_login.request_account_active()
+                    and _fetch_cache.get(key_of(args, kwargs)[1]) is not CACHE_MISS)
+        wrapper.cached = cached
         return wrapper
     return decorator

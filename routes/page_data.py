@@ -75,7 +75,7 @@ def _listing(kind, data, **params):
                                 "account": reddit_login.username() if reddit_login.request_account_active() else None}}
 
 
-def _listing_time(sort, t):
+def listing_time(sort, t):
     return (t or 'all') if sort in TIMED_SORTS else ''
 
 
@@ -101,11 +101,12 @@ def build_home(sort, t, after, cookie=None, distance=4):
     else Reddit's logged-out front page — what the JS app's home shows without a session."""
     feed, err = _attempt(fetch_personalized_home, cookie, sort, t, after, distance=distance) if cookie else (None, None)
     if feed is None:
-        feed, err = _attempt(fetch_frontpage, sort, t, after)
+        # The time as /api/home passes it ('' for untimed sorts), so both share cache entries.
+        feed, err = _attempt(fetch_frontpage, sort, listing_time(sort, t), after)
     return _page("home", "Home", {
         "nav": _feed_nav("/home", sort, t, feed and feed["after"], distance=min(distance + 4, 500) if cookie else ''),
         "posts": feed["posts"] if feed else [], "error": err,
-    }, **_listing('home', feed, sort=sort, time=_listing_time(sort, t), after=after or '',
+    }, **_listing('home', feed, sort=sort, time=listing_time(sort, t), after=after or '',
                   mode='login' if cookie else None, distance=distance))
 
 
@@ -184,7 +185,7 @@ def build_multi(username, multiname, sort, t, after):
         "nav": _feed_nav(f"/user/{username}/m/{multiname}", sort, t, feed and feed["after"]),
         "posts": feed["posts"] if feed else [], "error": err,
     }, **_listing('multi', feed, username=username.lower(), multiname=multiname.lower(),
-                  sort=sort, time=_listing_time(sort, t), after=after or ''))
+                  sort=sort, time=listing_time(sort, t), after=after or ''))
 
 
 def build_duplicates(sub, post_id, after):
