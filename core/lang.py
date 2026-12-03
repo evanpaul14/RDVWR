@@ -1,24 +1,47 @@
 """Best-effort language detection for post/comment text (drives the translate button).
 
 Needs the optional `py3langid` package; without it detect_lang() raises nothing and returns
-UNAVAILABLE so the frontend falls back to showing the button everywhere."""
+UNAVAILABLE so the frontend falls back to showing the button everywhere.
+
+py3langid's model is ~70 MB once unpacked (a 39 MB byte-transition table and a 28 MB
+feature-weight table), and loading it the stock way decompresses it into private memory
+on every start: ~120 MB of the server's resident memory and ~2.5s on a Pi. Instead,
+core/langmodel.py unpacks it once into a flat cache file, and this module memory-maps it.
+The OS then pages in only the parts that are touched, can drop them again under memory
+pressure, and shares them between gunicorn workers. Classification still runs through
+py3langid's own LanguageIdentifier, so results are identical."""
+import logging
 import re
 import threading
 from functools import lru_cache
 
 from types import SimpleNamespace
 
-# py3langid: ~1ms/call on a Pi (numpy). Not installed -> detect_langs is None.
-try:
-    from py3langid.langid import LanguageIdentifier, MODEL_FILE
-    _identifier = LanguageIdentifier.from_model_file(MODEL_FILE, norm_probs=True)
+from core import langmodel
 
-    def detect_langs(text):
-        """[obj(.lang, .prob)] for the most likely language."""
-        lang, prob = _identifier.classify(text)
-        return [SimpleNamespace(lang=lang, prob=float(prob))]
-except ImportError:        # pragma: no cover - exercised only when no detector is installed
-    detect_langs = None
+log = logging.getLogger(__name__)
+
+_identifier = None
+_load_lock = threading.Lock()
+
+
+def _get_identifier():
+    global _identifier
+    if _identifier is None:
+        with _load_lock:
+            if _identifier is None:
+                _identifier = langmodel.load()
+    return _identifier
+
+
+def _detect_langs(text):
+    """[obj(.lang, .prob)] for the most likely language."""
+    lang, prob = _get_identifier().classify(text)
+    return [SimpleNamespace(lang=lang, prob=float(prob))]
+
+
+# py3langid: ~1ms/call on a Pi (numpy). Not installed -> detect_langs is None.
+detect_langs = _detect_langs if langmodel.AVAILABLE else None
 
 UNAVAILABLE = object()
 MIN_LETTERS = 40      # shorter text is too ambiguous: detectors call short English "da"/"cy"/"af" at ~100%
@@ -44,9 +67,15 @@ def _obviously_english(text):
 
 
 def warm_up():
-    """Load the detector's model now (~2.5s on a Pi) instead of on the first request."""
+    """Open the detector's model now instead of on the first request (unpacking it into
+    the cache file first if this is the first start: ~2.5s on a Pi)."""
     if detect_langs is not None:
-        threading.Thread(target=lambda: detect_langs('warming up the language detector'), daemon=True).start()
+        def run():
+            try:
+                _get_identifier()
+            except Exception:   # the first request will try again and log through _detect
+                log.exception("language detector failed to load")
+        threading.Thread(target=run, daemon=True).start()
 
 
 def detect_lang(text):

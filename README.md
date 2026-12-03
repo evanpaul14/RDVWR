@@ -138,6 +138,7 @@ python3 -m pytest tests/
 | `RDVWR_DISABLE_PERSONALIZED_HOME` | `0` | Set to `1` to disable the personalized (logged-in) home feed entirely. |
 | `REDDIT_LOGIN` | `0` | Set to `1` to enable logging in to a Reddit account from the settings panel (see [Reddit login](#reddit-login)). |
 | `REDDIT_LOGIN_FILE` | `.reddit_login.json` next to the app | Where the stored Reddit login cookies are saved. The Docker image sets `/data/.reddit_login.json`. |
+| `LANG_MODEL_CACHE_DIR` | `.cache` next to the app | Where the translate button's language detector unpacks its model (~70 MB, once per version) so it can be memory-mapped instead of loaded into RAM. The Docker image builds it at image build time. |
 | `REDDIT_LOGIN_OWNER_KEY` | _(unset)_ | With `REDDIT_LOGIN=1`, a long random passphrase that lets you use the logged-in account from other devices behind a reverse proxy: enter it once per browser at `/auth/owner`. Serve over HTTPS. |
 | `REDIS_URL` | _(unset)_ | Backs the response cache with Redis instead of in-process state, so it stays correct across multiple `WEB_CONCURRENCY` workers or horizontally-scaled instances. Leave unset for a single-instance deployment. |
 | `RATE_LIMIT` | `600` | Requests per minute allowed from one client IP, across the whole app (static files and `/healthz` aren't counted). Over it, requests get a 429. `0` turns it off. Behind a reverse proxy on the same machine, the client IP is read from `CF-Connecting-IP`, `X-Real-IP` or `X-Forwarded-For`. Counted per worker unless `REDIS_URL` is set. |

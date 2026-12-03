@@ -14,3 +14,4 @@ benchmarks/
 promo/
 .DS_Store
 .venv/
+.cache/

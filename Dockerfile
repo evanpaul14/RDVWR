@@ -19,6 +19,10 @@ COPY routes/ routes/
 COPY static/ static/
 COPY templates/ templates/
 
+# Unpack the language detector's model now (core/langmodel.py) instead of on every
+# container's first start.
+RUN python -c "from core import langmodel; langmodel.load()"
+
 ENV PYTHONUNBUFFERED=1
 # Reddit login cookies live here; mount a volume on /data to keep them across rebuilds.
 ENV REDDIT_LOGIN_FILE=/data/.reddit_login.json

@@ -102,6 +102,10 @@ REDDIT_OAUTH = os.environ.get('REDDIT_OAUTH', '1').strip().lower() not in _FALSY
 REDDIT_LOGIN = bool_env('REDDIT_LOGIN', False)
 REDDIT_LOGIN_FILE = os.environ.get('REDDIT_LOGIN_FILE') or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.reddit_login.json')
+# Where the language detector's unpacked model is cached (core/langmodel.py): ~70 MB,
+# written once per py3langid version and memory-mapped from then on.
+LANG_MODEL_CACHE_DIR = os.environ.get('LANG_MODEL_CACHE_DIR') or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.cache')
 # Passphrase that lets the owner use the logged-in account from any device (reddit/owner.py).
 REDDIT_LOGIN_OWNER_KEY = os.environ.get('REDDIT_LOGIN_OWNER_KEY', '').strip()
 

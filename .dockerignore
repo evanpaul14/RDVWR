@@ -17,3 +17,5 @@ scripts/
 promo
 plan.md
 reconstruction.md
+.cache
+.venv
