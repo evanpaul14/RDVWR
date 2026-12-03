@@ -150,28 +150,3 @@ def test_ttl_cache_sweeps_expired_entries_before_it_is_full():
         clock[0] += c.SWEEP_INTERVAL + 1
         c.set('fresh', 1, 60)
         assert len(c) == 1 and c.get('fresh') == 1
-
-
-@pytest.mark.parametrize('cookies, path, expected', [
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/', ('t3_abc', 8)),
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~top~week~gql:Zm9v~12'}, '/home/top?t=week', ('gql:Zm9v', 12)),
-    ({'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/', ('', 4)),                    # JS not known on
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'login~best~~t3_abc~8'}, '/', ('', 4)),  # other feed source
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~new~~t3_abc~8'}, '/', ('', 4)),    # other sort
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~bad cursor~8'}, '/', ('', 4)),
-    ({'rdvwr_js': '1', 'rdvwr_home_cursor': 'anon~best~~t3_abc~8'}, '/?after=t3_x', ('t3_x', 4)),
-])
-def test_home_page_resumes_from_the_saved_cursor(cookies, path, expected):
-    from app import app
-    from routes import pages
-    seen = []
-    def fake_build_home(sort, t, after, cookie, distance):
-        seen.append((after, distance))
-        return pages.build_message('Home', 'x', '/', 'Go home')
-    client = app.test_client()
-    for name, value in cookies.items():
-        client.set_cookie(name, value)
-    with patch.object(pages, 'build_home', fake_build_home), \
-         patch('reddit.login.request_cookie_header', return_value=None):
-        client.get(path)
-    assert seen == [expected]

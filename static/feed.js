@@ -103,17 +103,6 @@ function buildHomeSortHtml(sort='best', time='all') {
 const HOME_TARGET_UNSEEN = 20;
 const HOME_MAX_EXTRA_FETCHES = 3;
 
-// Mirror of the saved home cursor for the server (routes/pages.py HOME_CURSOR_COOKIE), so
-// a reload's server-rendered first page is the one this resumes from. Not for pasted
-// Reddit cookies: the server can't render that feed.
-const HOME_CURSOR_RE = /^[A-Za-z0-9_=:+/.-]{1,700}$/;
-function _saveHomeCursorCookie(mode, sort, time, after, distance) {
-  const timed = sort === 'top' || sort === 'controversial';
-  const keep = mode !== 'cookies' && after && HOME_CURSOR_RE.test(after);
-  const value = keep ? [mode || 'anon', sort, timed ? (time || 'all') : '', after, distance].join('~') : '';
-  document.cookie = `rdvwr_home_cursor=${value}; path=/; max-age=${keep ? 1800 : 0}; samesite=lax`;
-}
-
 async function _fetchHomePage(sort, time, after, distance, mode, identity) {
   let url = `/api/home?sort=${sort}`;
   if (sort === 'top' || sort === 'controversial') url += `&t=${time || 'all'}`;
@@ -178,7 +167,6 @@ export async function loadHomeFeed(sort, time, after=null, append=false) {
           markHomeSeen(posts.map(p => p.id), scope);
         }
         setHomeCursor(sort, time, cursor, distance, scope);
-        _saveHomeCursorCookie(mode, sort, time, cursor, distance);
         state.afterToken = cursor;
       },
     });
