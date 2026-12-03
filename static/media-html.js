@@ -131,7 +131,8 @@ export function mediaHtml(p, full = false) {
   } else if (p.tiktok_id) {
     html = `<div class="${vc} tiktok-wrap"><iframe src="https://www.tiktok.com/player/v1/${escHtml(p.tiktok_id)}?autoplay=0&rel=0" allowfullscreen loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups"></iframe></div>`;
   } else if (p.redgifs_id) {
-    html = `<div class="${vc} redgifs-wrap" data-rgid="${escHtml(p.redgifs_id)}" data-fb-hls="${escHtml(p.redgifs_fallback_hls||'')}" data-fb-src="${escHtml(p.redgifs_fallback_url||'')}"><div class="rg-loading"></div></div>`;
+    const poster = full ? p.preview_img : (p.thumb_url ?? p.preview_img);
+    html = `<div class="${vc} redgifs-wrap" data-rgid="${escHtml(p.redgifs_id)}" data-fb-hls="${escHtml(p.redgifs_fallback_hls||'')}" data-fb-src="${escHtml(p.redgifs_fallback_url||'')}"`+(poster?` data-poster="${escHtml(poster)}"`:'')+`><div class="rg-loading"></div></div>`;
   } else if (p.imgur_album_id) {
     html = `<div class="${vc} imgur-album-wrap" data-iaid="${escHtml(p.imgur_album_id)}"><div class="rg-loading"></div></div>`;
   } else if (p.streamable_id) {

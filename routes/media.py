@@ -65,10 +65,18 @@ def get_redgifs_token():
 
 # ── RedGifs proxy ────────────────────────────────────────────────────────────
 
+# Videos (Name.mp4, Name-mobile.mp4, Name-silent.mp4) and stills (Name-poster.jpg, Name-mobile.jpg).
+REDGIFS_MEDIA_RE = re.compile(r'^[A-Za-z0-9_-]+(?:\.mp4|-(?:poster|mobile)\.jpg)$')
+
 def _redgifs_proxied(url):
     if not url: return None
-    fname = url.rsplit("/", 1)[-1]
-    return app_path(f"/api/redgifs/media/{fname}")
+    fname = url.rsplit("/", 1)[-1].split("?", 1)[0]
+    return app_path(f"/api/redgifs/media/{fname}") if REDGIFS_MEDIA_RE.match(fname) else None
+
+def _redgifs_urls(urls):
+    """The playable sources plus a still: Safari shows a blank box for a video with no poster."""
+    return {"hd": _redgifs_proxied(urls.get("hd")), "sd": _redgifs_proxied(urls.get("sd")),
+            "poster": _redgifs_proxied(urls.get("poster")) or _redgifs_proxied(urls.get("thumbnail"))}
 
 @bp.route("/api/redgifs/<gif_id>")
 def get_redgifs(gif_id):
@@ -80,8 +88,7 @@ def get_redgifs(gif_id):
             return jsonify({"error": "Not found"}), 404
         if resp.status_code != 200:
             return jsonify({"error": f"RedGifs returned {resp.status_code}"}), resp.status_code
-        urls = resp.json()["gif"]["urls"]
-        return cached_json({"hd": _redgifs_proxied(urls.get("hd")), "sd": _redgifs_proxied(urls.get("sd"))}, 3600)
+        return cached_json(_redgifs_urls(resp.json()["gif"]["urls"]), 3600)
     except Exception:
         return error_response(500)
 
@@ -102,14 +109,11 @@ def get_redgifs_batch():
             gid = gif.get("id")
             if not gid:
                 continue
-            urls = gif.get("urls", {})
-            result[gid] = {"hd": _redgifs_proxied(urls.get("hd")), "sd": _redgifs_proxied(urls.get("sd"))}
+            result[gid] = _redgifs_urls(gif.get("urls") or {})
         return cached_json(result, 3600)
     except Exception:
         return error_response(500)
 
-
-REDGIFS_MEDIA_RE = re.compile(r'^[A-Za-z0-9_-]+-?(?:mobile|silent)?\.mp4$')
 
 @bp.route("/api/redgifs/media/<filename>")
 def proxy_redgifs_media(filename):
@@ -127,7 +131,7 @@ def proxy_redgifs_media(filename):
     try:
         upstream = SESSION.get(url, headers=proxy_headers, stream=True, timeout=20)
         resp_headers = {
-            "Content-Type":  upstream.headers.get("Content-Type", "video/mp4"),
+            "Content-Type":  upstream.headers.get("Content-Type", "image/jpeg" if filename.endswith(".jpg") else "video/mp4"),
             "Accept-Ranges": "bytes",
         }
         for h in ("Content-Length", "Content-Range"):

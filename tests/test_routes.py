@@ -1175,6 +1175,27 @@ class TestRedgifs:
         assert resp.get_json()["hd"] == "/api/redgifs/media/MyGif-mobile.mp4"
 
     @patch.object(reddit_client.SESSION, "get")
+    def test_poster_returned(self, mock_get, client):
+        # Safari shows a blank box for an unplayed video without a poster.
+        media_routes._rg_token = "cached_token"
+        media_routes._rg_token_exp = float("inf")
+        mock_get.return_value = MockResponse({"gif": {"urls": {
+            "hd": "https://media.redgifs.com/MyGif.mp4",
+            "poster": "https://media.redgifs.com/MyGif-poster.jpg"}}})
+        resp = client.get("/api/redgifs/MyGif123")
+        assert resp.get_json()["poster"] == "/api/redgifs/media/MyGif-poster.jpg"
+
+    @patch.object(reddit_client.SESSION, "get")
+    def test_poster_falls_back_to_thumbnail(self, mock_get, client):
+        media_routes._rg_token = "cached_token"
+        media_routes._rg_token_exp = float("inf")
+        mock_get.return_value = MockResponse({"gifs": [{"id": "abc", "urls": {
+            "hd": "https://media.redgifs.com/Abc.mp4",
+            "thumbnail": "https://media.redgifs.com/Abc-mobile.jpg"}}]})
+        resp = client.get("/api/redgifs/batch?ids=abc")
+        assert resp.get_json()["abc"]["poster"] == "/api/redgifs/media/Abc-mobile.jpg"
+
+    @patch.object(reddit_client.SESSION, "get")
     def test_404_from_redgifs(self, mock_get, client):
         media_routes._rg_token = "cached_token"
         media_routes._rg_token_exp = float("inf")
@@ -1224,6 +1245,16 @@ class TestRedgifsMedia:
         )
         resp = client.get("/api/redgifs/media/TestGif123-mobile.mp4")
         assert resp.status_code == 200
+
+    @patch.object(reddit_client.SESSION, "get")
+    def test_poster_image_proxied(self, mock_get, client):
+        mock_get.return_value = MockResponse(status_code=200, headers={"Content-Length": "4"}, raw_bytes=b"jpeg")
+        resp = client.get("/api/redgifs/media/TestGif123-poster.jpg")
+        assert resp.status_code == 200
+        assert resp.headers["Content-Type"] == "image/jpeg"
+
+    def test_other_jpg_rejected(self, client):
+        assert client.get("/api/redgifs/media/TestGif123.jpg").status_code == 400
 
 
 # ── /api/imgur/album/<album_id> ───────────────────────────────────────────────

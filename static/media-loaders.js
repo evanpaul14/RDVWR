@@ -51,6 +51,7 @@ async function _buildRedgifsWrap(wrap) {
       wrap.dataset.hls = fbHls || '';
       wrap.dataset.src = fbSrc || '';
       wrap.innerHTML = `<div class="rg-fallback-badge" title="Original video was removed from RedGifs — playing Reddit's mirrored copy, which has no audio">fallback · no audio</div><video controls preload="metadata" playsinline muted></video>`;
+      if (wrap.dataset.poster) wrap.querySelector('video').poster = wrap.dataset.poster;
       setupHls(wrap.querySelector('video'), fbHls, fbSrc, null);
       trackVideoMute(wrap.querySelector('video'));
     } else {
@@ -60,7 +61,9 @@ async function _buildRedgifsWrap(wrap) {
   }
   const videoSrc = data.hd || data.sd;
   const rgFname = videoSrc.split('/').pop().split('?')[0] || 'video.mp4';
-  wrap.innerHTML = `<video controls playsinline preload="metadata" muted src="${escHtml(videoSrc)}"></video>`;
+  // Safari paints nothing for a video that hasn't played and has no poster.
+  const poster = data.poster || wrap.dataset.poster;
+  wrap.innerHTML = `<video controls playsinline preload="metadata" muted`+(poster?` poster="${escHtml(poster)}"`:'')+` src="${escHtml(videoSrc)}"></video>`;
   trackVideoMute(wrap.querySelector('video'));
   // Activate the pv-meta placeholder if present
   const placeholder = document.querySelector(`[data-rg-dl="${CSS.escape(id)}"]`);
