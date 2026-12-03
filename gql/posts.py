@@ -41,11 +41,13 @@ def _url(source):
 
 
 def _renditions(media):
-    """[{u, x, y}] for a still / gallery image's sized copies, narrowest first."""
+    """[{u, x, y}] for a still / gallery image's sized copies, narrowest first. Skips the
+    `obfuscated_*` copies, which Reddit blurs server-side for NSFW posts: blurring is ours
+    to apply (the Blur NSFW setting)."""
     out = []
     for key, source in media.items():
         dims = (source or {}).get("dimensions") if isinstance(source, dict) else None
-        if key != "source" and dims and _url(source):
+        if key != "source" and not key.startswith("obfuscated") and dims and _url(source):
             out.append({"u": source["url"], "x": dims["width"], "y": dims["height"]})
     return sorted(out, key=lambda r: r["x"])
 
