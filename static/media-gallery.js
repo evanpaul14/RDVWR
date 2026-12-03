@@ -105,17 +105,34 @@ function _pumpGifPreviews() {
     img.fetchPriority = 'low';
     img.decoding = 'async';
     const done = () => { _gifLoading--; _queueGifPump(); };
-    img.onload = () => {
-      for (const a of tile.attributes) if (a.name !== 'data-gif') img.setAttribute(a.name, a.value);
-      img.classList.remove('gallery-thumb-gif');
-      img.alt = tile.dataset.alt || '';
-      tile.replaceWith(img);
-      done();
-    };
+    img.onload = () => { if (tile.isConnected) _swapTile(tile, img); done(); };
     img.onerror = () => { delete tile.dataset.gif; done(); };   // keep the tile
     img.src = tile.dataset.gif;
   }
 }
+
+// Replace a gif's tile with `img` (already loaded), keeping the tile's data and state.
+function _swapTile(tile, img) {
+  _gifTileObserver.unobserve(tile);
+  _gifPending.delete(tile);
+  for (const a of tile.attributes) if (a.name !== 'data-gif') img.setAttribute(a.name, a.value);
+  img.classList.remove('gallery-thumb-gif');
+  img.alt = tile.dataset.alt || '';
+  tile.replaceWith(img);
+}
+
+// Once the stage has loaded a gif whose strip thumbnail is still a tile (its preview
+// is over the size cap, or hasn't loaded yet), the tile shows that same image: it's
+// already downloaded. 'load' doesn't bubble, hence the capture phase.
+document.addEventListener('load', e => {
+  const stage = e.target;
+  if (!(stage instanceof HTMLImageElement) || !stage.classList.contains('gallery-main-img')) return;
+  const tile = stage.closest('.gallery')?.querySelector('.gallery-thumb-gif.active');
+  if (!tile || new URL(tile.dataset.main || '', location.href).href !== stage.src) return;
+  const img = new Image();
+  img.src = stage.currentSrc || stage.src;
+  _swapTile(tile, img);
+}, true);
 
 export function initGifPreviews(container) {
   container.querySelectorAll('.gallery-thumb-gif[data-gif]').forEach(t => _gifTileObserver.observe(t));
