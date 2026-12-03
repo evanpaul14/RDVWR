@@ -1,0 +1,4 @@
+# Everything the server needs, plus what only the tests use.
+-r requirements.txt
+pytest==9.2.0
+beautifulsoup4==4.15.0

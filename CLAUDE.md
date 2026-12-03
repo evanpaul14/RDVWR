@@ -4,7 +4,7 @@
 
 ```bash
 uv venv --python 3.15 .venv && source .venv/bin/activate   # local dev runs 3.15, like CI/Docker/Pi
-uv pip install -r requirements.txt   # exact pins; Dependabot bumps them via weekly PRs
+uv pip install -r requirements-dev.txt   # exact pins (requirements.txt + test-only packages); Dependabot bumps them via weekly PRs
 python app.py          # http://localhost:8002
 python3 -m pytest tests/
 node --test tests/*.mjs   # frontend module tests

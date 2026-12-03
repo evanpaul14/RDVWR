@@ -117,6 +117,7 @@ Opens at `http://localhost:8002`.
 Run the tests with:
 
 ```bash
+pip install -r requirements-dev.txt
 python3 -m pytest tests/
 ```
 
