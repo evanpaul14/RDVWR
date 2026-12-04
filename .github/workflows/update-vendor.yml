@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '22'
 
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
 
       - name: Update vendored libraries
         run: |
