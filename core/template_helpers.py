@@ -25,7 +25,7 @@ def timeago(utc):
     if not utc:
         return ''
     s = int(time.time()) - int(utc)
-    if s < 60:       return "now"
+    if s < 60:       return f"{s}s"
     if s < 3600:     return f"{s // 60}m"
     if s < 86400:    return f"{s // 3600}h"
     if s < 2592000:  return f"{s // 86400}d"
