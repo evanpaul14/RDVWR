@@ -6,6 +6,7 @@ from curl_cffi.requests.exceptions import Timeout
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import process_post, extract_posts, clean_url, banner_url
 from parsing.reddit_html import clean_reddit_html
+from parsing.rtjson import body_markdown
 from reddit.client import reddit_get
 from reddit.scrape import fetch_listing_ids
 from gql.posts import fetch_gql_feed, fetch_gql_multireddit
@@ -360,7 +361,7 @@ def fetch_duplicates(subreddit, post_id, after='', timeout=10):
     orig_children = data[0]["data"]["children"]
     post = process_post(orig_children[0]["data"]) if orig_children else None
     if post:
-        post["selftext"] = orig_children[0]["data"].get("selftext", "")
+        post["selftext"] = body_markdown(orig_children[0]["data"].get("selftext", ""))
     listing = data[1]["data"]
     posts = extract_posts(listing)
     hydrate_linked_posts(([post] if post else []) + posts)

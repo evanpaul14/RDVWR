@@ -8,6 +8,7 @@ from parsing.media_detection import process_post, _parse_awards
 from core.config import DISABLE_NSFW
 from core.lang import lang_fields
 from parsing.reddit_html import clean_reddit_html
+from parsing.rtjson import body_markdown
 from reddit.client import reddit_get
 from reddit.archive import (fetch_archived_comment_tree, fetch_archived_post, fetch_archived_comment_bodies,
                             fetch_archived_original)
@@ -33,7 +34,7 @@ def _parse_comment_fields(d):
     return {
         "id":                    d["id"],
         "author":                d.get("author", "[deleted]"),
-        "body":                  d.get("body", ""),
+        "body":                  body_markdown(d.get("body", "")),
         # Only for bodies without markdown (see process_post's selftext_html).
         "body_html":             clean_reddit_html(d.get("body_html")) if not d.get("body") else "",
         "score":                 d.get("score", 0),
@@ -303,7 +304,7 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
         post["removed_by"] = post_raw["_removed_by"]   # removed on Reddit, restored from the archive
     if DISABLE_NSFW and post.get("over_18"):
         raise UpstreamError("Post not found", 404)
-    post["selftext"] = post_raw.get("selftext", "")   # full text in post view
+    post["selftext"] = body_markdown(post_raw.get("selftext", ""))   # full text in post view
     post.update(lang_fields(f"{post.get('title', '')}\n{post['selftext']}"))
     try:
         hydrate_linked_posts([post])
