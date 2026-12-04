@@ -1,8 +1,9 @@
 """Search from the Reddit Android app's GraphQL endpoint, for when Reddit's WAF blocks the REST
 search (see gql_posts.py). Results are the dicts routes/search.py builds.
 
-The anonymous device identity the app uses never sees NSFW posts, whatever the filters, so
-post search here is SFW only; community search (DynamicSearch) does return NSFW communities."""
+The anonymous device identity the app uses never sees NSFW posts in SearchPosts, whatever
+the filters; DynamicSearch (the app's search tabs) does return them with safe search off,
+for posts and communities alike."""
 from gql.client import gql_query
 from gql.posts import POSTS_FLAGS, posts_from_nodes
 from core.helpers import FEED_LIMIT
@@ -12,6 +13,7 @@ from datetime import datetime
 import uuid
 
 SURFACE = "android"   # SearchPosts / SearchPeople's required productSurface
+DYNAMIC_PAGES = 2     # DynamicSearch pages (7 posts each) per page of NSFW-inclusive results
 
 
 def _page(connection):
@@ -21,9 +23,18 @@ def _page(connection):
     return nodes, (info.get("endCursor") or None) if info.get("hasNextPage") else None
 
 
+def scoped_query(q, sub):
+    """The query text restricted to `sub`: one subreddit, or each of a multi's `a+b`. r/all
+    and r/popular aren't subreddits a post is in, so a search in them searches everything."""
+    subs = [s for s in sub.split("+") if s and s.lower() not in ("all", "popular")]
+    if len(subs) > 1:
+        return "(" + " OR ".join(f"subreddit:{s}" for s in subs) + f") {q}"
+    return f"subreddit:{subs[0]} {q}" if subs else q
+
+
 def fetch_gql_search_posts(q, sort="relevance", t="all", sub="", after="", timeout=15):
     """{"posts", "after"} for a post search, optionally restricted to one subreddit."""
-    variables = {"query": f"subreddit:{sub} {q}" if sub else q, "productSurface": SURFACE,
+    variables = {"query": scoped_query(q, sub), "productSurface": SURFACE,
                  "pageSize": FEED_LIMIT, "sort": sort.upper(), **POSTS_FLAGS}
     if t in TIME_FILTERS:
         variables["filters"] = [{"key": "time_range", "value": t}]
@@ -71,13 +82,41 @@ def _dynamic_search_variables(q, pane, after, nsfw):
             "includeSubredditUnit": True}
 
 
+def _dynamic_main(data):
+    return ((((data.get("data") or {}).get("search") or {}).get("dynamic") or {})
+            .get("components") or {}).get("main") or {}
+
+
+def fetch_gql_search_posts_nsfw(q, sort="relevance", t="all", sub="", after="", timeout=15):
+    """{"posts", "after"} for a post search that includes NSFW posts, which SearchPosts never
+    returns: the app's DynamicSearch posts tab does with safe search off. Its pages hold 7
+    posts, so one of ours is up to DYNAMIC_PAGES of them, fetched in turn (each needs the
+    last one's cursor)."""
+    filters = [{"key": "sort", "value": sort}]
+    if t in TIME_FILTERS:
+        filters.append({"key": "time_range", "value": t})
+    nodes, cursor = {}, after or ""   # by id: relevance ranking can repeat a post a page later
+    for _ in range(DYNAMIC_PAGES):
+        variables = _dynamic_search_variables(scoped_query(q, sub), "posts", cursor, True)
+        variables["filters"] += filters
+        main = _dynamic_main(gql_query("DynamicSearch", variables, timeout))
+        for edge in main.get("edges") or []:
+            for child in (edge.get("node") or {}).get("children") or []:
+                if child.get("__typename") == "SearchPost" and child.get("post"):
+                    nodes.setdefault(child["post"].get("id"), child["post"])
+        info = main.get("pageInfo") or {}
+        cursor = (info.get("endCursor") or None) if info.get("hasNextPage") else None
+        if not cursor or len(nodes) >= FEED_LIMIT:
+            break
+    return {"posts": posts_from_nodes(list(nodes.values())), "after": cursor}
+
+
 def fetch_gql_search_communities(q, after="", nsfw=False, timeout=15):
     """{"communities", "after"} from the app's DynamicSearch communities tab (CommunitySearch
     asks for a logged-in account). Unlike post search, NSFW communities do come back when
     `nsfw` turns safe search off. The app has no community title, so it is the name."""
     data = gql_query("DynamicSearch", _dynamic_search_variables(q, "communities", after, nsfw), timeout)
-    main = ((((data.get("data") or {}).get("search") or {}).get("dynamic") or {})
-            .get("components") or {}).get("main") or {}
+    main = _dynamic_main(data)
     communities = []
     for edge in main.get("edges") or []:
         for child in (edge.get("node") or {}).get("children") or []:

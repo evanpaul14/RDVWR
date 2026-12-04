@@ -5,7 +5,8 @@ from flask import Blueprint, jsonify, request
 from parsing.media_detection import extract_posts, clean_url
 from core.config import DISABLE_NSFW
 from reddit.client import reddit_get
-from gql.search import fetch_gql_search_posts, fetch_gql_search_users, fetch_gql_search_communities
+from gql.search import (fetch_gql_search_posts, fetch_gql_search_posts_nsfw, fetch_gql_search_users,
+    fetch_gql_search_communities)
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
 from core.helpers import (FEED_LIMIT, error_response, hydrate_linked_posts, is_waf_block, log,
     GqlFirst, UpstreamError)
@@ -68,25 +69,31 @@ def fetch_search_posts(q, sort='relevance', t='all', sub='', nsfw=False, after='
         params["after"] = after
 
     def via_gql():
-        feed = fetch_gql_search_posts(q, sort, t, sub, after)
+        # SearchPosts never returns NSFW posts, so a search that wants them asks DynamicSearch
+        # (smaller pages). `nsfw` is the same on every page of a search, so a cursor always
+        # goes back to the query that gave it.
+        fetch = fetch_gql_search_posts_nsfw if nsfw else fetch_gql_search_posts
+        feed = fetch(q, sort, t, sub, after)
         hydrate_linked_posts(feed["posts"])
         if nsfw_only:
             feed["posts"] = [p for p in feed["posts"] if p.get("over_18")]
         return feed
-    # GraphQL answers first, except for searches that want NSFW results (it has none) and
-    # pages of a REST search (their cursor is a post fullname)
-    first = GqlFirst(via_gql, "post search", run=not nsfw and not after.startswith("t3_"))
+    # GraphQL answers first, except for pages of a REST search (their cursor is a post fullname)
+    first = GqlFirst(via_gql, "post search", run=not after.startswith("t3_"))
     if first.ok:
         return first.value
     resp = reddit_get(url, params=params, timeout=timeout)
     if is_waf_block(resp) and first.waf_fallback():
-        try:   # NSFW results are unavailable through the fallback (see gql_search)
+        try:
             return via_gql()
         except Exception as e:
             log.warning("gql post search failed q=%r: %s", q, e)
     if resp.status_code != 200:
         raise UpstreamError.from_status(resp.status_code)
-    listing = resp.json()["data"]
+    try:
+        listing = resp.json()["data"]
+    except (ValueError, KeyError, TypeError):   # an HTML page with a 200 (an unknown multi, say)
+        raise UpstreamError("Reddit returned an unexpected response")
     posts   = extract_posts(listing)
     if nsfw_only:
         posts = [p for p in posts if p.get("over_18")]

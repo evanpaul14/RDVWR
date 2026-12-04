@@ -47,7 +47,10 @@ export async function loadSearchResults(query, sort, time, after=null, append=fa
       return;
     }
     const startIdx = append ? feed.querySelectorAll('.post').length : 0;
-    feed.insertAdjacentHTML('beforeend', data.posts.map((p,i)=>renderPost(p,startIdx+i,true)).join(''));
+    // Relevance-ranked NSFW search pages can repeat a post an earlier page showed
+    const shown = append ? new Set([...feed.querySelectorAll('.post[data-post-id]')].map(el => el.dataset.postId)) : null;
+    const posts = shown ? data.posts.filter(p => !shown.has(p.id)) : data.posts;
+    feed.insertAdjacentHTML('beforeend', posts.map((p,i)=>renderPost(p,startIdx+i,true)).join(''));
     initMedia(feed);
     initGifVideos(feed);
     state.searchAfter = data.after;

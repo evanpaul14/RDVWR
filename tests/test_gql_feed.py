@@ -558,6 +558,49 @@ def test_search_posts_variables_and_paging():
     assert [p["id"] for p in out["posts"]] == ["s1"] and out["after"] == "MjQ="
 
 
+def test_search_scope_query():
+    assert gql_search.scoped_query("cats", "") == "cats"
+    assert gql_search.scoped_query("cats", "aww") == "subreddit:aww cats"
+    assert gql_search.scoped_query("cats", "aww+pics") == "(subreddit:aww OR subreddit:pics) cats"
+    assert gql_search.scoped_query("cats", "all") == "cats" and gql_search.scoped_query("cats", "Popular") == "cats"
+
+
+def dynamic_response(ids, cursor=None, has_next=False):
+    children = [{"__typename": "SearchPost", "post": gql_post(i)} for i in ids]
+    return {"data": {"search": {"dynamic": {"components": {"main": {
+        "edges": [{"node": {"children": children + [{"__typename": "SearchQuerySuggestion"}]}}],
+        "pageInfo": {"endCursor": cursor, "hasNextPage": has_next}}}}}}}
+
+
+def test_nsfw_search_posts_use_dynamic_search_pages():
+    calls = []
+    pages = {"": dynamic_response(["t3_a", "t3_b"], "c1", True),
+             "c1": dynamic_response(["t3_b", "t3_c"], "c2", True)}
+
+    def fake(op, variables, timeout=15):
+        opts = {o["key"]: o["value"] for o in variables["options"]}
+        calls.append((op, variables["query"], opts["after"], variables["filters"]))
+        return pages[opts["after"]]
+    with patch.object(gql_search, "gql_query", fake):
+        out = gql_search.fetch_gql_search_posts_nsfw("cats", "top", "week", "aww")
+    assert [c[2] for c in calls] == ["", "c1"]   # DYNAMIC_PAGES pages, each from the last cursor
+    assert calls[0][0] == "DynamicSearch" and calls[0][1] == "subreddit:aww cats"
+    assert {"key": "safe_search", "value": "off"} in calls[0][3]
+    assert {"key": "sort", "value": "top"} in calls[0][3] and {"key": "time_range", "value": "week"} in calls[0][3]
+    assert [p["id"] for p in out["posts"]] == ["a", "b", "c"] and out["after"] == "c2"   # repeat dropped
+
+
+def test_post_search_picks_the_graphql_query_by_nsfw():
+    sfw, nsfw = {"posts": [{"id": "s"}], "after": None}, {"posts": [{"id": "n"}], "after": None}
+    with patch("core.helpers.gql_first", return_value=True), \
+         patch.object(search_routes, "fetch_gql_search_posts", return_value=sfw), \
+         patch.object(search_routes, "fetch_gql_search_posts_nsfw", return_value=nsfw), \
+         patch.object(search_routes, "hydrate_linked_posts"), \
+         patch.object(search_routes, "reddit_get", side_effect=AssertionError("REST")):
+        assert search_routes.fetch_search_posts("pick q1", sub="aww") == sfw
+        assert search_routes.fetch_search_posts("pick q1", sub="aww", nsfw=True) == nsfw
+
+
 def test_search_posts_last_page_has_no_cursor():
     with patch.object(gql_search, "gql_query", search_response([gql_post("t3_s1")], "stale", False)):
         assert gql_search.fetch_gql_search_posts("cats")["after"] is None
