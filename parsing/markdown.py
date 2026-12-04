@@ -31,16 +31,16 @@ class _Autolink(ExtendedAutolink):
 
 
 class _Mention(InlineRule):
-    """r/sub, r/sub/comments/id and u/user links."""
+    """r/sub, r/sub/comments/id and u/user links; names may carry Reddit's escaped underscores (u/foo\\_bar)."""
     name = 'reddit_mention'
-    pattern = r'(?<![\w/])/?(?:r/[A-Za-z0-9_]+(?:/comments/[A-Za-z0-9_]+)?|u/[A-Za-z0-9_-]+)'
+    pattern = r'(?<![\w/])/?(?:r/(?:[A-Za-z0-9_]|\\_)+(?:/comments/[A-Za-z0-9_]+)?|u/(?:[A-Za-z0-9_-]|\\_)+)'
 
     def parse(self, parser, text, candidate, state):
         raw = candidate.match.group(0)
         end = candidate.start + len(raw)
         if _in_link(state):
             return Text(value=raw), end
-        label = raw.lstrip('/')
+        label = raw.lstrip('/').replace('\\_', '_')
         path = '/user/' + label[2:] if label.startswith('u/') else '/' + label
         return Link(url=path, children=[Text(value=label)]), end
 

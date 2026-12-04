@@ -46,6 +46,14 @@ def test_reddit_syntax_and_code_isolation():
         assert '>!visible!< ^plain' in code.get_text()
 
 
+def test_mentions_with_escaped_underscores_link_the_whole_name():
+    doc = soup('by u/Basetullah\\_Casbong in r/what\\_ever')
+    user = doc.select_one('a[href="/user/Basetullah_Casbong"]')
+    assert user and user.get_text() == 'u/Basetullah_Casbong'
+    assert doc.select_one('a[href="/r/what_ever"]').get_text() == 'r/what_ever'
+    assert '\\' not in doc.get_text()
+
+
 def test_links_images_and_escaped_url_underscores():
     doc = soup('[**label**](https://example.com/page)\n\n'
                'https://example.com/a\\_b\n\n![image](https://i.redd.it/a.png)\n\n'

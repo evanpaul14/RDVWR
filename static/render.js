@@ -106,12 +106,14 @@ function embedRedditCommentVideos(text) {
     (m, skip, vid) => skip ? skip : `![](redditvid|${vid})`);
 }
 
+// Names may carry Reddit's escaped underscores ("u/foo\_bar"); match them and drop the backslashes.
 function linkifyReddit(text) {
+  const plain = s => s.replace(/\\_/g, '_');
   return text
-    .replace(/(`[^`]*`|\[[^\]]*\]\([^\)]*\))|(?<![\w/])(\/?)r\/([A-Za-z0-9_]+(?:\/comments\/[A-Za-z0-9_]+)?)/g,
-      (m, skip, slash, sub) => skip ? skip : `[r/${sub}](${BASE}/r/${sub})`)
-    .replace(/(`[^`]*`|\[[^\]]*\]\([^\)]*\))|(?<![\w/])(\/?)u\/([A-Za-z0-9_-]+)/g,
-      (m, skip, slash, user) => skip ? skip : `[u/${user}](${BASE}/user/${user})`);
+    .replace(/(`[^`]*`|\[[^\]]*\]\([^\)]*\))|(?<![\w/])(\/?)r\/((?:[A-Za-z0-9_]|\\_)+(?:\/comments\/[A-Za-z0-9_]+)?)/g,
+      (m, skip, slash, sub) => skip ? skip : `[r/${plain(sub)}](${BASE}/r/${plain(sub)})`)
+    .replace(/(`[^`]*`|\[[^\]]*\]\([^\)]*\))|(?<![\w/])(\/?)u\/((?:[A-Za-z0-9_-]|\\_)+)/g,
+      (m, skip, slash, user) => skip ? skip : `[u/${plain(user)}](${BASE}/user/${plain(user)})`);
 }
 
 // Kept so callers' await points (and their stale-navigation checks) stay as they were.
