@@ -46,6 +46,13 @@ def test_reddit_syntax_and_code_isolation():
         assert '>!visible!< ^plain' in code.get_text()
 
 
+def test_escaped_spoiler_opener_stays_literal():
+    # r/GTA6 1ydoklj: Reddit shows "\>!...<" as plain text, not a spoiler.
+    doc = soup('\\>!I wish i knew sooner. It saved time.<')
+    assert not doc.select('.spoiler, span')
+    assert doc.get_text().strip() == '>!I wish i knew sooner. It saved time.<'
+
+
 def test_mentions_with_escaped_underscores_link_the_whole_name():
     doc = soup('by u/Basetullah\\_Casbong in r/what\\_ever')
     user = doc.select_one('a[href="/user/Basetullah_Casbong"]')

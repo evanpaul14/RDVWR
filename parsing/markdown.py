@@ -85,7 +85,8 @@ _wen = Wenmode(rules=[r for r in github() if r is not Footnote and not isinstanc
                + [_Autolink, _Mention, _Superscript],
                renderer=HTMLRenderer(escape=False, soft_break='br'))
 _wen.register_renderer_handlers({'html': {'image': _image, SuperscriptNode.type: render_superscript}})
-_SPOILER = re.compile(r'(```[\s\S]*?```|`[^`]*`)|>!([\s\S]*?)(?:!<|$)')
+# An escaped "\>!" is literal text on Reddit, not a spoiler opener.
+_SPOILER = re.compile(r'(```[\s\S]*?```|`[^`]*`)|(?<!\\)>!([\s\S]*?)(?:!<|$)')
 _CODE_OR_URL = re.compile(r'(```[\s\S]*?```|`[^`]*`)|(https?://\S+)')
 
 

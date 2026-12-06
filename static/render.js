@@ -141,8 +141,9 @@ function unescapeBareUrlUnderscores(text) {
 export function renderMd(text) {
   if (!text) return '';
   _initMarked();
+  // An escaped "\>!" is literal text on Reddit, not a spoiler opener.
   const processed = embedRedditCommentVideos(linkifyReddit(unescapeBareUrlUnderscores(text)))
-    .replace(new RegExp(`(${_CODE_SKIP})|>!([\\s\\S]*?)(?:!<|$)`, 'g'), (m, skip, inner) =>
+    .replace(new RegExp(`(${_CODE_SKIP})|(?<!\\\\)>!([\\s\\S]*?)(?:!<|$)`, 'g'), (m, skip, inner) =>
       skip ? skip : `<span class="spoiler" role="button" tabindex="0">${inner}</span>`)
     // Backslash-escaped carets (e.g. "\^\^") are left alone so marked's own escape
     // handling renders them as literal "^" instead of us mangling them into broken tags.
