@@ -298,6 +298,35 @@ def test_fetch_feed_popular_and_all_use_rest_first(sub):
     gql.assert_not_called()
 
 
+@pytest.mark.parametrize("sort,url", [
+    ("hot", "https://www.reddit.com/r/all%2B/hot.json"),
+    ("top", "https://www.reddit.com/r/all%2B/top.json"),
+    ("new", "https://www.reddit.com/new.json"),
+    ("rising", "https://www.reddit.com/rising.json"),
+])
+def test_r_all_listing_urls(sort, url):
+    """Reddit answers /r/all with a block page; all+ and the site-wide /new, /rising answer."""
+    with patch.object(subreddit_routes.reddit_login, "request_account_active", return_value=False):
+        assert subreddit_routes._listing_url("all", sort) == url
+    assert subreddit_routes._listing_url("a+b", sort) == f"https://www.reddit.com/r/a%2Bb/{sort}.json"
+
+
+def test_r_all_new_as_the_account_stays_on_r_all():
+    """The account's /new is its home feed."""
+    with patch.object(subreddit_routes.reddit_login, "request_account_active", return_value=True):
+        assert subreddit_routes._listing_url("all", "new") == "https://www.reddit.com/r/all/new.json"
+
+
+def test_fetch_feed_r_all_never_uses_the_popular_feed():
+    with patch.object(subreddit_routes, "reddit_get", return_value=waf_response()), \
+         patch.object(subreddit_routes, "fetch_gql_feed") as gql:
+        with pytest.raises(UpstreamError):
+            subreddit_routes.fetch_feed("all", "controversial", "year")
+    gql.assert_not_called()
+    with pytest.raises(RuntimeError):
+        fetch_gql_feed("all", "hot")
+
+
 def test_fetch_feed_popular_falls_back_to_graphql_on_waf_block():
     canned = {"posts": [{"id": "abc"}], "after": None}
     with patch.object(subreddit_routes, "reddit_get", return_value=waf_response()), \
@@ -484,8 +513,8 @@ def popular_page(ids, cursor=None, has_next=False):
                                               "pageInfo": {"endCursor": cursor, "hasNextPage": has_next}}}}}
 
 
-def test_all_and_popular_use_the_popular_feed():
-    for name in ("all", "popular", "ALL"):
+def test_popular_uses_the_popular_feed():
+    for name in ("popular", "Popular"):
         fake = listing_fake([popular_page(["t3_aaa", "t3_aaa", "t3_bbb"], "dDNfYmJi", True)])
         with patch.object(gql_posts, "gql_query", fake):
             feed = fetch_gql_feed(name, "hot")

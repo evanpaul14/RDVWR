@@ -292,10 +292,13 @@ def _sorted(sort, t):
 
 
 def fetch_gql_feed(subreddit, sort, t="", after="", timeout=15):
-    """{"posts", "after"} for a single subreddit (r/all and r/popular use the popular feed):
+    """{"posts", "after"} for a single subreddit (r/popular is the app's popular feed):
     the same dict fetch_feed returns, minus link hydration. Raises UpstreamError when Reddit
-    has no such subreddit and RuntimeError when the app's queries stop answering."""
-    if subreddit.lower() in ("all", "popular"):
+    has no such subreddit and RuntimeError when the app's queries stop answering, or for
+    r/all, which the app has no feed for."""
+    if subreddit.lower() == "all":
+        raise RuntimeError("The app's GraphQL API has no r/all feed")
+    if subreddit.lower() == "popular":
         return _popular(sort, t, after, "Subreddit not found", timeout)
     return _listing("SubredditFeedSdui", "subredditV3", {"subredditName": subreddit, **_sorted(sort, t)},
                     "Subreddit not found", after, timeout)

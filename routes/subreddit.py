@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, request
 from parsing.media_detection import process_post, extract_posts, clean_url, banner_url
 from parsing.reddit_html import clean_reddit_html
 from parsing.rtjson import body_markdown
+from reddit import login as reddit_login
 from reddit.client import reddit_get
 from reddit.scrape import fetch_listing_ids
 from gql.posts import fetch_gql_feed, fetch_gql_multireddit
@@ -193,21 +194,34 @@ def _gql_feed(subreddit, sort, t, after):
     return feed
 
 
+def _listing_url(subreddit, sort):
+    """The JSON listing URL of a subreddit feed. A literal "+" in combined feeds (a+b) makes
+    oauth.reddit.com redirect to the HTML front page; the percent-encoded form returns the
+    merged listing."""
+    if subreddit.lower() == 'all':
+        # Reddit answers /r/all with a block page but serves the same feed as the combined
+        # feed "all+". That refuses New and Rising, which are site-wide at /new and /rising
+        # (except as the logged-in account, whose /new is its home feed).
+        if sort not in ('new', 'rising'):
+            return f"https://www.reddit.com/r/all%2B/{sort}.json"
+        if not reddit_login.request_account_active():
+            return f"https://www.reddit.com/{sort}.json"
+    return f"https://www.reddit.com/r/{subreddit.replace('+', '%2B')}/{sort}.json"
+
+
 @fetch_cache(CACHE_TTL_FEED)
 @budgeted
 def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout=10):
     """A subreddit (or a+b combined) listing: {"posts", "after"}. Raises UpstreamError
     (with .state set, see _subreddit_error_state) when Reddit refuses it."""
-    # A literal "+" in combined feeds (a+b) makes oauth.reddit.com redirect to the
-    # HTML front page; the percent-encoded form returns the merged listing.
-    url   = f"https://www.reddit.com/r/{subreddit.replace('+', '%2B')}/{sort}.json"
+    url   = _listing_url(subreddit, sort)
     params = {"limit": FEED_LIMIT, "raw_json": 1}
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
     # The app's GraphQL feed answers first; it has no combined (a+b) feeds or quarantine opt-in.
-    # Nor a real r/popular or r/all: its popular feed ranks live game/episode threads first and
-    # reshuffles between pages, so pages repeat posts; it is only the fallback for a WAF block.
+    # Nor r/all, nor the real r/popular: its popular feed ranks live game/episode threads first
+    # and reshuffles between pages, so it is only r/popular's fallback for a WAF block.
     first = GqlFirst(lambda: _gql_feed(subreddit, sort, t, after), "feed",
                      run='+' not in subreddit and not quarantine_opt_in
                          and subreddit.lower() not in ('popular', 'all'))
@@ -221,8 +235,9 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout
                 return _scraped_combined_feed(subreddit, sort, after)
             except Exception as e:
                 log.warning("scraped combined feed failed sub=%s sort=%s: %s", subreddit, sort, e)
-        if is_waf_block(resp) and '+' not in subreddit and first.waf_fallback():
+        if is_waf_block(resp) and '+' not in subreddit and subreddit.lower() != 'all' and first.waf_fallback():
             # Reddit blocks this IP's REST requests: the app's GraphQL endpoint still answers
+            # (it has no r/all, and its popular feed is a different one)
             try:
                 return _gql_feed(subreddit, sort, t, after)
             except UpstreamError:
