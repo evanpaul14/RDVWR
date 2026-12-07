@@ -9,6 +9,7 @@ import { getSubs, isSubscribable, MAX_SUBS } from './subscriptions.js';
 import { normalizeSubs, normalizeUsers, normalizeKeywords } from './filters.js';
 import { storeSet } from './storage.js';
 import { THEMES } from './themes.js';
+import { POPULAR_REGIONS } from './regions.js';
 import { normalizeCustomTheme } from './custom-theme.js';
 import { BASE, escHtml } from './utils.js';
 
@@ -23,6 +24,7 @@ const ENUMS = {
   subTime: ['hour', 'day', 'week', 'month', 'year', 'all'],
   commentSort: ['confidence', 'top', 'new', 'controversial', 'old', 'qa'],
   homeFeed: ['personalized', 'subscribed', 'popular'],
+  popularRegion: POPULAR_REGIONS,
   translateButton: ['auto', 'always', 'never'],
 };
 const LISTS = { filterSubs: normalizeSubs, filterUsers: normalizeUsers, filterKeywords: normalizeKeywords };

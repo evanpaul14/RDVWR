@@ -8,7 +8,7 @@ DEFAULT_SETTINGS value, same as settings.js does.
 """
 from collections import namedtuple
 from flask import request
-from core.config import DEFAULT_SETTINGS, SUB_SORTS, TIME_FILTERS, COMMENT_SORTS, THEMES, LAYOUTS
+from core.config import DEFAULT_SETTINGS, SUB_SORTS, TIME_FILTERS, COMMENT_SORTS, THEMES, LAYOUTS, POPULAR_REGIONS
 
 COOKIE_MAX_AGE = 31536000  # 1 year
 
@@ -26,6 +26,7 @@ PREFS = {
     'comment_sort':        Pref('ns_comment_sort', 'commentSort', COMMENT_SORTS),
     'personalized_home':   Pref('ns_personalized_home', 'personalizedHome', None),
     'home_feed':           Pref('ns_home_feed', 'homeFeed', {'personalized', 'subscribed', 'popular'}),
+    'popular_region':      Pref('ns_popular_region', 'popularRegion', POPULAR_REGIONS),
     'show_avatars':        Pref('ns_show_avatars', 'showAvatars', None),
     'show_awards':         Pref('ns_show_awards', 'showAwards', None),
     'show_banners':        Pref('ns_show_banners', 'showBanners', None),

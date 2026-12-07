@@ -358,6 +358,9 @@ export async function loadAbout(sub) {
   } catch {}
 }
 
+/** The r/popular region to ask for: '' for other feeds and when Reddit picks it from the server's IP. */
+const popularRegion = sub => sub.toLowerCase() === 'popular' ? settings.popularRegion || '' : '';
+
 async function fetchPosts(sub, sort, time, after, quarantineOptIn=false) {
   // While logged in to Reddit the Subscribed feed is the account's own front page, which
   // covers every joined subreddit (a /r/a+b+c multireddit tops out at 50 names).
@@ -365,6 +368,7 @@ async function fetchPosts(sub, sort, time, after, quarantineOptIn=false) {
   if (sort === 'top' || sort === 'controversial') url += `&t=${time || 'all'}`;
   if (after) url += `&after=${after}`;
   if (quarantineOptIn) url += '&quarantine_opt_in=1';
+  if (popularRegion(sub)) url += `&geo=${encodeURIComponent(settings.popularRegion)}`;
   return fetch(url);
 }
 
@@ -380,7 +384,8 @@ export async function loadSubFeed(sub, sort, time='all', after=null, append=fals
   try {
     let data, ok, status;
     const inj = !append && !quarantineOptIn && window.__INITIAL_DATA__;
-    if (inj && inj._sub === sub.toLowerCase() && inj._sort === sort && inj._time === (time || 'all')) {
+    if (inj && inj._sub === sub.toLowerCase() && inj._sort === sort && inj._time === (time || 'all')
+        && (inj._region || '') === popularRegion(sub)) {
       window.__INITIAL_DATA__ = null;
       data = inj;
       ok = true;

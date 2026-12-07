@@ -68,6 +68,37 @@ THEME_CHOICES = (  # (value, label) in menu order; static/themes.js mirrors it, 
 THEMES        = {value for value, _ in THEME_CHOICES}
 LAYOUTS       = {'card', 'compact', 'minimal'}
 
+# r/popular regions Reddit applies (its `geo_filter`; it answers any other code with the US
+# feed), in menu order; static/regions.js mirrors it. '' sends none, so Reddit picks the
+# region from the server's IP.
+_US_STATES = (
+    ('AL', 'Alabama'), ('AK', 'Alaska'), ('AZ', 'Arizona'), ('AR', 'Arkansas'), ('CA', 'California'),
+    ('CO', 'Colorado'), ('CT', 'Connecticut'), ('DE', 'Delaware'), ('DC', 'District of Columbia'),
+    ('FL', 'Florida'), ('GA', 'Georgia'), ('HI', 'Hawaii'), ('ID', 'Idaho'), ('IL', 'Illinois'),
+    ('IN', 'Indiana'), ('IA', 'Iowa'), ('KS', 'Kansas'), ('KY', 'Kentucky'), ('LA', 'Louisiana'),
+    ('ME', 'Maine'), ('MD', 'Maryland'), ('MA', 'Massachusetts'), ('MI', 'Michigan'), ('MN', 'Minnesota'),
+    ('MS', 'Mississippi'), ('MO', 'Missouri'), ('MT', 'Montana'), ('NE', 'Nebraska'), ('NV', 'Nevada'),
+    ('NH', 'New Hampshire'), ('NJ', 'New Jersey'), ('NM', 'New Mexico'), ('NY', 'New York'),
+    ('NC', 'North Carolina'), ('ND', 'North Dakota'), ('OH', 'Ohio'), ('OK', 'Oklahoma'), ('OR', 'Oregon'),
+    ('PA', 'Pennsylvania'), ('RI', 'Rhode Island'), ('SC', 'South Carolina'), ('SD', 'South Dakota'),
+    ('TN', 'Tennessee'), ('TX', 'Texas'), ('UT', 'Utah'), ('VT', 'Vermont'), ('VA', 'Virginia'),
+    ('WA', 'Washington'), ('WV', 'West Virginia'), ('WI', 'Wisconsin'), ('WY', 'Wyoming'),
+)
+POPULAR_REGION_CHOICES = (
+    ('', 'Automatic (server location)'),
+    ('GLOBAL', 'Everywhere'),
+    ('AR', 'Argentina'), ('AU', 'Australia'), ('BG', 'Bulgaria'), ('CA', 'Canada'), ('CL', 'Chile'),
+    ('CO', 'Colombia'), ('HR', 'Croatia'), ('CZ', 'Czech Republic'), ('FI', 'Finland'), ('FR', 'France'),
+    ('DE', 'Germany'), ('GR', 'Greece'), ('HU', 'Hungary'), ('IS', 'Iceland'), ('IN', 'India'),
+    ('IE', 'Ireland'), ('IT', 'Italy'), ('JP', 'Japan'), ('MY', 'Malaysia'), ('MX', 'Mexico'),
+    ('NZ', 'New Zealand'), ('PH', 'Philippines'), ('PL', 'Poland'), ('PT', 'Portugal'),
+    ('PR', 'Puerto Rico'), ('RO', 'Romania'), ('RS', 'Serbia'), ('SG', 'Singapore'), ('ES', 'Spain'),
+    ('SE', 'Sweden'), ('TW', 'Taiwan'), ('TH', 'Thailand'), ('TR', 'Turkey'), ('GB', 'United Kingdom'),
+    ('US', 'United States'),
+    *((f'US_{code}', f'United States: {name}') for code, name in _US_STATES),
+)
+POPULAR_REGIONS = {value for value, _ in POPULAR_REGION_CHOICES}
+
 
 # ── Serving ──────────────────────────────────────────────────────────────────────
 # Serve under a URL prefix (e.g. /rdvwr) behind a proxy that strips it; see core/base_path.py.
@@ -123,6 +154,7 @@ DEFAULT_SETTINGS = {
     'subTime':           enum_env('RDVWR_DEFAULT_SUB_TIME', 'day', TIME_FILTERS),
     'commentSort':       enum_env('RDVWR_DEFAULT_COMMENT_SORT', 'confidence', COMMENT_SORTS),
     'homeFeed':          enum_env('RDVWR_DEFAULT_HOME_FEED', 'personalized', {'personalized', 'subscribed', 'popular'}),
+    'popularRegion':     enum_env('RDVWR_DEFAULT_POPULAR_REGION', '', POPULAR_REGIONS),
     'personalizedHome':  bool_env('RDVWR_DEFAULT_PERSONALIZED_HOME', True),
     'pagination':        bool_env('RDVWR_DEFAULT_PAGINATION', False),
     'showAvatars':       bool_env('RDVWR_DEFAULT_SHOW_AVATARS', False),

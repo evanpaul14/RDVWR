@@ -17,6 +17,7 @@ export const DEFAULTS = {
   hideReadSub: false,
   redditCookies: '',
   homeFeed: 'personalized',
+  popularRegion: '', // r/popular's region; '' lets Reddit pick it from the server's IP (regions.js)
   personalizedHome: true,
   theme: 'dark',
   customTheme: null, // {bg: '#rrggbb', ...} once the visitor edits the Custom theme (custom-theme.js)

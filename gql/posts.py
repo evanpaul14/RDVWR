@@ -247,7 +247,7 @@ def _posts_by_ids(ids, cursor, timeout):
     return {"posts": posts_from_nodes([by_id[i] for i in ids if i in by_id]), "after": after}
 
 
-def _popular(sort, t, after, missing, timeout):
+def _popular(sort, t, after, missing, timeout, region=""):
     """{"posts", "after"} of the app's popular feed. PopularFeedElements answers a whole page
     of posts in one call (unlike the SDUI feeds' layout cells); their full fields still come
     from PostsByIds, which alone has the extra video renditions and image alt text."""
@@ -257,6 +257,8 @@ def _popular(sort, t, after, missing, timeout):
         variables["range"] = t.upper()
     if after:
         variables["after"] = to_gql_cursor(after)
+    if region:
+        variables["geoFilter"] = region
     data = gql_query("PopularFeedElements", variables, timeout)
     elements = (((data.get("data") or {}).get("popular") or {}).get("elements"))
     if not elements:
@@ -291,7 +293,7 @@ def _sorted(sort, t):
     return variables
 
 
-def fetch_gql_feed(subreddit, sort, t="", after="", timeout=15):
+def fetch_gql_feed(subreddit, sort, t="", after="", timeout=15, region=""):
     """{"posts", "after"} for a single subreddit (r/popular is the app's popular feed):
     the same dict fetch_feed returns, minus link hydration. Raises UpstreamError when Reddit
     has no such subreddit and RuntimeError when the app's queries stop answering, or for
@@ -299,7 +301,7 @@ def fetch_gql_feed(subreddit, sort, t="", after="", timeout=15):
     if subreddit.lower() == "all":
         raise RuntimeError("The app's GraphQL API has no r/all feed")
     if subreddit.lower() == "popular":
-        return _popular(sort, t, after, "Subreddit not found", timeout)
+        return _popular(sort, t, after, "Subreddit not found", timeout, region)
     return _listing("SubredditFeedSdui", "subredditV3", {"subredditName": subreddit, **_sorted(sort, t)},
                     "Subreddit not found", after, timeout)
 

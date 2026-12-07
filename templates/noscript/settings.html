@@ -48,6 +48,7 @@
     <div class="settings-section-title">Feed</div>
     {{ select_row('sub_sort', 'Default sort', 'Used when browsing a subreddit without picking a sort.', [('hot', 'Hot'), ('new', 'New'), ('top', 'Top'), ('rising', 'Rising'), ('controversial', 'Controversial')]) }}
     {{ select_row('sub_time', 'Default time', 'Used for Top/Controversial when no time filter is chosen.', [('hour', 'Past hour'), ('day', 'Today'), ('week', 'Past week'), ('month', 'Past month'), ('year', 'Past year'), ('all', 'All time')]) }}
+    {{ select_row('popular_region', 'Popular region', 'Which country\'s r/popular to show.', popular_region_choices) }}
 
     {% if page.login and page.login.username and not disable_personalized_home %}
     <input type="hidden" name="personalized_home_shown" value="1">

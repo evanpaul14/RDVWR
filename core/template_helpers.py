@@ -11,7 +11,7 @@ from flask import g, request, has_request_context, has_app_context, current_app
 from markupsafe import Markup
 from reddit import login as reddit_login
 from core.config import (DEFAULT_SETTINGS, DISABLE_DOWNLOADS, DISABLE_NSFW, DISABLE_PERSONALIZED_HOME,
-                         NSFW_ONLY_SEARCH, THEME_CHOICES)
+                         NSFW_ONLY_SEARCH, THEME_CHOICES, POPULAR_REGION_CHOICES)
 from parsing.reddit_html import EXTERNAL_MEDIA_CLASS, local_reddit_path
 from parsing.markdown import render_markdown
 from core.ns_prefs import all_prefs, get_pref
@@ -370,6 +370,6 @@ def register(app):
     def _inject_globals():
         prefs = all_prefs()
         return dict(base_path=BASE_PATH, asset_v=asset_v, proxy_media=app.config['PROXY_MEDIA'], csp_nonce=g.get('csp_nonce', ''),
-                    default_settings=DEFAULT_SETTINGS, theme_choices=THEME_CHOICES, reddit_login=reddit_login.login_status(), disable_personalized_home=DISABLE_PERSONALIZED_HOME,
+                    default_settings=DEFAULT_SETTINGS, theme_choices=THEME_CHOICES, popular_region_choices=POPULAR_REGION_CHOICES, reddit_login=reddit_login.login_status(), disable_personalized_home=DISABLE_PERSONALIZED_HOME,
                     nsfw_only_search=NSFW_ONLY_SEARCH and not DISABLE_NSFW, disable_nsfw=DISABLE_NSFW,
                     ns=prefs, custom_theme_css=_custom_theme_css(prefs['theme']))

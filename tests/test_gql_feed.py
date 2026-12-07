@@ -327,6 +327,28 @@ def test_fetch_feed_r_all_never_uses_the_popular_feed():
         fetch_gql_feed("all", "hot")
 
 
+def test_fetch_feed_popular_region():
+    ok = MagicMock(status_code=200, headers={"content-type": "application/json"})
+    ok.json.return_value = {"data": {"children": [], "after": None}}
+    with patch.object(subreddit_routes, "reddit_get", return_value=ok) as get, \
+         patch.object(subreddit_routes, "hydrate_linked_posts"):
+        subreddit_routes.fetch_feed("popular", "top", "year", region="GB")
+        assert get.call_args.kwargs["params"]["geo_filter"] == "GB"
+        subreddit_routes.fetch_feed("popular", "top", "all")   # '' lets Reddit pick it from the IP
+        assert "geo_filter" not in get.call_args.kwargs["params"]
+        subreddit_routes.fetch_feed("pics", "top", "year", region="GB")
+        assert "geo_filter" not in get.call_args.kwargs["params"]
+        subreddit_routes.fetch_feed("popular", "top", "month", region="XX")
+        assert "geo_filter" not in get.call_args.kwargs["params"]
+
+
+def test_popular_feed_region_goes_to_graphql():
+    fake = listing_fake([popular_page([])])
+    with patch.object(gql_posts, "gql_query", fake):
+        fetch_gql_feed("popular", "hot", region="GB")
+    assert fake.calls[0][1]["geoFilter"] == "GB"
+
+
 def test_fetch_feed_popular_falls_back_to_graphql_on_waf_block():
     canned = {"posts": [{"id": "abc"}], "after": None}
     with patch.object(subreddit_routes, "reddit_get", return_value=waf_response()), \

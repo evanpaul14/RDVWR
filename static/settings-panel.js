@@ -4,6 +4,7 @@ import { clearVisited } from './visited.js';
 import { clearVisitedHiding } from './visited-ui.js';
 import { escHtml } from './utils.js';
 import { THEME_CHOICES } from './themes.js';
+import { POPULAR_REGION_CHOICES } from './regions.js';
 import { CUSTOM_COLORS, DEFAULT_CUSTOM_THEME, normalizeCustomTheme, themeColors } from './custom-theme.js';
 import { parseRoute } from './router.js';
 import { renderRoute } from './nav.js';
@@ -92,6 +93,7 @@ function _settingsHtml(importCode = '') {
     <div class="settings-section-title">Feed</div>
     <label class="settings-row"><span class="settings-label">Default sort</span>${sel('s-sub-sort', subSortOpts, settings.subSort)}</label>
     <label class="settings-row"><span class="settings-label">Default time</span>${sel('s-sub-time', timeOpts, settings.subTime)}</label>
+    <label class="settings-row"><span class="settings-label">Popular region <span class="settings-hint">(which country's r/popular to show)</span></span>${sel('s-popular-region', POPULAR_REGION_CHOICES, settings.popularRegion || '')}</label>
     <label class="settings-row"><span class="settings-label">Disable infinite scroll</span>${chk('s-pagination', settings.pagination)}</label>
     ${window.__DISABLE_PERSONALIZED_HOME__ ? '' : `
     <label class="settings-row" id="s-personalized-home-row"${_hasHomeCredential() ? '' : ' style="display:none"'}><span class="settings-label">Personalized home feed</span>${chk('s-personalized-home', settings.personalizedHome)}</label>
@@ -171,6 +173,12 @@ function bindSettingEvents() {
   settingsBody.querySelector('#s-translate-button').addEventListener('change', e => { settings.translateButton = e.target.value; saveSettings(); });
   settingsBody.querySelector('#s-sub-sort').addEventListener('change', e => { settings.subSort = e.target.value; saveSettings(); });
   settingsBody.querySelector('#s-sub-time').addEventListener('change', e => { settings.subTime = e.target.value; saveSettings(); });
+  settingsBody.querySelector('#s-popular-region').addEventListener('change', e => {
+    settings.popularRegion = e.target.value;
+    saveSettings();
+    const route = parseRoute();
+    if (route.type === 'sub' && route.sub.toLowerCase() === 'popular') renderRoute({ ...route, after: null });
+  });
   settingsBody.querySelector('#s-reddit-cookies')?.addEventListener('change', e => {
     settings.redditCookies = e.target.value.trim();
     saveSettings();

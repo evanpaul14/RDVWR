@@ -17,7 +17,7 @@ from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_
 from core.helpers import (FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
     add_time_param, feed_time, fetch_posts_by_id, error_response, validate_params,
     hydrate_linked_posts, is_waf_block, log, parallel, GqlFirst, UpstreamError)
-from core.config import FEED_SORTS
+from core.config import FEED_SORTS, POPULAR_REGIONS
 
 bp = Blueprint("subreddit", __name__)
 
@@ -188,8 +188,8 @@ def _scraped_combined_feed(subreddit, sort, after):
     return {"posts": posts, "after": f"t3_{next_id}" if next_id else None}
 
 
-def _gql_feed(subreddit, sort, t, after):
-    feed = fetch_gql_feed(subreddit, sort, t, after)
+def _gql_feed(subreddit, sort, t, after, region=''):
+    feed = fetch_gql_feed(subreddit, sort, t, after, region=region)
     hydrate_linked_posts(feed["posts"])
     return feed
 
@@ -211,14 +211,18 @@ def _listing_url(subreddit, sort):
 
 @fetch_cache(CACHE_TTL_FEED)
 @budgeted
-def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout=10):
+def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, region='', timeout=10):
     """A subreddit (or a+b combined) listing: {"posts", "after"}. Raises UpstreamError
-    (with .state set, see _subreddit_error_state) when Reddit refuses it."""
+    (with .state set, see _subreddit_error_state) when Reddit refuses it. `region` is
+    r/popular's (core.config.POPULAR_REGIONS); '' lets Reddit pick it from the server's IP."""
     url   = _listing_url(subreddit, sort)
     params = {"limit": FEED_LIMIT, "raw_json": 1}
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
+    region = region if subreddit.lower() == 'popular' and region in POPULAR_REGIONS else ''
+    if region:
+        params["geo_filter"] = region
     # The app's GraphQL feed answers first; it has no combined (a+b) feeds or quarantine opt-in.
     # Nor r/all, nor the real r/popular: its popular feed ranks live game/episode threads first
     # and reshuffles between pages, so it is only r/popular's fallback for a WAF block.
@@ -239,7 +243,7 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout
             # Reddit blocks this IP's REST requests: the app's GraphQL endpoint still answers
             # (it has no r/all, and its popular feed is a different one)
             try:
-                return _gql_feed(subreddit, sort, t, after)
+                return _gql_feed(subreddit, sort, t, after, region)
             except UpstreamError:
                 raise
             except Exception as e:
@@ -269,7 +273,8 @@ def get_posts(subreddit):
     try:
         return cached_json(fetch_feed(subreddit, sort, request.args.get("t", ""),
                                       request.args.get("after", ""),
-                                      bool(request.args.get("quarantine_opt_in", ""))), CACHE_TTL_FEED)
+                                      bool(request.args.get("quarantine_opt_in", "")),
+                                      request.args.get("geo", "")), CACHE_TTL_FEED)
     except UpstreamError as e:
         return e.response()
     except Timeout:

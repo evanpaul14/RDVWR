@@ -149,8 +149,9 @@ def build_subreddit(sub, sort, t, after, quarantine_opt_in=False):
     def optional(fetch, default):
         return (lambda: fetch(sub, timeout=SSR_TIMEOUT)) if real_sub else (lambda: default)
 
+    region = get_pref('popular_region') if key == 'popular' else ''
     (feed, err), (about, _), rules, widgets = parallel(
-        lambda: _attempt(fetch_feed, sub, sort, t, after, quarantine_opt_in),
+        lambda: _attempt(fetch_feed, sub, sort, t, after, quarantine_opt_in, region),
         lambda: _attempt(fetch_about, sub) if single else (None, None),
         optional(fetch_rules, []), optional(fetch_widgets, []))
 
@@ -163,7 +164,7 @@ def build_subreddit(sub, sort, t, after, quarantine_opt_in=False):
         about["_sub"] = key
         hydration["initial_about"] = about
     if feed is not None:
-        hydration["initial_data"] = {**feed, "_sub": key, "_sort": sort, "_time": t}
+        hydration["initial_data"] = {**feed, "_sub": key, "_sort": sort, "_time": t, "_region": region}
 
     opt_in = 1 if quarantine_opt_in else ''
     return _page("subreddit", f"r/{sub}", {

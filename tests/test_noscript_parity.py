@@ -54,7 +54,7 @@ def test_all_offered_settings_round_trip_and_reset_to_deployment_defaults(client
     monkeypatch.setattr(template_helpers, 'NSFW_ONLY_SEARCH', True)
     values = {name: '1' for name, pref in PREFS.items() if pref.allowed is None}
     values.update(theme='light', layout='compact', sub_sort='top', sub_time='week', comment_sort='new',
-                  home_feed='subscribed', personalized_home_shown='1', next='/settings')
+                  home_feed='subscribed', popular_region='GB', personalized_home_shown='1', next='/settings')
     response = client.post('/settings', data=values)
     assert response.status_code == 302
     form = soup(client.get('/settings')).select_one('.ns-settings-form')
@@ -102,7 +102,7 @@ def test_public_settings_do_not_offer_account_home_choices(client):
     assert html.find(attrs={'name': 'redditCookies'}) is None
 
 
-@pytest.mark.parametrize('name', ['theme', 'layout', 'sub_sort', 'sub_time', 'comment_sort', 'home_feed'])
+@pytest.mark.parametrize('name', ['theme', 'layout', 'sub_sort', 'sub_time', 'comment_sort', 'home_feed', 'popular_region'])
 def test_invalid_setting_values_revert_to_configured_defaults(client, logged_in, name):
     pref = PREFS[name]
     client.set_cookie(pref.cookie, 'bogus')
@@ -381,3 +381,24 @@ def test_theme_choices_match_js_and_css(client):
             assert f'body.theme-{value} ' in css, value
     options = soup(client.get('/settings')).find(attrs={'name': 'theme'}).find_all('option')
     assert [o['value'] for o in options] == [v for v, _ in config.THEME_CHOICES]
+
+
+def test_popular_region_choices_match_js(client):
+    import re
+    from pathlib import Path
+    static = Path(__file__).resolve().parent.parent / 'static'
+    js = re.findall(r"\['(\w*)', '([^']+)'\]", (static / 'regions.js').read_text())
+    assert js == list(config.POPULAR_REGION_CHOICES)
+    options = soup(client.get('/settings')).find(attrs={'name': 'popular_region'}).find_all('option')
+    assert [o['value'] for o in options] == [v for v, _ in config.POPULAR_REGION_CHOICES]
+    assert config.DEFAULT_SETTINGS['popularRegion'] == ''   # Reddit picks it from the server's IP
+
+
+def test_popular_page_asks_for_the_cookie_region(client, monkeypatch):
+    feed = Mock(return_value={'posts': [], 'after': None})
+    monkeypatch.setattr(page_data, 'fetch_feed', feed)
+    client.set_cookie('ns_popular_region', 'GB')
+    client.get('/r/popular')
+    assert feed.call_args.args[5] == 'GB'
+    client.get('/r/pics')
+    assert feed.call_args.args[5] == ''
