@@ -205,9 +205,12 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, timeout
     add_time_param(params, sort, feed_time(sort, t))
     if after:
         params["after"] = after
-    # The app's GraphQL feed answers first; it has no combined (a+b) feeds or quarantine opt-in
+    # The app's GraphQL feed answers first; it has no combined (a+b) feeds or quarantine opt-in.
+    # Nor a real r/popular or r/all: its popular feed ranks live game/episode threads first and
+    # reshuffles between pages, so pages repeat posts; it is only the fallback for a WAF block.
     first = GqlFirst(lambda: _gql_feed(subreddit, sort, t, after), "feed",
-                     run='+' not in subreddit and not quarantine_opt_in)
+                     run='+' not in subreddit and not quarantine_opt_in
+                         and subreddit.lower() not in ('popular', 'all'))
     if first.ok:
         return first.value
     resp = reddit_get(url, quarantine=bool(quarantine_opt_in), params=params, timeout=timeout)

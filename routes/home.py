@@ -31,7 +31,9 @@ def fetch_frontpage(sort, t='', after='', timeout=10):
         feed = fetch_gql_frontpage(sort, t, after)
         hydrate_linked_posts(feed["posts"])
         return feed
-    first = GqlFirst(via_gql, "front page")
+    # REST first: the app's popular feed (GraphQL's only front page) ranks live game/episode
+    # threads first and reshuffles between pages, so it is only the fallback for a WAF block.
+    first = GqlFirst(via_gql, "front page", run=False)
     if first.ok:
         return first.value
     resp = reddit_get(f"https://www.reddit.com/{sort}.json", params=params, timeout=timeout)

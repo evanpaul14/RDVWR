@@ -286,6 +286,27 @@ def test_fetch_feed_anonymous_uses_graphql_first():
         assert subreddit_routes.fetch_feed("gqlfirst_sub", "hot") == feed
 
 
+@pytest.mark.parametrize("sub", ["popular", "All"])
+def test_fetch_feed_popular_and_all_use_rest_first(sub):
+    """The app's popular feed ranks live game threads first and repeats posts across pages."""
+    ok = MagicMock(status_code=200, headers={"content-type": "application/json"})
+    ok.json.return_value = {"data": {"children": [], "after": "t3_next"}}
+    with patch.object(subreddit_routes, "reddit_get", return_value=ok), \
+         patch.object(subreddit_routes, "fetch_gql_feed") as gql, \
+         patch.object(subreddit_routes, "hydrate_linked_posts"):
+        assert subreddit_routes.fetch_feed(sub, "controversial", "week")["after"] == "t3_next"
+    gql.assert_not_called()
+
+
+def test_fetch_feed_popular_falls_back_to_graphql_on_waf_block():
+    canned = {"posts": [{"id": "abc"}], "after": None}
+    with patch.object(subreddit_routes, "reddit_get", return_value=waf_response()), \
+         patch.object(subreddit_routes, "fetch_gql_feed", return_value=canned) as gql, \
+         patch.object(subreddit_routes, "hydrate_linked_posts"):
+        assert subreddit_routes.fetch_feed("popular", "controversial", "month") == canned
+    gql.assert_called_once()
+
+
 def test_fetch_feed_graphql_miss_lets_rest_report_the_state():
     private = MagicMock(status_code=403, headers={"content-type": "application/json"})
     private.json.return_value = {"reason": "private"}

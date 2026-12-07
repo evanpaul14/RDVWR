@@ -368,6 +368,8 @@ async function fetchPosts(sub, sort, time, after, quarantineOptIn=false) {
   return fetch(url);
 }
 
+const subFeedIds = new Set();   // posts the current subreddit feed shows
+
 export async function loadSubFeed(sub, sort, time='all', after=null, append=false, quarantineOptIn=false) {
   if (append && state.loading) return;
   if (!append) state.feedGen++;
@@ -405,17 +407,21 @@ export async function loadSubFeed(sub, sort, time='all', after=null, append=fals
       }
       return;
     }
-    if (!append) feed.innerHTML = '';
+    if (!append) { feed.innerHTML = ''; subFeedIds.clear(); }
     if (!data.posts.length && !append) {
       feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No posts found</div></div>';
       return;
     }
     await waitForMdLibs();
     if (myGen !== state.feedGen) return;
+    // A reranked listing (Reddit's app feed, which answers when REST is blocked) can repeat
+    // posts from earlier pages
+    const posts = data.posts.filter(p => !subFeedIds.has(p.id));
+    posts.forEach(p => subFeedIds.add(p.id));
     const startIdx = append ? feed.children.length : 0;
     const multiSub = state.currentSub === 'popular' || state.currentSub === 'all' || state.currentSub.includes('+');
     const tmp = document.createElement('div');
-    tmp.innerHTML = data.posts.map((p,i)=>renderPost(p,startIdx+i,multiSub)).join('');
+    tmp.innerHTML = posts.map((p,i)=>renderPost(p,startIdx+i,multiSub)).join('');
     initMedia(tmp);
     while (tmp.firstChild) feed.appendChild(tmp.firstChild);
     initGifVideos(feed);
