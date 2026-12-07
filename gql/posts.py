@@ -233,13 +233,43 @@ def _listing(operation, root, variables, missing, after, timeout):
         ids += [i for i in page_ids if i not in ids]
         if not cursor or len(ids) >= FEED_LIMIT:
             break
+    return _posts_by_ids(ids, cursor, timeout)
+
+
+def _posts_by_ids(ids, cursor, timeout):
+    """{"posts", "after"}: these post ids' posts, in order, and the next-page cursor."""
+    after = from_gql_cursor(cursor) if cursor else None
     if not ids:
-        return {"posts": [], "after": from_gql_cursor(cursor) if cursor else None}
+        return {"posts": [], "after": after}
     data = gql_query("PostsByIds", {"ids": ids, **POSTS_FLAGS}, timeout)
     by_id = {n["id"]: n for n in (data.get("data") or {}).get("postsInfoByIds") or []
              if n.get("postTitle") is not None}
-    return {"posts": posts_from_nodes([by_id[i] for i in ids if i in by_id]),
-            "after": from_gql_cursor(cursor) if cursor else None}
+    return {"posts": posts_from_nodes([by_id[i] for i in ids if i in by_id]), "after": after}
+
+
+def _popular(sort, t, after, missing, timeout):
+    """{"posts", "after"} of the app's popular feed. PopularFeedElements answers a whole page
+    of posts in one call (unlike the SDUI feeds' layout cells); their full fields still come
+    from PostsByIds, which alone has the extra video renditions and image alt text."""
+    variables = {"sort": sort.upper(), "pageSize": FEED_LIMIT}
+    t = feed_time(sort, t) or t
+    if t and sort in ("top", "controversial"):
+        variables["range"] = t.upper()
+    if after:
+        variables["after"] = to_gql_cursor(after)
+    data = gql_query("PopularFeedElements", variables, timeout)
+    elements = (((data.get("data") or {}).get("popular") or {}).get("elements"))
+    if not elements:
+        raise UpstreamError(missing, 404, "not_found")
+    ids = []
+    for edge in elements.get("edges") or []:
+        node = edge.get("node") or {}
+        post_id = (node.get("postInfo") or {}).get("id") or node.get("id") or ""
+        if post_id.startswith("t3_") and post_id not in ids:
+            ids.append(post_id)
+    page = elements.get("pageInfo") or {}
+    cursor = (page.get("endCursor") or None) if page.get("hasNextPage") is not False else None
+    return _posts_by_ids(ids, cursor, timeout)
 
 
 def posts_from_nodes(nodes):
@@ -266,7 +296,7 @@ def fetch_gql_feed(subreddit, sort, t="", after="", timeout=15):
     the same dict fetch_feed returns, minus link hydration. Raises UpstreamError when Reddit
     has no such subreddit and RuntimeError when the app's queries stop answering."""
     if subreddit.lower() in ("all", "popular"):
-        return _listing("PopularFeedSdui", "popularV3", _sorted(sort, t), "Subreddit not found", after, timeout)
+        return _popular(sort, t, after, "Subreddit not found", timeout)
     return _listing("SubredditFeedSdui", "subredditV3", {"subredditName": subreddit, **_sorted(sort, t)},
                     "Subreddit not found", after, timeout)
 
@@ -305,7 +335,7 @@ def fetch_gql_multireddit(username, multiname, sort="hot", t="", after="", timeo
 
 def fetch_gql_frontpage(sort, t="", after="", timeout=15):
     """The logged-out front page, as fetch_frontpage returns it: the app's popular feed."""
-    return _listing("PopularFeedSdui", "popularV3", _sorted(sort, t), "Front page not found", after, timeout)
+    return _popular(sort, t, after, "Front page not found", timeout)
 
 
 def fetch_gql_user_posts(username, sort="new", t="", after="", timeout=15):

@@ -478,23 +478,41 @@ def listing_fake(pages, posts_by_op=None):
     return fake
 
 
+def popular_page(ids, cursor=None, has_next=False):
+    edges = [{"node": {"__typename": "PostRecommendation", "id": i, "postInfo": {"id": i}}} for i in ids]
+    return {"data": {"popular": {"elements": {"edges": edges,
+                                              "pageInfo": {"endCursor": cursor, "hasNextPage": has_next}}}}}
+
+
 def test_all_and_popular_use_the_popular_feed():
-    page = {"data": {"popularV3": {"elements": {"edges": [{"node": {"cells": [title_cell("t3_aaa")]}}],
-                                                "pageInfo": {"endCursor": None}}}}}
     for name in ("all", "popular", "ALL"):
-        fake = listing_fake([page])
+        fake = listing_fake([popular_page(["t3_aaa", "t3_aaa", "t3_bbb"], "dDNfYmJi", True)])
         with patch.object(gql_posts, "gql_query", fake):
             feed = fetch_gql_feed(name, "hot")
-        assert fake.calls[0][0] == "PopularFeedSdui" and "subredditName" not in fake.calls[0][1]
-        assert [p["id"] for p in feed["posts"]] == ["aaa"]
+        assert fake.calls[0] == ("PopularFeedElements", {"sort": "HOT", "pageSize": 25})
+        assert fake.calls[1][1]["ids"] == ["t3_aaa", "t3_bbb"]
+        assert [p["id"] for p in feed["posts"]] == ["aaa", "bbb"]
+        assert feed["after"] == "t3_bbb"
+
+
+def test_popular_feed_pages_with_the_rest_cursor():
+    fake = listing_fake([popular_page([])])
+    with patch.object(gql_posts, "gql_query", fake):
+        assert fetch_gql_feed("popular", "hot", "", "t3_bbb") == {"posts": [], "after": None}
+    assert fake.calls[0][1]["after"] == "dDNfYmJi"
 
 
 def test_frontpage_uses_popular_feed_with_sort_and_time():
-    page = {"data": {"popularV3": {"elements": {"edges": [], "pageInfo": {}}}}}
-    fake = listing_fake([page])
+    fake = listing_fake([popular_page([])])
     with patch.object(gql_posts, "gql_query", fake):
         assert gql_posts.fetch_gql_frontpage("top", "week") == {"posts": [], "after": None}
-    assert fake.calls[0] == ("PopularFeedSdui", {"sort": "TOP", "time": "WEEK"})
+    assert fake.calls[0] == ("PopularFeedElements", {"sort": "TOP", "pageSize": 25, "range": "WEEK"})
+
+
+def test_popular_feed_missing_elements_is_not_found():
+    fake = listing_fake([{"data": {"popular": None}}])
+    with patch.object(gql_posts, "gql_query", fake), pytest.raises(UpstreamError):
+        fetch_gql_feed("popular", "hot")
 
 
 def profile_page(ids, cursor="", has_next=False):
