@@ -470,7 +470,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
     // Avoids false positives like "Robotics" (bot mid-word after alpha) — Scunthorpe problem.
     const isBotUser = c.author && /(?:^|[_\-\d])bot(?:[_\-\d]|$)|bot$/i.test(c.author);
     const startCollapsed = isAutoMod || isBotUser;
-    const isOP    = postAuthor && postAuthor !== '[deleted]' && !isDeleted && c.author === postAuthor;
+    const isOP    = postAuthor && postAuthor !== '[deleted]' && (!isDeleted || c.restored) && c.author === postAuthor;
     const isMod   = c.distinguished === 'moderator';
     const permalinkHref = `/r/${escHtml(sub)}/comments/${escHtml(postId)}/_/${escHtml(c.id)}`;
 

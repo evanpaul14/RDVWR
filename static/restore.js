@@ -4,6 +4,7 @@
 import { escHtml, userLink } from './utils.js';
 import { renderMd } from './render.js';
 import { translateBtnHtml } from './translate.js';
+import { state } from './state.js';
 
 export const restoreBtnHtml = id =>
   `<button type="button" class="restore-btn" data-restore="${escHtml(id)}" title="Load the original author and text from the Arctic Shift archive">restore</button>`;
@@ -27,6 +28,13 @@ function apply(comment, c) {
     changed = true;
   }
   if (!changed) return false;
+  // the restored author may be the post's: give it the OP badge renderCommentTree would have
+  const postAuthor = state._pvData?.post?.author;
+  const authorEl = header.querySelector('.comment-author');
+  if (postAuthor && postAuthor !== '[deleted]' && c.author === postAuthor && authorEl
+      && !header.querySelector('.comment-op')) {
+    authorEl.insertAdjacentHTML('afterend', ' <span class="comment-op">OP</span>');
+  }
   btn.outerHTML = extra + ARCHIVED_MARK;
   comment.classList.add('comment-restored');
   return true;

@@ -122,3 +122,11 @@ def test_noscript_deleted_author_gets_restore_link():
     with patch.object(page_data, "fetch_comments", return_value=data):
         html = app.test_client().get("/r/x/comments/p1").get_data(as_text=True)
     assert 'href="/r/x/comments/p1/_/aaa?sort=confidence&amp;restore=1"' in html
+
+
+def test_noscript_restored_op_comment_gets_op_badge():
+    data = _comments_data()
+    data["comments"][0].update(author="op", body="[removed]", restored=True)
+    with patch.object(page_data, "fetch_comments", return_value=data):
+        html = app.test_client().get("/r/x/comments/p1").get_data(as_text=True)
+    assert '<span class="comment-op">OP</span>' in html

@@ -32,7 +32,7 @@
   {%- else -%}
     {%- set deleted = not c.body or c.body in ('[deleted]', '[removed]') -%}
     {%- set is_mod = c.distinguished == 'moderator' -%}
-    {%- set is_op = post.author and post.author != '[deleted]' and not deleted and c.author == post.author -%}
+    {%- set is_op = post.author and post.author != '[deleted]' and (not deleted or c.restored) and c.author == post.author -%}
     {%- set permalink = '/r/' ~ post.subreddit ~ '/comments/' ~ post.id ~ '/_/' ~ c.id -%}
     <details class="comment{% if deleted %} comment-deleted{% endif %}{% if c.stickied %} comment-stickied{% endif %}" data-depth="{{ depth }}"{% if not (c.author == 'AutoModerator' or is_bot(c.author)) %} open{% endif %}>
       <summary class="comment-header">
