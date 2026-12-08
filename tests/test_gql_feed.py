@@ -211,6 +211,16 @@ def test_selftext_image_refs_become_urls():
     assert "![img](https://i.redd.it/abc123.png)" in out["selftext"]
 
 
+def test_titled_image_refs_become_urls():
+    # Captioned inline images come as `![img](<id> "caption")`.
+    content = {"markdown": '![img](abc123 "A caption")\n\ntext ![gif](def456 "")',
+               "richtextMedia": [{"id": "abc123", "url": "https://i.redd.it/abc123.png"},
+                                 {"id": "def456", "url": "https://i.redd.it/def456.gif"}]}
+    out = process_post(gql_post_to_rest(gql_post(isSelfPost=True, content=content)))
+    assert '![img](https://i.redd.it/abc123.png "A caption")' in out["selftext"]
+    assert '![gif](https://i.redd.it/def456.gif "")' in out["selftext"]
+
+
 def test_profile_post_subreddit_from_permalink():
     n = gql_post(subreddit=None, permalink="/user/someone/comments/abc/title/")
     assert gql_post_to_rest(n)["subreddit"] == "u_someone"

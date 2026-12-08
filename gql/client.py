@@ -99,7 +99,8 @@ def _epoch(iso):
         return None
 
 
-_MEDIA_REF_RE = re.compile(r"!\[([^\]]*)\]\(([A-Za-z0-9]+)\)")
+# `![img](<media id>)`, optionally with a quoted title (`![img](<id> "caption")`).
+_MEDIA_REF_RE = re.compile(r'!\[([^\]]*)\]\(([A-Za-z0-9]+)(\s+"[^"]*")?\)')
 
 
 def _resolve_media(content):
@@ -119,7 +120,7 @@ def _resolve_media(content):
         url = urls.get(m.group(2))
         if not url:
             return m.group(0)
-        return url if "/video/" in url else f"![{m.group(1)}]({url})"
+        return url if "/video/" in url else f"![{m.group(1)}]({url}{m.group(3) or ''})"
     return _MEDIA_REF_RE.sub(swap, markdown)
 
 
