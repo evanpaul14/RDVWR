@@ -1704,13 +1704,13 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 
 /* ── Spoiler media blur ──────────────────────────────────────────────────── */
 .spoiler-media-wrap { position:relative; overflow:hidden; border-radius:6px; }
-.spoiler-content { filter:blur(8px); pointer-events:none; user-select:none; }
-.spoiler-media-wrap.revealed .spoiler-content { filter:none; pointer-events:auto; user-select:auto; }
+.spoiler-content { filter:blur(24px); transform:scale(1.1); pointer-events:none; user-select:none; }
+.spoiler-media-wrap.revealed .spoiler-content { filter:none; transform:none; pointer-events:auto; user-select:auto; }
 .spoiler-media-wrap.revealed .spoiler-veil { display:none; }
 .spoiler-veil {
   position:absolute; inset:0; z-index:5;
   display:flex; align-items:center; justify-content:center;
-  cursor:pointer; background:rgba(0,0,0,.35);
+  cursor:pointer; background:rgba(0,0,0,.5);
 }
 .spoiler-veil-label {
   font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.05em; color:#fff;
@@ -2219,7 +2219,7 @@ a.scope-check-label { text-decoration:none; }
 .ns-reveal--nsfw summary { color:#ff8080; }
 .ns-reveal summary::-webkit-details-marker { display:none; }
 .ns-reveal[open] summary { border-radius:4px 4px 0 0; }
-.ns-thumb-veiled { filter:blur(16px); }
+.ns-thumb-veiled { filter:blur(24px); }
 /* Inline >!spoilers!<: revealed while hovered or focused (tapped) instead of on click. */
 .ns-root .spoiler:hover, .ns-root .spoiler:focus { background:var(--bg3); color:var(--tx); outline:none; }
 .ns-root .spoiler:hover a, .ns-root .spoiler:focus a { color:var(--ac); }
