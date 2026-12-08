@@ -10,6 +10,21 @@ export const restoreBtnHtml = id =>
   `<button type="button" class="restore-btn" data-restore="${escHtml(id)}" title="Load the original author and text from the Arctic Shift archive">restore</button>`;
 export const ARCHIVED_MARK = '<span class="restored-mark" title="Deleted on Reddit; restored from the Arctic Shift archive">archived</span>';
 
+// What the archive gave each comment restored this session, so the comment stays restored when it
+// is drawn again (its own thread, "continue thread", a reloaded post view).
+const restoredById = new Map();
+const GONE_BODIES = ['', '[deleted]', '[removed]'];
+
+/** `c` with any remembered archive author/text swapped in, as routes/comments.restore_deleted does. */
+export function withRestored(c) {
+  const r = restoredById.get(c.id);
+  if (!r) return c;
+  let out = c;
+  if (c.author === '[deleted]' && r.author && r.author !== '[deleted]') out = { ...out, author: r.author, restored: true };
+  if (r.body && GONE_BODIES.includes(c.body ?? '')) out = { ...out, ...r, author: out.author, restored: true, body_html: '' };
+  return out;
+}
+
 /** Fills in whatever the archive has; false when it had nothing this comment is missing. */
 function apply(comment, c) {
   const header = comment.querySelector(':scope > .comment-header');
@@ -52,7 +67,7 @@ async function restore(btn) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const c = data.comments?.[btn.dataset.restore];
-    if (c && apply(comment, c)) return;
+    if (c && apply(comment, c)) { restoredById.set(btn.dataset.restore, c); return; }
     btn.textContent = 'not archived';
     btn.disabled = true;
   } catch {

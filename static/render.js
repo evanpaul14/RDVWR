@@ -7,7 +7,7 @@ import { isFiltered } from './filters.js';
 import { votingEnabled, voteCtlHtml } from './vote.js';
 import { commentActionsHtml } from './comment.js';
 import { translateBtnHtml } from './translate.js';
-import { restoreBtnHtml, ARCHIVED_MARK } from './restore.js';
+import { restoreBtnHtml, ARCHIVED_MARK, withRestored } from './restore.js';
 import { originalBtnHtml } from './original.js';
 import { SHARE_ICON } from './icons.js';
 import { marked } from './marked.min.js';
@@ -454,6 +454,7 @@ export function renderPost(p, idx, showSub=false) {
 // ── Comment tree ─────────────────────────────────────────────────────────────
 export function renderCommentTree(comments, depth=0, sub='', postId='', postAuthor='') {
   return comments.map(c => {
+    c = withRestored(c);
     if (c.kind === 'more') {
       if (!c.children?.length) return '';
       const ids = c.children.slice(0, 100).join(',');
