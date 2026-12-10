@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlsplit
 from flask import Blueprint, jsonify, redirect, render_template, request
 from core.config import DISABLE_DOWNLOADS
-from core.helpers import SUBREDDIT_RE, UpstreamError, validate_params
+from core.helpers import api_errors, SUBREDDIT_RE, UpstreamError, validate_params
 from reddit.client import reddit_get
 from reddit import actions as reddit_actions
 from reddit import media as reddit_media
@@ -45,12 +45,10 @@ def fetch_flairs(subreddit, timeout=10):
 
 @bp.route("/api/r/<subreddit>/flairs")
 @validate_params(subreddit=SUBREDDIT_RE)
+@api_errors
 def get_flairs(subreddit):
     require_account(post=False)
-    try:
-        return jsonify(fetch_flairs(subreddit)), 200, {'Cache-Control': 'private, no-store'}
-    except UpstreamError as e:
-        return e.response()
+    return jsonify(fetch_flairs(subreddit)), 200, {'Cache-Control': 'private, no-store'}
 
 
 @bp.route("/api/upload", methods=["POST"])

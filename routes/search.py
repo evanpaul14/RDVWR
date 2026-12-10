@@ -1,6 +1,5 @@
 """Post, community, and user search plus subreddit autocomplete."""
 from reddit.budget import budgeted
-from curl_cffi.requests.exceptions import Timeout
 from flask import Blueprint, jsonify, request
 from parsing.media_detection import extract_posts, clean_url
 from core.config import DISABLE_NSFW
@@ -8,7 +7,7 @@ from reddit.client import reddit_get
 from gql.search import (fetch_gql_search_posts, fetch_gql_search_posts_nsfw, fetch_gql_search_users,
     fetch_gql_search_communities)
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
-from core.helpers import (FEED_LIMIT, error_response, hydrate_linked_posts, is_waf_block, log,
+from core.helpers import (api_errors, FEED_LIMIT, hydrate_linked_posts, is_waf_block, log,
     GqlFirst, UpstreamError)
 from core.config import SEARCH_SORTS
 
@@ -103,21 +102,15 @@ def fetch_search_posts(q, sort='relevance', t='all', sub='', nsfw=False, after='
 
 @bp.route("/api/search")
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def search_posts():
     q = request.args.get("q", "").strip()
     if not q:
         return jsonify({"error": "Missing query"}), 400
-    try:
-        return cached_json(fetch_search_posts(
-            q, request.args.get("sort", "relevance"), request.args.get("t", "all"),
-            request.args.get("sub", ""), request.args.get("nsfw", "0") == "1",
-            request.args.get("after", ""), request.args.get("nsfw_only", "0") == "1"), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Timeout:
-        return jsonify({"error": "Request timed out"}), 504
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_search_posts(
+        q, request.args.get("sort", "relevance"), request.args.get("t", "all"),
+        request.args.get("sub", ""), request.args.get("nsfw", "0") == "1",
+        request.args.get("after", ""), request.args.get("nsfw_only", "0") == "1"), CACHE_TTL_FEED)
 
 
 def _search_things(q, kind, after, timeout):

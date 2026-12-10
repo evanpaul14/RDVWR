@@ -12,7 +12,7 @@ from parsing.shreddit import _parse_shreddit_post, parse_html, text_of
 from gql.posts import fetch_gql_frontpage
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json
 from core.config import DISABLE_PERSONALIZED_HOME, FEED_SORTS
-from core.helpers import (FEED_LIMIT, add_time_param, feed_time, error_response, fetch_posts_by_id,
+from core.helpers import (api_errors, FEED_LIMIT, add_time_param, feed_time, fetch_posts_by_id,
     hydrate_linked_posts, is_waf_block, log, GqlFirst, UpstreamError)
 
 bp = Blueprint("home", __name__)
@@ -187,26 +187,22 @@ def _require_account():
 
 
 @bp.route("/api/subscriptions")
+@api_errors
 def get_subscriptions():
     """The logged-in account's joined subreddits (local requests only)."""
     _require_account()
-    try:
-        return cached_json({"subs": fetch_subscriptions()}, 0)
-    except UpstreamError as e:
-        return e.response()
+    return cached_json({"subs": fetch_subscriptions()}, 0)
 
 
 @bp.route("/api/subscribed")
+@api_errors
 def get_subscribed():
     """The logged-in account's own front page: posts from the subreddits it has joined,
     all of them (unlike a /r/a+b+c multireddit, which is capped at 50 names)."""
     _require_account()
     sort = request.args.get("sort", "hot")
-    try:
-        return cached_json(fetch_frontpage(sort if sort in FEED_SORTS else "hot", request.args.get("t", ""),
-                                           request.args.get("after", "")), 0)
-    except UpstreamError as e:
-        return e.response()
+    return cached_json(fetch_frontpage(sort if sort in FEED_SORTS else "hot", request.args.get("t", ""),
+                                       request.args.get("after", "")), 0)
 
 
 def _home_cookie():
@@ -221,6 +217,7 @@ def _home_cookie():
 
 
 @bp.route("/api/home")
+@api_errors
 def get_home():
     sort  = request.args.get("sort", "best")
     t     = request.args.get("t", "")
@@ -242,11 +239,4 @@ def get_home():
             log.warning("shreddit home-feed failed: %s", e)
 
     # Fallback: anonymous JSON API
-    try:
-        return cached_json({**fetch_frontpage(sort, t, after), "via": "anonymous"}, CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except cffi_requests.exceptions.Timeout:
-        return jsonify({"error": "Request timed out"}), 504
-    except Exception:
-        return error_response(500)
+    return cached_json({**fetch_frontpage(sort, t, after), "via": "anonymous"}, CACHE_TTL_FEED)

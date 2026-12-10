@@ -2,8 +2,7 @@
 from reddit.budget import budgeted, request as budget_request
 import re
 import html as html_lib
-from curl_cffi.requests.exceptions import Timeout
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, request
 from parsing.media_detection import process_post, extract_posts, clean_url, banner_url
 from parsing.reddit_html import clean_reddit_html
 from parsing.rtjson import body_markdown
@@ -14,8 +13,8 @@ from gql.posts import fetch_gql_feed, fetch_gql_multireddit
 from gql.subreddit import fetch_gql_about, fetch_gql_rules, fetch_gql_extras
 from gql.wiki import fetch_gql_wiki
 from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_json, server_cache
-from core.helpers import (FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
-    add_time_param, feed_time, fetch_posts_by_id, error_response, validate_params,
+from core.helpers import (api_errors, FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
+    add_time_param, feed_time, fetch_posts_by_id, validate_params,
     hydrate_linked_posts, is_waf_block, log, parallel, GqlFirst, UpstreamError)
 from core.config import FEED_SORTS, POPULAR_REGIONS
 
@@ -266,21 +265,15 @@ def fetch_feed(subreddit, sort, t='', after='', quarantine_opt_in=False, region=
 @bp.route("/api/r/<subreddit>")
 @validate_params(subreddit=SUBREDDIT_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_posts(subreddit):
     sort = request.args.get("sort", "top")
     if sort not in FEED_SORTS:
         sort = "top"
-    try:
-        return cached_json(fetch_feed(subreddit, sort, request.args.get("t", ""),
-                                      request.args.get("after", ""),
-                                      bool(request.args.get("quarantine_opt_in", "")),
-                                      request.args.get("geo", "")), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Timeout:
-        return jsonify({"error": "Request timed out"}), 504
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_feed(subreddit, sort, request.args.get("t", ""),
+                                  request.args.get("after", ""),
+                                  bool(request.args.get("quarantine_opt_in", "")),
+                                  request.args.get("geo", "")), CACHE_TTL_FEED)
 
 
 @fetch_cache(CACHE_TTL_FEED)
@@ -331,13 +324,9 @@ def fetch_about(subreddit, timeout=10):
 @bp.route("/api/r/<subreddit>/about")
 @validate_params(subreddit=SUBREDDIT_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_about(subreddit):
-    try:
-        return cached_json(fetch_about(subreddit), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_about(subreddit), CACHE_TTL_FEED)
 
 
 @fetch_cache(CACHE_TTL_SUBREDDIT)
@@ -394,13 +383,9 @@ def fetch_duplicates(subreddit, post_id, after='', timeout=10):
 @bp.route("/api/r/<subreddit>/duplicates/<post_id>")
 @validate_params(subreddit=SUBREDDIT_RE, post_id=POST_ID_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_duplicates(subreddit, post_id):
-    try:
-        return cached_json(fetch_duplicates(subreddit, post_id, request.args.get("after", "")), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_duplicates(subreddit, post_id, request.args.get("after", "")), CACHE_TTL_FEED)
 
 
 WIKI_PAGE_RE = re.compile(r'^[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*$')
@@ -440,13 +425,9 @@ def fetch_wiki(subreddit, page='index', timeout=10):
 @bp.route("/api/r/<subreddit>/wiki/<path:page>")
 @validate_params(subreddit=SUBREDDIT_RE)
 @server_cache(CACHE_TTL_SUBREDDIT)
+@api_errors
 def get_wiki(subreddit, page='index'):
-    try:
-        return cached_json(fetch_wiki(subreddit, page), CACHE_TTL_SUBREDDIT)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_wiki(subreddit, page), CACHE_TTL_SUBREDDIT)
 
 
 def _multireddit_via_graphql(username, multiname, sort, t, after, title=None, raising=False):
@@ -512,14 +493,10 @@ def fetch_multireddit(username, multiname, sort, t='', after='', timeout=10):
 @bp.route("/api/user/<username>/m/<multiname>")
 @validate_params(username=USERNAME_RE, multiname=MULTINAME_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_multireddit(username, multiname):
     sort = request.args.get("sort", "hot")
     if sort not in FEED_SORTS:
         sort = "hot"
-    try:
-        return cached_json(fetch_multireddit(username, multiname, sort, request.args.get("t", ""),
-                                             request.args.get("after", "")), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_multireddit(username, multiname, sort, request.args.get("t", ""),
+                                         request.args.get("after", "")), CACHE_TTL_FEED)

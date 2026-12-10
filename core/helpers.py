@@ -10,7 +10,9 @@ import contextvars
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from urllib.parse import urlsplit
+from curl_cffi.requests.exceptions import Timeout
 from flask import Response, jsonify, request
+from werkzeug.exceptions import HTTPException
 from core.config import DEFAULT_SETTINGS, TIME_FILTERS
 from parsing.media_detection import process_post
 from reddit import client as reddit_client
@@ -195,6 +197,26 @@ def error_response(status=500, message="Upstream request failed"):
     an opaque JSON error, so exception text (upstream URLs, internals) never reaches clients."""
     log.exception("%s %s failed", request.method, request.path)
     return jsonify({"error": message}), status
+
+
+def api_errors(f):
+    """Route decorator for the JSON endpoints: an UpstreamError becomes its own JSON error,
+    an upstream timeout a 504, and anything else an opaque, logged 500. Flask's own
+    HTTP errors (abort(404) and the like) pass through. Put it below @server_cache, so
+    error responses are made before the cache sees them, as when each view caught its own."""
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        try:
+            return f(*args, **kwargs)
+        except UpstreamError as e:
+            return e.response()
+        except Timeout:
+            return jsonify({"error": "Request timed out"}), 504
+        except HTTPException:
+            raise
+        except Exception:
+            return error_response(500)
+    return wrapper
 
 
 def validate_params(**patterns):

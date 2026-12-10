@@ -15,7 +15,7 @@ from reddit.archive import (fetch_archived_comment_tree, fetch_archived_post, fe
 from gql.client import fetch_gql_comments, decode_cursor, CURSOR_PREFIX
 from gql.posts import fetch_gql_post
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
-from core.helpers import (COMMENTS_LIMIT, SUBREDDIT_RE, POST_ID_RE, COMMENT_ID_RE, error_response,
+from core.helpers import (api_errors, COMMENTS_LIMIT, SUBREDDIT_RE, POST_ID_RE, COMMENT_ID_RE,
     validate_params, hydrate_linked_posts, is_waf_block, parallel, GqlFirst, UpstreamError, log)
 from core.config import COMMENT_SORTS
 from routes.subreddit import _subreddit_error_state
@@ -325,18 +325,14 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
 @bp.route("/api/r/<subreddit>/comments/<post_id>")
 @validate_params(subreddit=SUBREDDIT_RE, post_id=POST_ID_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_comments(subreddit, post_id):
-    try:
-        comment_id = request.args.get('comment')
-        sort = request.args.get('sort', 'confidence')
-        with_avatars = request.args.get('avatars') == '1'
-        data = fetch_comments(subreddit, post_id, comment_id, sort, with_avatars=with_avatars)
-        # A post whose comments failed must not be cached, so a reload retries them.
-        return cached_json(data, 0 if data.get("comments_error") else CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    comment_id = request.args.get('comment')
+    sort = request.args.get('sort', 'confidence')
+    with_avatars = request.args.get('avatars') == '1'
+    data = fetch_comments(subreddit, post_id, comment_id, sort, with_avatars=with_avatars)
+    # A post whose comments failed must not be cached, so a reload retries them.
+    return cached_json(data, 0 if data.get("comments_error") else CACHE_TTL_FEED)
 
 
 @budgeted
@@ -421,16 +417,12 @@ def _morechildren_by_id(post_id, children, sort, with_avatars):
 @bp.route("/api/r/<subreddit>/morechildren/<post_id>")
 @validate_params(subreddit=SUBREDDIT_RE, post_id=POST_ID_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_morechildren(subreddit, post_id):
-    try:
-        return cached_json(fetch_morechildren(post_id, request.args.get("children", ""),
-                                              request.args.get("sort", "confidence"),
-                                              with_avatars=request.args.get("avatars") == "1"),
-                           CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_morechildren(post_id, request.args.get("children", ""),
+                                          request.args.get("sort", "confidence"),
+                                          with_avatars=request.args.get("avatars") == "1"),
+                       CACHE_TTL_FEED)
 
 
 # The archive's copy of a comment doesn't change, so restores are kept for an hour.
@@ -474,17 +466,13 @@ def restore_deleted(comments, restored):
 
 
 @bp.route("/api/archive/comments")
+@api_errors
 def get_restored_comments():
     """Original author and text of deleted comments: ?ids=a,b,c (up to 100)."""
     ids = ",".join(i for i in request.args.get("ids", "").split(",")[:100] if COMMENT_ID_RE.fullmatch(i))
     if not ids:
         return jsonify({"error": "No comment ids"}), 400
-    try:
-        return cached_json({"comments": fetch_restored_comments(ids)}, CACHE_TTL_RESTORED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json({"comments": fetch_restored_comments(ids)}, CACHE_TTL_RESTORED)
 
 
 @fetch_cache(CACHE_TTL_RESTORED)
@@ -500,16 +488,12 @@ def fetch_original(kind, item_id, timeout=15):
 
 
 @bp.route("/api/archive/original/<kind>/<item_id>")
+@api_errors
 def get_original(kind, item_id):
     """Text of an edited comment or post as first archived, for the "view original" diff."""
     if kind not in ("comment", "post") or not (COMMENT_ID_RE if kind == "comment" else POST_ID_RE).fullmatch(item_id):
         return jsonify({"error": "Bad id"}), 400
-    try:
-        original = fetch_original(kind, item_id)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    original = fetch_original(kind, item_id)
     if original is None:
         return jsonify({"error": "Not archived"}), 404
     return cached_json(original, CACHE_TTL_RESTORED)

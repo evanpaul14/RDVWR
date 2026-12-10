@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from reddit.client import reddit_get
 from parsing.reddit_html import clean_reddit_html
 from core.cache import cached_json
-from core.helpers import error_response, parallel, log, UpstreamError
+from core.helpers import api_errors, parallel, log, UpstreamError
 
 bp = Blueprint("live", __name__)
 
@@ -71,25 +71,17 @@ def fetch_live_thread(thread_id, after='', timeout=10):
 
 
 @bp.route("/api/live/<thread_id>")
+@api_errors
 def get_live_thread(thread_id):
     if not LIVE_ID_RE.match(thread_id):
         return jsonify({"error": "Invalid thread ID"}), 400
-    try:
-        return cached_json(fetch_live_thread(thread_id), 30)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_live_thread(thread_id), 30)
 
 
 @bp.route("/api/live/<thread_id>/updates")
+@api_errors
 def get_live_updates(thread_id):
     if not LIVE_ID_RE.match(thread_id):
         return jsonify({"error": "Invalid thread ID"}), 400
-    try:
-        return cached_json(fetch_live_updates(thread_id, request.args.get("before", ""),
-                                              request.args.get("after", "")), 15)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_live_updates(thread_id, request.args.get("before", ""),
+                                          request.args.get("after", "")), 15)

@@ -8,7 +8,7 @@ from gql.client import fetch_gql_user_about
 from gql.posts import fetch_gql_user_posts
 from gql.user import fetch_gql_user_comments, fetch_gql_user_overview, OVERVIEW_PREFIX
 from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_json, server_cache
-from core.helpers import (FEED_LIMIT, USERNAME_RE, POST_ID_RE, add_time_param, error_response,
+from core.helpers import (api_errors, FEED_LIMIT, USERNAME_RE, POST_ID_RE, add_time_param,
     validate_params, fetch_posts_by_id, hydrate_linked_posts, is_waf_block, log, GqlFirst, UpstreamError)
 from reddit.archive import (_normalize_comment, _fetch_archived_posts, _fetch_archived_comments,
                      _fetch_archived_overview, _arc_cursor)
@@ -88,13 +88,9 @@ def fetch_user_about(username, timeout=10):
 @bp.route("/api/user/<username>/about")
 @validate_params(username=USERNAME_RE)
 @server_cache(CACHE_TTL_FEED)
+@api_errors
 def get_user_about(username):
-    try:
-        return cached_json(fetch_user_about(username), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch_user_about(username), CACHE_TTL_FEED)
 
 
 @fetch_cache(CACHE_TTL_SUBREDDIT, empty_ttl=60)
@@ -242,14 +238,10 @@ def fetch_user_comments(username, sort='new', t='', after='', timeout=10):
     return {"comments": comments, "after": next_after, **({"archived": True} if archived else {})}
 
 
+@api_errors
 def _user_listing_endpoint(fetch, username):
-    try:
-        return cached_json(fetch(username, request.args.get("sort", "new"), request.args.get("t", ""),
-                                 request.args.get("after", "")), CACHE_TTL_FEED)
-    except UpstreamError as e:
-        return e.response()
-    except Exception:
-        return error_response(500)
+    return cached_json(fetch(username, request.args.get("sort", "new"), request.args.get("t", ""),
+                             request.args.get("after", "")), CACHE_TTL_FEED)
 
 
 @bp.route("/api/user/<username>/posts")

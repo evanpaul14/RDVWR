@@ -4,7 +4,7 @@ rules as routes/actions.py; /api/* is for the JS app, /actions/account/* are the
 from reddit.budget import budgeted
 import re
 from flask import Blueprint, jsonify, redirect, request
-from core.helpers import UpstreamError
+from core.helpers import api_errors, UpstreamError
 from core.urls import safe_next
 from reddit.client import reddit_get
 from reddit import actions as reddit_actions
@@ -77,37 +77,31 @@ def _reply(err, **ok):
 
 
 @bp.route("/api/account")
+@api_errors
 def get_account():
     require_account(post=False)
-    try:
-        return jsonify(fetch_user_about(reddit_login.username())), 200, _NO_STORE
-    except UpstreamError as e:
-        return e.response()
+    return jsonify(fetch_user_about(reddit_login.username())), 200, _NO_STORE
 
 
 @bp.route("/api/account/<kind>")
+@api_errors
 def get_account_items(kind):
     """The account's own posts or comments, uncached so edits and deletes show up straight away."""
     require_account(post=False)
     if kind not in ('posts', 'comments'):
         return jsonify({"error": "Not found"}), 404
     fetch = fetch_user_posts if kind == 'posts' else fetch_user_comments
-    try:
-        return jsonify(fetch(reddit_login.username(), 'new', '', request.args.get('after', ''))), 200, _NO_STORE
-    except UpstreamError as e:
-        return e.response()
+    return jsonify(fetch(reddit_login.username(), 'new', '', request.args.get('after', ''))), 200, _NO_STORE
 
 
 @bp.route("/api/account/text")
+@api_errors
 def get_account_text():
     require_account(post=False)
     fullname = request.args.get('id', '')
     if not _FULLNAME_RE.match(fullname):
         return jsonify({"error": "Invalid item"}), 400
-    try:
-        return jsonify({"text": fetch_full_texts([fullname]).get(fullname) or ""}), 200, _NO_STORE
-    except UpstreamError as e:
-        return e.response()
+    return jsonify({"text": fetch_full_texts([fullname]).get(fullname) or ""}), 200, _NO_STORE
 
 
 @bp.route("/api/account/edit", methods=["POST"])
