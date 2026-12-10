@@ -43,46 +43,21 @@ function buildSubSortHtml(sort='top', time='all', sub='') {
   return btns + (timed ? buildTimeFilterHtml(time) : '') + sidebarBtn;
 }
 
+const SKEL_HEADER = '<div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>';
+const SKEL_MINIMAL = `<div class="skeleton-post skel-minimal" aria-hidden="true"><div class="skel skel-min-score"></div>`
+  + `<div class="skel-min-body"><div class="skel skel-min-title"></div><div class="skel skel-min-meta"></div></div></div>`;
+const SKEL_COMPACT = `<div class="skeleton-post skel-compact" aria-hidden="true"><div class="skel-compact-left">${SKEL_HEADER}`
+  + `<div class="skel skel-footer"></div></div><div class="skel skel-compact-thumb"></div></div>`;
+const SKEL_CARD = `<div class="skeleton-post" aria-hidden="true">${SKEL_HEADER}`
+  + `<div class="skel skel-banner"></div><div class="skel skel-footer"></div></div>`;
+
 // ── Feed utilities ────────────────────────────────────────────────────────────
 export function showSkeletons() {
   state.selectedPostIdx = -1;
   sentinel.innerHTML = '';
-  if (settings.layout === 'minimal') {
-    feed.innerHTML = Array.from({length:SKELETON_COUNT}, () => `
-    <div class="skeleton-post skel-minimal" aria-hidden="true">
-      <div class="skel skel-min-score"></div>
-      <div class="skel-min-body">
-        <div class="skel skel-min-title"></div>
-        <div class="skel skel-min-meta"></div>
-      </div>
-    </div>`).join('') + SKELETON_STATUS;
-  } else if (settings.layout === 'compact') {
-    feed.innerHTML = Array.from({length:SKELETON_COUNT}, () => `
-    <div class="skeleton-post skel-compact" aria-hidden="true">
-      <div class="skel-compact-left">
-        <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
-        <div class="skel skel-footer"></div>
-      </div>
-      <div class="skel skel-compact-thumb"></div>
-    </div>`).join('') + SKELETON_STATUS;
-  } else {
-    feed.innerHTML = Array.from({length:SKELETON_COUNT}, (_, i) => {
-      if (i % 3 === 1) return `
-      <div class="skeleton-post skel-compact" aria-hidden="true">
-        <div class="skel-compact-left">
-          <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
-          <div class="skel skel-footer"></div>
-        </div>
-        <div class="skel skel-compact-thumb"></div>
-      </div>`;
-      return `
-      <div class="skeleton-post" aria-hidden="true">
-        <div class="skel-header"><div class="skel skel-title"></div><div class="skel skel-title2"></div></div>
-        <div class="skel skel-banner"></div>
-        <div class="skel skel-footer"></div>
-      </div>`;
-    }).join('') + SKELETON_STATUS;
-  }
+  const pick = { minimal: () => SKEL_MINIMAL, compact: () => SKEL_COMPACT }[settings.layout]
+    || (i => i % 3 === 1 ? SKEL_COMPACT : SKEL_CARD);
+  feed.innerHTML = Array.from({length:SKELETON_COUNT}, (_, i) => pick(i)).join('') + SKELETON_STATUS;
   sentinel.classList.remove('active', 'loading');
 }
 // Skeletons are decorative; screen readers get a "Loading" line and #feed is marked
