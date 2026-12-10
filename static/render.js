@@ -240,30 +240,19 @@ function _isVReddIt(url) {
   try { return new URL(realMediaUrl(url)).hostname === 'v.redd.it'; } catch { return false; }
 }
 
-function renderCompactRow(p, { sub, id, delay, visitedClass, nsfwAttr, metaTop, titleLink, footer }) {
-  const mediaSrc = p.crosspost_from || p;
-  const galleryCount = mediaSrc.gallery?.length > 1 ? mediaSrc.gallery.length : 0;
-  const imgSrc = settings.layout === 'minimal' ? (_isNativeImage(mediaSrc) ? _compactThumbSrc(mediaSrc) : null) : _compactThumbSrc(mediaSrc);
-  const postNav = `/r/${sub}/comments/${id}`;
-  let thumbHtml = '';
-  if (imgSrc) {
-    const thumbInner = `<img src="${escHtml(imgSrc)}" loading="lazy" alt="" data-onerror="remove-parent">`;
-    let thumbContent = thumbInner;
-    if (p.is_spoiler) thumbContent = veilWrap('spoiler', thumbContent, 'thumb');
-    if (p.over_18) thumbContent = veilWrap('nsfw', thumbContent, 'thumb');
-    const galleryBadge = galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '';
-    if (_isSingleStaticImage(mediaSrc) && _lightboxOk(mediaSrc)) {
-      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(_fullImgSrc(mediaSrc))}">${thumbContent}</a>`;
-    } else if (mediaSrc.gallery?.length > 1 && _lightboxOk(mediaSrc)) {
-      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(mediaSrc.gallery[0].url)}" data-gallery="${escHtml(JSON.stringify(_galleryUrls(mediaSrc)))}">${thumbContent}${galleryBadge}</a>`;
-    } else {
-      thumbHtml = _compactHasMedia(mediaSrc) && !linksOutMedia(mediaSrc)
-        ? `<a class="post-compact-thumb" href="${postNav}" data-nav="${postNav}">${thumbContent}${galleryBadge}</a>`
-        : `<a class="post-compact-thumb" href="${escHtml(linksOutMedia(mediaSrc) ? mediaLinkHref(mediaSrc) : mediaSrc.url)}" target="_blank" rel="noopener">${thumbContent}</a>`;
-    }
-  } else if (!mediaSrc.is_self && mediaSrc.url && /^https?:\/\//.test(mediaSrc.url) && settings.layout !== 'minimal' && !_isVReddIt(mediaSrc.url)) {
-    thumbHtml = `<a class="post-compact-thumb og-placeholder" href="${escHtml(mediaSrc.url)}" target="_blank" rel="noopener" data-og-url="${escHtml(mediaSrc.url)}" data-og-nsfw="${p.over_18 ? '1' : ''}"></a>`;
-  }
+// A compact thumbnail's image, behind spoiler/NSFW veils when the post has them.
+function _veiledThumb(p, imgSrc) {
+  let html = `<img src="${escHtml(imgSrc)}" loading="lazy" alt="" data-onerror="remove-parent">`;
+  if (p.is_spoiler) html = veilWrap('spoiler', html, 'thumb');
+  if (p.over_18) html = veilWrap('nsfw', html, 'thumb');
+  return html;
+}
+
+// Link-post thumbnail slot that media-loaders fills with the page's og:image.
+const _ogPlaceholder = (url, nsfw) =>
+  `<a class="post-compact-thumb og-placeholder" href="${escHtml(url)}" target="_blank" rel="noopener" data-og-url="${escHtml(url)}" data-og-nsfw="${nsfw ? '1' : ''}"></a>`;
+
+function _compactShell({ id, delay, visitedClass, nsfwAttr, metaTop, titleLink, footer }, thumbHtml) {
   return `
     <div class="post post-compact${visitedClass}"${nsfwAttr} data-post-id="${id}" style="animation-delay:${delay}ms">
       <div class="post-compact-left">
@@ -275,6 +264,30 @@ function renderCompactRow(p, { sub, id, delay, visitedClass, nsfwAttr, metaTop, 
       </div>
       ${thumbHtml}
     </div>`;
+}
+
+function renderCompactRow(p, { sub, id, delay, visitedClass, nsfwAttr, metaTop, titleLink, footer }) {
+  const mediaSrc = p.crosspost_from || p;
+  const galleryCount = mediaSrc.gallery?.length > 1 ? mediaSrc.gallery.length : 0;
+  const imgSrc = settings.layout === 'minimal' ? (_isNativeImage(mediaSrc) ? _compactThumbSrc(mediaSrc) : null) : _compactThumbSrc(mediaSrc);
+  const postNav = `/r/${sub}/comments/${id}`;
+  let thumbHtml = '';
+  if (imgSrc) {
+    const thumbContent = _veiledThumb(p, imgSrc);
+    const galleryBadge = galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '';
+    if (_isSingleStaticImage(mediaSrc) && _lightboxOk(mediaSrc)) {
+      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(_fullImgSrc(mediaSrc))}">${thumbContent}</a>`;
+    } else if (mediaSrc.gallery?.length > 1 && _lightboxOk(mediaSrc)) {
+      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(mediaSrc.gallery[0].url)}" data-gallery="${escHtml(JSON.stringify(_galleryUrls(mediaSrc)))}">${thumbContent}${galleryBadge}</a>`;
+    } else {
+      thumbHtml = _compactHasMedia(mediaSrc) && !linksOutMedia(mediaSrc)
+        ? `<a class="post-compact-thumb" href="${postNav}" data-nav="${postNav}">${thumbContent}${galleryBadge}</a>`
+        : `<a class="post-compact-thumb" href="${escHtml(linksOutMedia(mediaSrc) ? mediaLinkHref(mediaSrc) : mediaSrc.url)}" target="_blank" rel="noopener">${thumbContent}</a>`;
+    }
+  } else if (!mediaSrc.is_self && mediaSrc.url && /^https?:\/\//.test(mediaSrc.url) && settings.layout !== 'minimal' && !_isVReddIt(mediaSrc.url)) {
+    thumbHtml = _ogPlaceholder(mediaSrc.url, p.over_18);
+  }
+  return _compactShell({ id, delay, visitedClass, nsfwAttr, metaTop, titleLink, footer }, thumbHtml);
 }
 
 // ── Minimal mode row (old-reddit style flat list) ─────────────────────────────
@@ -409,25 +422,11 @@ export function renderPost(p, idx, showSub=false) {
     const imgSrc = linksOut ? _compactThumbSrc(p) : ((p.gallery?.[0] && galleryMini(p.gallery[0])) ?? p.thumb_url ?? p.preview_img ?? null);
     let thumbHtml = '';
     if (imgSrc) {
-      const thumbInner = `<img src="${escHtml(imgSrc)}" loading="lazy" alt="" data-onerror="remove-parent">`;
-      let thumbContent = thumbInner;
-      if (p.is_spoiler) thumbContent = veilWrap('spoiler', thumbContent, 'thumb');
-      if (p.over_18) thumbContent = veilWrap('nsfw', thumbContent, 'thumb');
-      thumbHtml = `<a class="post-compact-thumb" href="${escHtml(extHref)}" target="_blank" rel="noopener">${thumbContent}</a>`;
+      thumbHtml = `<a class="post-compact-thumb" href="${escHtml(extHref)}" target="_blank" rel="noopener">${_veiledThumb(p, imgSrc)}</a>`;
     } else if (!linksOut && p.url && /^https?:\/\//.test(p.url) && settings.layout !== 'minimal' && !_isVReddIt(p.url)) {
-      thumbHtml = `<a class="post-compact-thumb og-placeholder" href="${escHtml(p.url)}" target="_blank" rel="noopener" data-og-url="${escHtml(p.url)}" data-og-nsfw="${p.over_18 ? '1' : ''}"></a>`;
+      thumbHtml = _ogPlaceholder(p.url, p.over_18);
     }
-    return `
-    <div class="post post-compact${visitedClass}"${nsfwAttr} data-post-id="${id}" style="animation-delay:${delay}ms">
-      <div class="post-compact-left">
-        <div class="post-header">
-          ${metaTop}
-          ${titleLink}
-        </div>
-        ${footer}
-      </div>
-      ${thumbHtml}
-    </div>`;
+    return _compactShell({ id, delay, visitedClass, nsfwAttr, metaTop, titleLink, footer }, thumbHtml);
   }
 
   // Render the markdown exactly as the post view does; selftext_html is only used when
