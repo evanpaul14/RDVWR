@@ -2,7 +2,7 @@
 // edit and delete, profile picture, sign out. Only reachable while the server says we're logged
 // in, which it does only for requests from its own machine.
 import { state } from './state.js';
-import { escHtml, fmtNum, fmtDate, errState, timeAgo, BASE } from './utils.js';
+import { escHtml, fmtNum, fmtDate, errState, timeAgo, BASE, emptyState } from './utils.js';
 import { accountActive } from './vote.js';
 import { DOTS_ICON } from './icons.js';
 import { showSkeletons, setMainOpen } from './feed.js';
@@ -128,7 +128,7 @@ async function loadItems(tab, after = null) {
     if (myGen !== state.feedGen) return;
     if (!after) feed.innerHTML = '';
     const items = data[tab] || [];
-    if (!items.length && !after) { feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">Nothing here</div></div>'; return; }
+    if (!items.length && !after) { feed.innerHTML = emptyState('Nothing here'); return; }
     const start = feed.querySelectorAll('.acct-item').length;
     const tmp = document.createElement('div');
     tmp.innerHTML = items.map((it, i) => itemHtml(tab, it, start + i)).join('');

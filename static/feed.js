@@ -2,7 +2,7 @@ import { streamHomePages } from './home-pagination.js';
 import { takeInitialListing } from './hydration.js';
 import { state, navigationGuard } from './state.js';
 import { settings, personalizedHomeMode } from './settings.js';
-import { escHtml, fmtNum, fmtDate, errState, buildTimeFilterHtml, SKELETON_COUNT, openOnReddit, BASE } from './utils.js';
+import { escHtml, fmtNum, fmtDate, errState, buildTimeFilterHtml, SKELETON_COUNT, openOnReddit, BASE, emptyState } from './utils.js';
 import { renderPost, waitForMdLibs } from './render.js';
 import { initMedia, initGifVideos } from './media.js';
 import { getSavedPosts } from './saved.js';
@@ -60,6 +60,26 @@ export function showSkeletons() {
   feed.innerHTML = Array.from({length:SKELETON_COUNT}, (_, i) => pick(i)).join('') + SKELETON_STATUS;
   sentinel.classList.remove('active', 'loading');
 }
+// Runs one listing load: `body(myGen)` fetches and renders, checking myGen against
+// state.feedGen after each await. A fresh load shows skeletons and starts a new
+// generation; an append is skipped while a load runs, and shows the sentinel spinner.
+// A throw from body is a network error; the body's return value is passed through.
+export async function runListing(append, body) {
+  if (append && state.loading) return;
+  if (!append) state.feedGen++;
+  const myGen = state.feedGen;
+  state.loading = true;
+  if (!append) showSkeletons();
+  else sentinel.classList.add('loading');
+  try {
+    return await body(myGen);
+  } catch {
+    if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed');
+  } finally {
+    if (myGen === state.feedGen) state.loading = false;
+  }
+}
+
 // Skeletons are decorative; screen readers get a "Loading" line and #feed is marked
 // busy for as long as any skeleton is in it (whatever replaces them clears it).
 const SKELETON_STATUS = '<p class="sr-only skel-status">Loading…</p>';
@@ -172,7 +192,7 @@ export async function loadHomeFeed(sort, time, after=null, append=false) {
     if (!isCurrent()) return;
     if (!append && !mode && state.afterToken) _prefetchHomePage(sort, time, state.afterToken, nextDistance);
     if (!rendered && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No posts found</div></div>';
+      feed.innerHTML = emptyState('No posts found');
     }
   } catch (error) {
     if (!append && isCurrent() && !feed.querySelector('.post')) {
@@ -225,7 +245,7 @@ export async function loadSaved() {
   sentinel.innerHTML = '';
   sentinel.classList.remove('active', 'loading');
   if (!posts.length) {
-    feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No saved posts</div><div class="state-sub">Use the save button on any post to keep it here.</div></div>';
+    feed.innerHTML = emptyState('No saved posts', 'Use the save button on any post to keep it here.');
     return;
   }
   await waitForMdLibs();
@@ -278,7 +298,7 @@ export async function loadSubscribed(sort='hot', time='all', after=null, base='/
     sortBar.style.display = 'none';
     sentinel.innerHTML = '';
     sentinel.classList.remove('active', 'loading');
-    feed.innerHTML = `<div class="state"><div class="state-icon">∅</div><div class="state-title">No subscriptions</div><div class="state-sub">Open a subreddit and use its ${accountActive() ? 'join' : 'subscribe'} button to add it here.</div></div>`;
+    feed.innerHTML = emptyState('No subscriptions', `Open a subreddit and use its ${accountActive() ? 'join' : 'subscribe'} button to add it here.`);
     return;
   }
   setMainOpen(accountActive() ? `https://www.reddit.com/${sort}/` : `https://www.reddit.com/r/${encodeURIComponent(state.currentSub)}/${sort}/`);
@@ -350,13 +370,7 @@ async function fetchPosts(sub, sort, time, after, quarantineOptIn=false) {
 const subFeedIds = new Set();   // posts the current subreddit feed shows
 
 export async function loadSubFeed(sub, sort, time='all', after=null, append=false, quarantineOptIn=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  if (!append) showSkeletons();
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
     let data, ok, status;
     const inj = !append && !quarantineOptIn && window.__INITIAL_DATA__;
     if (inj && inj._sub === sub.toLowerCase() && inj._sort === sort && inj._time === (time || 'all')
@@ -389,7 +403,7 @@ export async function loadSubFeed(sub, sort, time='all', after=null, append=fals
     }
     if (!append) { feed.innerHTML = ''; subFeedIds.clear(); }
     if (!data.posts.length && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No posts found</div></div>';
+      feed.innerHTML = emptyState('No posts found');
       return;
     }
     await waitForMdLibs();
@@ -407,8 +421,7 @@ export async function loadSubFeed(sub, sort, time='all', after=null, append=fals
     initGifVideos(feed);
     state.afterToken = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { if (myGen === state.feedGen) state.loading = false; }
+  });
 }
 
 export async function loadSubreddit(sub, sort='top', time='all', after=null) {
@@ -434,13 +447,7 @@ export async function loadSubreddit(sub, sort='top', time='all', after=null) {
 
 // ── Multi feed ────────────────────────────────────────────────────────────────
 export async function loadMultiFeed(username, multiname, sort, time, after=null, append=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  if (!append) showSkeletons();
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
     let url = `/api/user/${encodeURIComponent(username)}/m/${encodeURIComponent(multiname)}?sort=${sort}`;
     if (sort === 'top' || sort === 'controversial') url += `&t=${time || 'all'}`;
     if (after) url += `&after=${after}`;
@@ -464,7 +471,7 @@ export async function loadMultiFeed(username, multiname, sort, time, after=null,
     }
     if (!append) feed.innerHTML = '';
     if (!data.posts.length && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No posts found</div></div>';
+      feed.innerHTML = emptyState('No posts found');
       return;
     }
     const startIdx = append ? feed.children.length : 0;
@@ -475,8 +482,7 @@ export async function loadMultiFeed(username, multiname, sort, time, after=null,
     initGifVideos(feed);
     state.afterToken = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { if (myGen === state.feedGen) state.loading = false; }
+  });
 }
 
 export async function loadMultireddit(username, multiname, sort='hot', time='all', after=null) {
@@ -500,25 +506,18 @@ export async function loadMultireddit(username, multiname, sort='hot', time='all
 
 // ── Duplicates ────────────────────────────────────────────────────────────────
 export async function loadDuplicatesPage(sub, postId, after=null, append=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  state.duplicatesMode   = true;
-  state.duplicatesSub    = sub;
-  state.duplicatesPostId = postId;
-  if (!append) {
-    state.duplicatesAfter = null;
-    showSkeletons();
-    sortBar.style.display = 'none';
-    ctxInfo.classList.remove('visible');
-    subInput.value = '';
-    pvSubInput.value = '';
-    setMainOpen(`https://www.reddit.com/r/${encodeURIComponent(sub)}/duplicates/${encodeURIComponent(postId)}`);
-  } else {
-    sentinel.classList.add('loading');
-  }
-  try {
+  return runListing(append, async myGen => {
+    state.duplicatesMode   = true;
+    state.duplicatesSub    = sub;
+    state.duplicatesPostId = postId;
+    if (!append) {
+      state.duplicatesAfter = null;
+      sortBar.style.display = 'none';
+      ctxInfo.classList.remove('visible');
+      subInput.value = '';
+      pvSubInput.value = '';
+      setMainOpen(`https://www.reddit.com/r/${encodeURIComponent(sub)}/duplicates/${encodeURIComponent(postId)}`);
+    }
     let url = `/api/r/${encodeURIComponent(sub)}/duplicates/${encodeURIComponent(postId)}`;
     if (after) url += `?after=${encodeURIComponent(after)}`;
     const res  = await fetch(url);
@@ -547,7 +546,7 @@ export async function loadDuplicatesPage(sub, postId, after=null, append=false) 
         <span class="dupes-count">${data.posts.length} other post${data.posts.length !== 1 ? 's' : ''} linking to this URL</span>
       </div>`;
       if (!data.posts.length) {
-        feed.insertAdjacentHTML('beforeend', '<div class="state"><div class="state-icon">∅</div><div class="state-title">No duplicates found</div></div>');
+        feed.insertAdjacentHTML('beforeend', emptyState('No duplicates found'));
         return;
       }
     }
@@ -557,9 +556,5 @@ export async function loadDuplicatesPage(sub, postId, after=null, append=false) 
     initGifVideos(feed);
     state.duplicatesAfter = data.after;
     sentinel.classList.remove('loading');
-  } catch {
-    if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed');
-  } finally {
-    if (myGen === state.feedGen) state.loading = false;
-  }
+  });
 }

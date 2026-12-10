@@ -1,8 +1,8 @@
 import { state, navigationGuard } from './state.js';
-import { escHtml, fmtNum, fmtDate, errState, buildTimeFilterHtml } from './utils.js';
+import { escHtml, fmtNum, fmtDate, errState, buildTimeFilterHtml, emptyState } from './utils.js';
 import { renderPost, renderUserCommentCard, waitForMdLibs } from './render.js';
 import { initMedia, initGifVideos } from './media.js';
-import { showSkeletons, setMainOpen } from './feed.js';
+import { runListing, setMainOpen } from './feed.js';
 import { cardContent } from './hibernate.js';
 
 const feed      = document.getElementById('feed');
@@ -35,23 +35,17 @@ export function buildProfileSortHtml(tab='overview', sort='new', time='all') {
 const ARCHIVE_NOTICE_DELAY = 700;
 
 export async function loadProfileTab(username, tab, sort='new', time='all', after=null, append=false, injectedData=null) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
   let noticeTimer = null;
-  if (!append) {
-    showSkeletons();
-    state.profileAfter = null;
-    noticeTimer = setTimeout(() => {
-      if (myGen === state.feedGen) {
-        feed.insertAdjacentHTML('afterbegin',
-          `<div class="thread-banner archive-loading-notice">Taking a moment — checking archived history for u/${escHtml(username)}…</div>`);
-      }
-    }, ARCHIVE_NOTICE_DELAY);
-  }
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
+    if (!append) {
+      state.profileAfter = null;
+      noticeTimer = setTimeout(() => {
+        if (myGen === state.feedGen) {
+          feed.insertAdjacentHTML('afterbegin',
+            `<div class="thread-banner archive-loading-notice">Taking a moment — checking archived history for u/${escHtml(username)}…</div>`);
+        }
+      }, ARCHIVE_NOTICE_DELAY);
+    }
     let data, res;
     if (injectedData) {
       data = injectedData;
@@ -88,7 +82,7 @@ export async function loadProfileTab(username, tab, sort='new', time='all', afte
     if (tab === 'overview') {
       const items = data.items;
       if (!items?.length && !append) {
-        feed.innerHTML = `<div class="state"><div class="state-icon">∅</div><div class="state-title">Nothing here</div></div>`;
+        feed.innerHTML = emptyState('Nothing here');
         return;
       }
       const startIdx = append ? feed.children.length : 0;
@@ -108,7 +102,7 @@ export async function loadProfileTab(username, tab, sort='new', time='all', afte
     } else {
       const items = tab === 'posts' ? data.posts : data.comments;
       if (!items?.length && !append) {
-        feed.innerHTML = `<div class="state"><div class="state-icon">∅</div><div class="state-title">Nothing here</div></div>`;
+        feed.innerHTML = emptyState('Nothing here');
         return;
       }
       const startIdx = append ? feed.children.length : 0;
@@ -125,8 +119,7 @@ export async function loadProfileTab(username, tab, sort='new', time='all', afte
     }
     state.profileAfter = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { clearTimeout(noticeTimer); if (myGen === state.feedGen) state.loading = false; }
+  }).finally(() => clearTimeout(noticeTimer));
 }
 
 // Arctic Shift's score/comment-count is a stale snapshot from whenever it first

@@ -1,10 +1,10 @@
 import { takeInitialListing } from './hydration.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { escHtml, setActiveButton, errState, buildTimeFilterHtml } from './utils.js';
+import { escHtml, setActiveButton, errState, buildTimeFilterHtml, emptyState } from './utils.js';
 import { renderPost, renderCommunityCard, renderUserCard } from './render.js';
 import { initMedia, initGifVideos } from './media.js';
-import { showSkeletons, setMainOpen } from './feed.js';
+import { runListing, setMainOpen } from './feed.js';
 
 export const searchTypeBar = document.getElementById('search-type-bar');
 const feed      = document.getElementById('feed');
@@ -21,13 +21,7 @@ const SEARCH_SORT_BTN_HTML = `
   <button class="sort-btn" data-ssort="new">New</button>`;
 
 export async function loadSearchResults(query, sort, time, after=null, append=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  if (!append) showSkeletons();
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
     let url = `/api/search?q=${encodeURIComponent(query)}&sort=${sort}&t=${time}`;
     if (state.searchSub)  url += `&sub=${encodeURIComponent(state.searchSub)}`;
     if (state.searchNsfw) url += `&nsfw=1`;
@@ -43,7 +37,7 @@ export async function loadSearchResults(query, sort, time, after=null, append=fa
     }
     if (!append) feed.innerHTML = '';
     if (!data.posts.length && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No results found</div></div>';
+      feed.innerHTML = emptyState('No results found');
       return;
     }
     const startIdx = append ? feed.querySelectorAll('.post').length : 0;
@@ -55,8 +49,7 @@ export async function loadSearchResults(query, sort, time, after=null, append=fa
     initGifVideos(feed);
     state.searchAfter = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen === state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { if (myGen === state.feedGen) state.loading = false; }
+  });
 }
 
 export async function loadSearch(query, sort='relevance', time='all', sub='', nsfw=true, type='posts', after=null, nsfwOnly=false) {
@@ -128,13 +121,7 @@ export async function loadSearch(query, sort='relevance', time='all', sub='', ns
 }
 
 export async function loadCommunityResults(query, after=null, append=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  if (!append) showSkeletons();
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
     let url = `/api/search/communities?q=${encodeURIComponent(query)}`;
     if (after) url += `&after=${encodeURIComponent(after)}`;
     const initial = !append && takeInitialListing('search', { query, type: 'communities', sort: '', time: '', sub: '', nsfw: false, after: after || '' });
@@ -143,25 +130,18 @@ export async function loadCommunityResults(query, after=null, append=false) {
     if (myGen !== state.feedGen) return;
     if (!append) feed.innerHTML = '';
     if (!data.communities?.length && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No communities found</div></div>';
+      feed.innerHTML = emptyState('No communities found');
       return;
     }
     const startIdx = append ? feed.children.length : 0;
     feed.insertAdjacentHTML('beforeend', data.communities.map((c,i)=>renderCommunityCard(c,startIdx+i)).join(''));
     state.communityAfter = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen===state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { if (myGen===state.feedGen) state.loading = false; }
+  });
 }
 
 export async function loadUserResults(query, after=null, append=false) {
-  if (append && state.loading) return;
-  if (!append) state.feedGen++;
-  const myGen = state.feedGen;
-  state.loading = true;
-  if (!append) showSkeletons();
-  else sentinel.classList.add('loading');
-  try {
+  return runListing(append, async myGen => {
     let url = `/api/search/users?q=${encodeURIComponent(query)}`;
     if (after) url += `&after=${encodeURIComponent(after)}`;
     const initial = !append && takeInitialListing('search', { query, type: 'users', sort: '', time: '', sub: '', nsfw: false, after: after || '' });
@@ -170,13 +150,12 @@ export async function loadUserResults(query, after=null, append=false) {
     if (myGen !== state.feedGen) return;
     if (!append) feed.innerHTML = '';
     if (!data.users?.length && !append) {
-      feed.innerHTML = '<div class="state"><div class="state-icon">∅</div><div class="state-title">No users found</div></div>';
+      feed.innerHTML = emptyState('No users found');
       return;
     }
     const startIdx = append ? feed.children.length : 0;
     feed.insertAdjacentHTML('beforeend', data.users.map((u,i)=>renderUserCard(u,startIdx+i)).join(''));
     state.userAfter = data.after;
     sentinel.classList.remove('loading');
-  } catch { if (!append && myGen===state.feedGen) feed.innerHTML = errState('Network error', 'feed'); }
-  finally  { if (myGen===state.feedGen) state.loading = false; }
+  });
 }

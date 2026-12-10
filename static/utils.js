@@ -234,6 +234,10 @@ export function veilWrap(kind, html, variant = '') {
   return `<div class="${wrapCls}"><div class="${kind}-veil" role="button" tabindex="0"><span class="${kind}-veil-label">${label}</span></div><div class="${kind}-content">${html}</div></div>`;
 }
 
+export function emptyState(title, sub='') {
+  return `<div class="state"><div class="state-icon">∅</div><div class="state-title">${title}</div>${sub ? `<div class="state-sub">${sub}</div>` : ''}</div>`;
+}
+
 export function errState(msg, retryTarget, sub='') {
   const subHtml = sub ? `<div class="state-sub">${sub}</div>` : '';
   return `<div class="state"><div class="state-icon">⚠</div><div class="state-title">${msg}</div>${subHtml}<button class="state-retry-btn" data-retry="${retryTarget}">Try again</button></div>`;
