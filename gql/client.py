@@ -207,6 +207,16 @@ def _post(body, timeout):
     return resp
 
 
+def _json_body(resp):
+    """The reply as a dict, also on a 400 (whose `errors` say which variable Reddit
+    rejected); {} for a non-JSON reply such as a WAF block page."""
+    try:
+        data = resp.json()
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 @budgeted
 def gql_query(operation, variables, timeout=15):
     """The response body of a persisted query, healing a rotated hash like fetch_gql_comments
@@ -216,7 +226,7 @@ def gql_query(operation, variables, timeout=15):
         body = {"operationName": operation, "variables": variables,
                 "extensions": {"persistedQuery": {"version": 1, "sha256Hash": _hashes[operation]}}}
         resp = _post(body, timeout)
-        data = resp.json() if resp.status_code == 200 else {}
+        data = _json_body(resp)
         errors = data.get("errors") or []
         if "data" in data and (not errors or all((e.get("extensions") or {}).get("code") == "NOT_FOUND"
                                                  for e in errors)):
@@ -236,7 +246,7 @@ def fetch_gql_comments(post_id, sort="confidence", after=None, comment_id=None, 
     `after` to load it. `comment_id` narrows to that comment's thread."""
     variables = {"id": f"t3_{post_id}", "sortType": sort.upper(), "count": TOP_LEVEL_COUNT,
                  "maxDepth": MAX_DEPTH, "includePremiumAvatarTreatment": False,
-                 "includeConsistencyToken": False}
+                 "includeConsistencyToken": False, "commentAnnotationTypes": []}
     if after:
         variables["after"] = after
     if comment_id:
@@ -245,7 +255,7 @@ def fetch_gql_comments(post_id, sort="confidence", after=None, comment_id=None, 
         body = {"operationName": "PostComments", "variables": variables,
                 "extensions": {"persistedQuery": {"version": 1, "sha256Hash": _hashes["PostComments"]}}}
         resp = _post(body, timeout)
-        data = resp.json() if resp.status_code == 200 else {}
+        data = _json_body(resp)
         if not data.get("errors") and (data.get("data") or {}).get("postInfoById"):
             break
         log.warning("gql comments failed post=%s status=%s errors=%s",
@@ -296,7 +306,7 @@ def fetch_gql_user_about(username, timeout=10):
         body = {"operationName": "UserProfile", "variables": variables,
                 "extensions": {"persistedQuery": {"version": 1, "sha256Hash": _hashes["UserProfile"]}}}
         resp = _post(body, timeout)
-        data = resp.json() if resp.status_code == 200 else {}
+        data = _json_body(resp)
         if not data.get("errors") and "data" in data:
             break
         log.warning("gql user about failed user=%s status=%s errors=%s",

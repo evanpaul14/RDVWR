@@ -48,7 +48,8 @@ def _created_utc(iso):
 
 def _info(subreddit, timeout):
     data = gql_query("SubredditInfoByName", {"subredditName": subreddit, "includeRecapFields": False,
-                                             "includeDevvitData": False}, timeout)
+                                             "includeDevvitData": False,
+                                             "includeUnavailableMessage": False}, timeout)
     return (data.get("data") or {}).get("subredditInfoByName")
 
 
