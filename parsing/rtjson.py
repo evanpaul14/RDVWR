@@ -17,22 +17,28 @@ def _esc(text):
     return _ESCAPE_RE.sub(r"\\\1", text or "")
 
 
-def _formatted(text, ranges):
-    """`text` with its [format bits, start, length] ranges as markdown. Offsets count UTF-16
-    code units, since Reddit's editor is JavaScript."""
+def format_segments(text, ranges):
+    """`text` cut at its [format bits, start, length] ranges, as (substring, bits) pairs.
+    Offsets count UTF-16 code units, since Reddit's editor is JavaScript."""
     if not ranges:
-        return _esc(text)
+        yield text or "", 0
+        return
     units = text.encode("utf-16-le")
     size = len(units) // 2
     spans = [(int(f), max(int(s), 0), min(int(s) + int(n), size)) for f, s, n in ranges]
     cuts = sorted({0, size} | {c for _, s, e in spans for c in (s, e)})
-    out = []
     for a, b in zip(cuts, cuts[1:]):
-        raw = units[2 * a:2 * b].decode("utf-16-le", "replace")
         bits = 0
         for f, s, e in spans:
             if s <= a and b <= e:
                 bits |= f
+        yield units[2 * a:2 * b].decode("utf-16-le", "replace"), bits
+
+
+def _formatted(text, ranges):
+    """`text` with its format ranges as markdown."""
+    out = []
+    for raw, bits in format_segments(text, ranges):
         segment = raw if bits & 64 else _esc(raw)
         stripped = segment.strip()
         if bits and stripped:   # delimiters can't sit against whitespace

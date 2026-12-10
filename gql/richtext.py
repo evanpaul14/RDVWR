@@ -8,6 +8,8 @@ sends, so gql_posts escapes this once more)."""
 import html as html_lib
 import json
 
+from parsing.rtjson import format_segments
+
 # inline format bit -> tag, innermost first
 FORMATS = ((64, "code"), (32, "sup"), (8, "del"), (2, "em"), (1, "strong"))
 
@@ -17,21 +19,10 @@ def _esc(text):
 
 
 def _formatted(text, ranges):
-    """`text` with its [format bits, start, length] ranges as tags. Offsets count UTF-16 code
-    units, since Reddit's editor is JavaScript."""
-    if not ranges:
-        return _esc(text)
-    units = text.encode("utf-16-le")
-    size = len(units) // 2
-    spans = [(int(f), max(int(s), 0), min(int(s) + int(n), size)) for f, s, n in ranges]
-    cuts = sorted({0, size} | {c for _, s, e in spans for c in (s, e)})
+    """`text` with its format ranges as tags."""
     out = []
-    for a, b in zip(cuts, cuts[1:]):
-        segment = _esc(units[2 * a:2 * b].decode("utf-16-le", "replace"))
-        bits = 0
-        for f, s, e in spans:
-            if s <= a and b <= e:
-                bits |= f
+    for raw, bits in format_segments(text, ranges):
+        segment = _esc(raw)
         for bit, tag in FORMATS:
             if bits & bit:
                 segment = f"<{tag}>{segment}</{tag}>"
