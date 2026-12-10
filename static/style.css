@@ -500,17 +500,6 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
   padding:4px 8px; cursor:pointer; outline:none;
 }
 .time-filter:focus { border-color:var(--ac); }
-.scope-chip {
-  display:flex; align-items:center; gap:5px; margin-left:auto; padding:0 4px 0 12px;
-  border-left:1px solid var(--b);
-  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx2); letter-spacing:.04em;
-}
-.scope-chip-label { color:var(--ac); }
-.scope-chip-remove {
-  background:none; border:none; cursor:pointer; color:var(--tx3);
-  font-size:var(--fs-md); line-height:1; padding:2px 4px; transition:color .15s;
-}
-.scope-chip-remove:hover { color:var(--tx); }
 
 /* ── Sort tabs ───────────────────────────────────────────────────────────── */
 .sort-bar {
@@ -607,14 +596,6 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 
 /* ── Post card ───────────────────────────────────────────────────────────── */
 @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
-.feed-section-label {
-  display:flex; align-items:center; gap:8px; padding:4px 0 2px;
-  color:var(--tx3); font-size:var(--fs-xs); font-weight:500; letter-spacing:.02em;
-}
-.feed-section-label::before, .feed-section-label::after {
-  content:''; flex:1; height:1px; background:var(--b);
-}
-.feed-section-label span { white-space:nowrap; padding:0 6px; }
 .post {
   display:flex; flex-direction:column;
   background:var(--bg2); border:1px solid var(--b); border-radius:8px; overflow:hidden;
@@ -1200,10 +1181,6 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   display:flex; align-items:center; gap:12px; margin-bottom:20px;
 }
 .pv-divider-line { flex:1; height:1px; background:var(--b); }
-.pv-divider-label {
-  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.06em;
-  text-transform:uppercase; white-space:nowrap;
-}
 
 /* Comment tree in post view */
 .comment {
@@ -1629,8 +1606,6 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   .sort-bar .sidebar-toggle { display:none; }
   .sort-btn, .sidebar-toggle,
   .time-filter-wrap { flex-shrink:0; }
-  /* Scope chip: remove auto-margin so it appears right after nsfw toggle */
-  .scope-chip { flex-shrink:0; margin-left:6px; }
 
   /* ── Context info / sidebar ── */
   /* Stats get the full width beside the icon; the wiki/about/subscribe links go on a
@@ -2210,8 +2185,6 @@ a.scope-check-label { text-decoration:none; }
 .ns-about summary { list-style:none; cursor:pointer; padding:10px 0; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx2); letter-spacing:.04em; }
 .ns-about summary::-webkit-details-marker { display:none; }
 .ns-about .sidebar-section { margin:0; }
-.ns-poll { margin:0 16px 10px; }
-.ns-poll-opt { background:var(--bg3); border-radius:4px; padding:6px 10px; margin-bottom:4px; font-size:var(--fs-md); }
 .ns-nsfw-label { color:#ff5050; }
 /* Native <details> standing in for the JS click-to-reveal spoiler/NSFW veils
    (utils.js veilWrap); the NSFW label uses the JS veil label's #ff8080. */
@@ -2422,7 +2395,7 @@ details.comment:not([open]) > .comment-replies { display:none; }
 label.settings-action-btn { cursor:pointer; }
 .acct-msg { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
 .acct-edit { display:flex; flex-direction:column; gap:8px; margin:4px 0; }
-.acct-edit textarea, .acct-manage textarea { width:100%; box-sizing:border-box; font-family:var(--sans); font-size:14px; line-height:1.5; height:auto; word-break:normal; }
+.acct-edit textarea { width:100%; box-sizing:border-box; font-family:var(--sans); font-size:14px; line-height:1.5; height:auto; word-break:normal; }
 .acct-item { position:relative; }
 .acct-dots { position:absolute; top:8px; right:8px; z-index:5; width:26px; height:26px; background:none; border:none; color:var(--tx3); cursor:pointer; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; }
 .acct-dots:hover, .acct-dots[aria-expanded="true"] { color:var(--tx); }
@@ -2432,14 +2405,7 @@ label.settings-action-btn { cursor:pointer; }
 .acct-item > .acct-msg:empty { display:none; }
 .acct-danger-btn { background:#d64545; color:#fff; }
 .acct-menu-item.acct-danger { color:#ff6b6b; }
-.acct-manage { padding:6px 4px 0; display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
-.acct-manage details { font-family:var(--mono); font-size:var(--fs-xs); }
-.acct-manage details[open] { flex-basis:100%; }
-.acct-manage summary { cursor:pointer; color:var(--tx3); }
-.acct-manage summary:hover, .acct-link:hover { color:var(--tx); }
-.acct-manage form { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin-top:6px; }
-.acct-link { background:none; border:none; padding:0; cursor:pointer; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
-.acct-danger, .acct-link.acct-danger { color:#ff6b6b; }
+.acct-danger { color:#ff6b6b; }
 .acct-danger:hover { border-color:#ff6b6b; }
 .acct-more { display:block; margin:0 auto 24px; }
 
