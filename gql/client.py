@@ -44,6 +44,7 @@ def _valid_hashes(d):
 _hashes = json.loads(HASHES_FILE.read_text())
 _last_refresh = 0.0
 _last_dispatch = 0.0
+failing = {}   # operation -> why Reddit refused it last time (dropped once it answers again)
 
 
 def _refresh_hashes():
@@ -217,6 +218,40 @@ def _json_body(resp):
     return data if isinstance(data, dict) else {}
 
 
+def _rejected_variable(data):
+    """The variable Reddit refused (400 INVALID_INPUT), e.g. a new required one the app's
+    query gained in a release; None for any other failure."""
+    for e in data.get("errors") or []:
+        path = e.get("path") or []
+        if (e.get("extensions") or {}).get("code") == "INVALID_INPUT" and path[:1] == ["variable"]:
+            return ".".join(map(str, path[1:])) or "?"
+    return None
+
+
+def _error_text(data):
+    message = (data.get("errors") or [{}])[0].get("message")
+    bad_var = _rejected_variable(data)
+    return f"{message} (variable {bad_var})" if bad_var else message
+
+
+def _give_up(operation, resp, data, attempt):
+    """After a refused query: remember it for /healthz and scripts/check_gql.py, and heal a
+    rotated hash from GitHub. True when the caller should raise, False to retry with the
+    refreshed hashes. A WAF 403 or a rejected variable isn't a stale hash, so neither
+    refreshes nor dispatches the hash workflow (new hashes can't fix them)."""
+    bad_var = _rejected_variable(data)
+    if resp.status_code != 403:
+        failing[operation] = (f"Reddit rejects variable {bad_var}: the app's query changed, "
+                              "update the variables we send" if bad_var
+                              else f"HTTP {resp.status_code}: {_error_text(data)}")
+    if resp.status_code == 403 or bad_var:
+        return True
+    if attempt == 1 or not _refresh_hashes():
+        _dispatch_workflow()
+        return True
+    return False
+
+
 @budgeted
 def gql_query(operation, variables, timeout=15):
     """The response body of a persisted query, healing a rotated hash like fetch_gql_comments
@@ -230,12 +265,10 @@ def gql_query(operation, variables, timeout=15):
         errors = data.get("errors") or []
         if "data" in data and (not errors or all((e.get("extensions") or {}).get("code") == "NOT_FOUND"
                                                  for e in errors)):
+            failing.pop(operation, None)
             return data
-        log.warning("gql %s failed status=%s errors=%s", operation, resp.status_code,
-                    (errors or [{}])[0].get("message"))
-        if resp.status_code == 403 or attempt == 1 or not _refresh_hashes():
-            if resp.status_code != 403:   # a 403 is the WAF, not a rotated hash
-                _dispatch_workflow()
+        log.warning("gql %s failed status=%s errors=%s", operation, resp.status_code, _error_text(data))
+        if _give_up(operation, resp, data, attempt):
             raise RuntimeError(f"GraphQL {operation} failed")
 
 
@@ -257,12 +290,11 @@ def fetch_gql_comments(post_id, sort="confidence", after=None, comment_id=None, 
         resp = _post(body, timeout)
         data = _json_body(resp)
         if not data.get("errors") and (data.get("data") or {}).get("postInfoById"):
+            failing.pop("PostComments", None)
             break
         log.warning("gql comments failed post=%s status=%s errors=%s",
-                    post_id, resp.status_code, (data.get("errors") or [{}])[0].get("message"))
-        if resp.status_code == 403 or attempt == 1 or not _refresh_hashes():
-            if resp.status_code != 403:   # a 403 is the WAF, not a rotated hash
-                _dispatch_workflow()
+                    post_id, resp.status_code, _error_text(data))
+        if _give_up("PostComments", resp, data, attempt):
             raise RuntimeError("GraphQL comment fetch failed")
 
     by_id, roots, author_fullnames = {}, [], {}
@@ -308,12 +340,11 @@ def fetch_gql_user_about(username, timeout=10):
         resp = _post(body, timeout)
         data = _json_body(resp)
         if not data.get("errors") and "data" in data:
+            failing.pop("UserProfile", None)
             break
         log.warning("gql user about failed user=%s status=%s errors=%s",
-                    username, resp.status_code, (data.get("errors") or [{}])[0].get("message"))
-        if resp.status_code == 403 or attempt == 1 or not _refresh_hashes():
-            if resp.status_code != 403:   # a 403 is the WAF, not a rotated hash
-                _dispatch_workflow()
+                    username, resp.status_code, _error_text(data))
+        if _give_up("UserProfile", resp, data, attempt):
             raise RuntimeError("GraphQL user fetch failed")
     user = data["data"].get("redditorInfoByName")
     if not user:

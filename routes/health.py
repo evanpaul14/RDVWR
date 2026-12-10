@@ -50,7 +50,8 @@ def _oauth_state():
 def _gql_state():
     last = gql_client._last_refresh
     return {"hashes": len(gql_client._hashes),
-            "last_github_check_secs_ago": round(time.time() - last) if last else None}
+            "last_github_check_secs_ago": round(time.time() - last) if last else None,
+            "failing": dict(gql_client.failing)}
 
 
 def _cache_state():
@@ -80,6 +81,8 @@ def healthz():
         warnings.append("Reddit WAF cooldown active: upstream calls paused")
     if wafs["blocked_endpoints"]:
         warnings.append("endpoints skipped after WAF blocks: " + ", ".join(wafs["blocked_endpoints"]))
+    for operation, why in gql_client.failing.items():
+        warnings.append(f"GraphQL {operation} failing: {why}")
     body = {"status": "degraded" if degraded else "ok", "reasons": reasons, "warnings": warnings,
             "uptime_secs": round(time.time() - _STARTED), "commit": _COMMIT,
             "python": sys.version.split()[0], "oauth": oauth, "waf": wafs,

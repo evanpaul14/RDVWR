@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '0 4 * * *'  # daily at 4am UTC
   workflow_dispatch:
+    inputs:
+      force_check:
+        description: Run the Reddit check even when the hashes are unchanged
+        type: boolean
+        default: false
 
 jobs:
   update:
@@ -42,6 +47,15 @@ jobs:
         run: |
           pip install -r requirements-dev.txt
           python3 -m pytest tests/ -q
+
+      # A release can also add a required variable to a query, which no hash fixes: run
+      # every operation against Reddit with the variables we send, and keep the old
+      # (still-working) hashes if any is refused. Only when the hashes changed.
+      - name: Check the new hashes against Reddit
+        run: |
+          if [ "${{ inputs.force_check }}" = true ] || ! git diff --quiet gql/gql_hashes.json; then
+            python3 scripts/check_gql.py
+          fi
 
       - name: Commit if changed
         run: |
