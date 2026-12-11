@@ -39,6 +39,27 @@ export function observeRedgifsPrefetch(container) {
   });
 }
 
+// Reddit's mirror of a redgifs video sometimes has audio and sometimes not, so the
+// fallback badge stays hidden until the browser shows there is none:
+// Firefox (mozHasAudio) and Safari (audioTracks) know on load; Chrome only reveals
+// it by decoding no audio bytes over the first second or so of playback.
+function _noteMissingAudio(video, badge) {
+  const mark = () => {
+    if (!mediaDisposed(video)) badge.hidden = false;
+  };
+  video.addEventListener('loadeddata', () => {
+    if (video.mozHasAudio === false) mark();
+    else if (video.audioTracks && video.audioTracks.length === 0) mark();
+  }, { once: true });
+  if (!('webkitAudioDecodedByteCount' in video)) return;
+  const check = () => {
+    if (video.currentTime < 1.5) return;
+    video.removeEventListener('timeupdate', check);
+    if (video.webkitAudioDecodedByteCount === 0) mark();
+  };
+  video.addEventListener('timeupdate', check);
+}
+
 async function _buildRedgifsWrap(wrap) {
   const id = wrap.dataset.rgid;
   let data = _rgCache.get(id);
@@ -50,10 +71,12 @@ async function _buildRedgifsWrap(wrap) {
     if (fbHls || fbSrc) {
       wrap.dataset.hls = fbHls || '';
       wrap.dataset.src = fbSrc || '';
-      wrap.innerHTML = `<div class="rg-fallback-badge" title="Original video was removed from RedGifs — playing Reddit's mirrored copy, which has no audio">fallback · no audio</div><video controls preload="metadata" playsinline muted></video>`;
-      if (wrap.dataset.poster) wrap.querySelector('video').poster = wrap.dataset.poster;
-      setupHls(wrap.querySelector('video'), fbHls, fbSrc, null);
-      trackVideoMute(wrap.querySelector('video'));
+      wrap.innerHTML = `<div class="rg-fallback-badge" title="Original video was removed from RedGifs — playing Reddit's mirrored copy, which has no audio" hidden>fallback · no audio</div><video controls preload="metadata" playsinline muted></video>`;
+      const video = wrap.querySelector('video');
+      if (wrap.dataset.poster) video.poster = wrap.dataset.poster;
+      setupHls(video, fbHls, fbSrc, null);
+      trackVideoMute(video);
+      _noteMissingAudio(video, wrap.querySelector('.rg-fallback-badge'));
     } else {
       wrap.innerHTML = `<div class="rg-error">Could not load video</div>`;
     }
