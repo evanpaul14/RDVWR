@@ -42,6 +42,12 @@ function isMp4Preview(href) {
 const _gifVideo = src => `<video class="md-gif-video" src="${src}" autoplay loop muted playsinline></video>`;
 
 let _markedReady = false;
+function _isImagePath(href) {
+  let path;
+  try { path = new URL(href, 'http://x').pathname; } catch (_) { return false; }
+  return /\.(jpe?g|gif|png|webp|avif)$/i.test(path);
+}
+
 function _initMarked() {
   if (_markedReady) return;
   _markedReady = true;
@@ -82,7 +88,8 @@ function _initMarked() {
     const proxied = href && ((href.includes('preview.redd.it') || href.includes('external-preview.redd.it'))
       ? `${BASE}/api/img?url=${encodeURIComponent(href)}` : proxyMedia(href));
     // Unproxied image links stay plain links under the "link instead of embedding" setting.
-    if (href && /\.(jpe?g|gif|png|webp|avif)(\?|$)/i.test(href) && !(settings.linkExternalMedia && !isLocalUrl(proxied))) {
+    // Only the path counts: a search link like "?url=https://i.redd.it/x.jpeg" is not an image.
+    if (href && _isImagePath(href) && !(settings.linkExternalMedia && !isLocalUrl(proxied))) {
       const img = isMp4Preview(href) ? _gifVideo(proxied)
         : `<a href="${proxied}" target="_blank" rel="noopener"><img src="${proxied}" alt="" loading="lazy"></a>`;
       if (decodedText && decodedText !== href)
