@@ -516,9 +516,14 @@ class TestExtractPosts:
         assert extract_posts({"children": []}) == []
 
 
-def test_proxy_hls_drops_query():
+def test_proxy_hls_swaps_signed_query_for_subtitles():
     url = "https://v.redd.it/abc123/HLSPlaylist.m3u8?a=1&v=1&f=sd"
-    assert proxy_hls(url) == "/api/m/v.redd.it/abc123/HLSPlaylist.m3u8"
+    assert proxy_hls(url) == "/api/m/v.redd.it/abc123/HLSPlaylist.m3u8?f=hd%2CsubsAll"
+
+
+def test_proxy_hls_other_playlists_get_no_query():
+    url = "https://v.redd.it/abc123/CMAF_AUDIO_128.m3u8?a=1"
+    assert proxy_hls(url) == "/api/m/v.redd.it/abc123/CMAF_AUDIO_128.m3u8"
 
 
 def test_banner_url_drops_reddit_resize_query():

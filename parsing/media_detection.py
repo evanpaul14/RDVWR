@@ -78,19 +78,28 @@ def proxy_if_reddit_preview(url):
     return url
 
 
+# Asks v.redd.it to list the video's auto-generated subtitles (WebVTT) in its master
+# playlist; hls.js then offers them as a native text track (CC in the player controls).
+# `subsAll` alone is ignored: it only takes effect alongside a quality flag (sd or hd),
+# and neither changes the renditions listed.
+HLS_SUBS_QUERY = '?f=hd%2CsubsAll'
+
+
 def proxy_hls(url):
     """Always route v.redd.it HLS playlists through /api/m/, regardless of PROXY_MEDIA:
     hls.js loads segments/playlists via XHR, which the CSP's connect-src 'self' blocks
     for a direct cross-origin v.redd.it URL (unlike a plain <video src>, which only
     needs media-src). PROXY_MEDIA's own rewrite pass only fires for other hosts here.
 
-    The query string is dropped: v.redd.it can 403 playlist URLs carrying Reddit's
-    query (?a=...&v=1&f=sd) for minutes while the bare playlist plays fine."""
+    Reddit's query string is dropped: v.redd.it can 403 playlist URLs carrying its
+    signed query (?a=...&v=1&f=sd) for minutes while the bare playlist plays fine.
+    The master playlist gets HLS_SUBS_QUERY instead, which needs no signature."""
     if not url:
         return url
     parsed = urlparse(url)
     if parsed.hostname == 'v.redd.it':
-        return app_path(f"/api/m/{parsed.hostname}{parsed.path}")
+        query = HLS_SUBS_QUERY if parsed.path.endswith('/HLSPlaylist.m3u8') else ''
+        return app_path(f"/api/m/{parsed.hostname}{parsed.path}{query}")
     return url
 
 

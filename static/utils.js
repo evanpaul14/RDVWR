@@ -60,11 +60,16 @@ export function proxyMedia(url) {
 // media-src) — so HLS URLs we build ourselves (comment-embedded reddit videos) must
 // always go through /api/m/, unlike proxyMedia() above which is opt-in via PROXY_MEDIA.
 // Mirrors proxy_hls() in media_detection.py, which the API's own hls_url fields go through.
+const HLS_SUBS_QUERY = '?f=hd%2CsubsAll';
 export function proxyHls(url) {
   if (!url) return url;
   try {
     const u = new URL(url);
-    if (u.protocol === 'https:' && u.hostname === 'v.redd.it') return `${BASE}/api/m/${u.hostname}${u.pathname}${u.search}`;
+    if (u.protocol === 'https:' && u.hostname === 'v.redd.it') {
+      // Same as parsing/media_detection.proxy_hls: the master playlist asks for subtitles.
+      const search = u.pathname.endsWith('/HLSPlaylist.m3u8') ? HLS_SUBS_QUERY : u.search;
+      return `${BASE}/api/m/${u.hostname}${u.pathname}${search}`;
+    }
   } catch {}
   return url;
 }
