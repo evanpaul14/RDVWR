@@ -145,11 +145,19 @@ function unescapeBareUrlUnderscores(text) {
     (m, skip, url) => skip ? skip : url.replace(/\\_/g, '_'));
 }
 
+// Reddit's rich-text editor escapes a ">" typed at the start of a line, so a
+// quote the author meant ("\>text") shows on Reddit as a literal ">". Render it
+// as the quote it was meant to be; "\>!" stays literal (it isn't a spoiler).
+function unescapeLineQuotes(text) {
+  return text.replace(new RegExp(`(${_CODE_SKIP})|^( {0,3})\\\\>(?!!)`, 'gm'),
+    (m, skip, indent) => skip ? skip : `${indent}>`);
+}
+
 export function renderMd(text) {
   if (!text) return '';
   _initMarked();
   // An escaped "\>!" is literal text on Reddit, not a spoiler opener.
-  const processed = embedRedditCommentVideos(linkifyReddit(unescapeBareUrlUnderscores(text)))
+  const processed = embedRedditCommentVideos(linkifyReddit(unescapeLineQuotes(unescapeBareUrlUnderscores(text))))
     .replace(new RegExp(`(${_CODE_SKIP})|(?<!\\\\)>!([\\s\\S]*?)(?:!<|$)`, 'g'), (m, skip, inner) =>
       skip ? skip : `<span class="spoiler" role="button" tabindex="0">${inner}</span>`)
     // Backslash-escaped carets (e.g. "\^\^") are left alone so marked's own escape

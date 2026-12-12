@@ -128,3 +128,16 @@ def test_gfm_autolinks_reddit_comment_paths_and_image_link_captions():
     assert doc.select_one('.md-img-caption').get_text() == 'caption'
     assert len(doc.select('a[href="https://example.com/"]')) == 1
     assert not doc.select('a a')
+
+
+def test_escaped_line_start_quote_renders_as_blockquote():
+    # Reddit's rich-text editor escapes a typed ">" at line start.
+    doc = soup('\\>i don’t think so\n\nhow did you feel?')
+    assert doc.select_one('blockquote').get_text(strip=True) == 'i don’t think so'
+    assert '\\' not in doc.get_text()
+
+
+def test_escaped_quote_left_alone_mid_line_in_code_and_spoiler():
+    doc = soup('a \\> b\n\n`\\>x`\n\n\\>!not a spoiler')
+    assert doc.select_one('blockquote') is None
+    assert doc.select_one('code').get_text() == '\\>x'
