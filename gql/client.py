@@ -15,6 +15,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from parsing import drift
 from parsing.media_detection import clean_url
 from core.lang import lang_fields
 from reddit.client import _get_device, _record_ratelimit, fingerprint_blocked, is_fingerprint_block, SESSION
@@ -133,6 +134,9 @@ def _flair_parts(flair):
         return []
     return [{**p, "u": clean_url(p.get("u", ""))} if p.get("e") == "emoji" else p
             for p in parts if isinstance(p, dict)]
+
+
+GQL_COMMENT_FIELDS = ("id", "createdAt", "content", "authorInfo")
 
 
 def _comment(n, depth):
@@ -317,6 +321,7 @@ def fetch_gql_comments(post_id, sort="confidence", after=None, comment_id=None, 
             deleted = ({**_comment({"id": "", "createdAt": node.get("createdAt")}, entry.get("depth", 0)),
                         "body": "[removed]" if node.get("removedByCategory") else "[deleted]"}, siblings)
         elif node and node.get("__typename") == "Comment":
+            drift.note("gql_comment", node, GQL_COMMENT_FIELDS)
             c = _comment(node, entry.get("depth", 0))
             author_fullnames.setdefault(c["author"], (node.get("authorInfo") or {}).get("id"))
             by_id[c["id"]] = c

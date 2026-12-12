@@ -5,6 +5,7 @@ import html as html_lib
 from urllib.parse import quote as url_quote, urlparse, parse_qs
 from core.base_path import app_path
 from core.config import DISABLE_NSFW
+from parsing import drift
 from parsing.reddit_html import clean_reddit_html
 from parsing.rtjson import body_markdown
 
@@ -479,11 +480,18 @@ def process_post(p):
     }
 
 
-def extract_posts(listing):
+REST_POST_FIELDS = ("id", "title", "permalink", "created_utc", "subreddit", "author", "score", "num_comments")
+
+
+def extract_posts(listing, drift_source="rest_post"):
+    """process_post() each post child. `drift_source` names the listing's origin for
+    parsing.drift; None when the children were converted from another shape already."""
     posts = []
     for c in listing["children"]:
         if c.get("kind") != "t3" or c.get("data", {}).get("promoted"):
             continue
+        if drift_source:
+            drift.note(drift_source, c.get("data"), REST_POST_FIELDS)
         try:
             posts.append(process_post(c["data"]))
         except (KeyError, TypeError) as e:

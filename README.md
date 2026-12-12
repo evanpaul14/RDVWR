@@ -227,6 +227,8 @@ Set `REDDIT_LOGIN=1` to add a "Reddit account" section to settings. Reddit no lo
 
 It answers `200` normally and `503` with `"status": "degraded"` when the Redis cache is unreachable, or when OAuth has issued tokens before but none are currently valid. Tokens are minted on demand, so a freshly started server with none yet is still `ok`.
 
+`parsed` counts, per source (`rest_post`, `gql_post`, `rest_comment`, `gql_comment`, `archive_comment`), the items parsed in the last hour and how many lacked each field they should always carry. When most of at least 20 items lack one, `warnings` names it: Reddit has probably renamed or dropped that field, and the parsers are filling in blanks. Warnings don't change the status.
+
 ---
 
 # Credit

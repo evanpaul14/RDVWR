@@ -4,6 +4,7 @@ import re
 import time
 from curl_cffi.requests.exceptions import Timeout as RequestTimeout, ConnectionError as RequestConnectionError
 from flask import Blueprint, jsonify, request
+from parsing import drift
 from parsing.media_detection import process_post, _parse_awards
 from core.config import DISABLE_NSFW
 from core.lang import lang_fields
@@ -26,6 +27,9 @@ bp = Blueprint("comments", __name__)
 # Comments loaded per "load more" click for a stub that isn't a GraphQL cursor: each is
 # one GraphQL request, so the rest come back as another "load more".
 MORECHILDREN_BATCH = 10
+
+
+REST_COMMENT_FIELDS = ("id", "body", "author", "created_utc", "score")
 
 
 def _parse_comment_fields(d):
@@ -57,9 +61,10 @@ def _parse_comment_fields(d):
     }
 
 
-def _parse_comment_tree(c, author_fullnames):
+def _parse_comment_tree(c, author_fullnames, source="rest_comment"):
     """A listing child (comment or "more" stub) with its replies, recursively.
-    Records each author's fullname in `author_fullnames` for avatar lookup."""
+    Records each author's fullname in `author_fullnames` for avatar lookup. `source`
+    names where the tree came from, for parsing.drift."""
     d = c["data"]
     if c["kind"] == "more":
         return {
@@ -69,9 +74,10 @@ def _parse_comment_tree(c, author_fullnames):
             "count":    d.get("count", 0),
             "depth":    d.get("depth", 0),
         }
+    drift.note(source, d, REST_COMMENT_FIELDS)
     replies = []
     if d.get("replies") and isinstance(d["replies"], dict):
-        replies = [_parse_comment_tree(r, author_fullnames) for r in d["replies"]["data"]["children"]]
+        replies = [_parse_comment_tree(r, author_fullnames, source) for r in d["replies"]["data"]["children"]]
     comment = _parse_comment_fields(d)
     author_fullnames.setdefault(comment["author"], d.get("author_fullname"))
     comment["replies"] = replies
@@ -193,7 +199,7 @@ def _blocked_comments_fallback(post_id, comment_id):
     post_raw = _by_id_post(post_id)
     try:
         author_fullnames = {}
-        comments = [_parse_comment_tree(c, author_fullnames)
+        comments = [_parse_comment_tree(c, author_fullnames, "archive_comment")
                     for c in fetch_archived_comment_tree(post_id, comment_id)]
     except Exception as e:
         log.warning("archived comment tree failed post=%s: %s", post_id, e)
@@ -396,7 +402,7 @@ def _morechildren_by_id(post_id, children, sort, with_avatars):
     missing = [cid for cid in batch if cid not in found]
     if missing:
         try:
-            archived = [_parse_comment_tree(c, author_fullnames)
+            archived = [_parse_comment_tree(c, author_fullnames, "archive_comment")
                         for c in fetch_archived_comment_tree(post_id)]
             for cid in missing:
                 comment = _find_comment(archived, cid)

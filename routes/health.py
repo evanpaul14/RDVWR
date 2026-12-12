@@ -9,6 +9,7 @@ from gql import client as gql_client
 from core import cache
 from reddit import client as reddit_client
 from reddit import waf
+from parsing import drift
 
 bp = Blueprint("health", __name__)
 _STARTED = time.time()
@@ -83,10 +84,13 @@ def healthz():
         warnings.append("endpoints skipped after WAF blocks: " + ", ".join(wafs["blocked_endpoints"]))
     for operation, why in gql_client.failing.items():
         warnings.append(f"GraphQL {operation} failing: {why}")
+    # Fields Reddit used to send and now mostly doesn't: the parsers default them silently.
+    parsed = drift.drift_status()
+    warnings.extend(drift.drift_warnings(parsed))
     body = {"status": "degraded" if degraded else "ok", "reasons": reasons, "warnings": warnings,
             "uptime_secs": round(time.time() - _STARTED), "commit": _COMMIT,
             "python": sys.version.split()[0], "oauth": oauth, "waf": wafs,
-            "gql": _gql_state(), "cache": cache}
+            "gql": _gql_state(), "parsed": parsed, "cache": cache}
     resp = jsonify(body)
     resp.status_code = 503 if degraded else 200
     resp.headers["Cache-Control"] = "no-store"

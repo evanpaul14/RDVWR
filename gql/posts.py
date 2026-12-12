@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 from gql.client import gql_query, _flair_parts, _resolve_media
 from core.helpers import FEED_LIMIT, UpstreamError, feed_time, log
+from parsing import drift
 from parsing.media_detection import extract_posts
 
 MAX_FEED_PAGES = 5   # SDUI pages hold ~7-18 posts; stop once a request has FEED_LIMIT of them
@@ -99,8 +100,12 @@ def _video_fields(p, n, media):
                                             "height": dims.get("height"), "width": dims.get("width")}}
 
 
+GQL_POST_FIELDS = ("id", "postTitle", "permalink", "createdAt", "score", "commentCount")
+
+
 def gql_post_to_rest(n):
     """A PostsByIds post as the dict a REST listing child's `data` would hold."""
+    drift.note("gql_post", n, GQL_POST_FIELDS)
     media = n.get("media") or {}
     flair = n.get("flair") or {}
     try:
@@ -282,7 +287,7 @@ def posts_from_nodes(nodes):
             children.append({"kind": "t3", "data": gql_post_to_rest(n)})
         except (KeyError, TypeError, AttributeError) as e:
             log.warning("gql feed: skipping malformed post %s: %s", n.get("id"), e)
-    return extract_posts({"children": children})
+    return extract_posts({"children": children}, drift_source=None)
 
 
 def _sorted(sort, t):

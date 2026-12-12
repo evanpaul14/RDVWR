@@ -43,3 +43,11 @@ def _reset_waf_guard():
     waf._waf_hits.clear()
     waf._waf_endpoints.clear()
     waf._waf_until = 0.0
+
+
+@pytest.fixture(autouse=True)
+def _reset_drift():
+    """Each test starts with no parsed-field counts carried over."""
+    from parsing import drift
+    drift.reset()
+    yield

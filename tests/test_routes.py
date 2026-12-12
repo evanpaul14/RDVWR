@@ -2455,7 +2455,7 @@ def test_healthz_reports_state_without_secrets():
     d = r.get_json()
     assert d["status"] == "ok"
     assert set(d) == {"status", "reasons", "warnings", "uptime_secs", "commit", "python",
-                      "oauth", "waf", "gql", "cache"}
+                      "oauth", "waf", "gql", "parsed", "cache"}
     assert d["reasons"] == [] and isinstance(d["oauth"]["tokens"], list)
     assert set(d["waf"]) == {"cooling", "cooldown_secs_left", "blocked_endpoints"}
     assert d["cache"]["backend"] == "memory"
