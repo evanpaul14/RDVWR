@@ -1,3 +1,4 @@
+import json
 import os
 import time
 import random
@@ -5,6 +6,7 @@ import threading
 import uuid as _uuid_mod
 import base64
 import logging
+from pathlib import Path
 from core.config import REDDIT_OAUTH
 from reddit.budget import budgeted, request as budget_request, remaining, backoff
 from curl_cffi import requests as cffi_requests
@@ -42,39 +44,11 @@ USER_TOKEN_PROVIDER = None
 
 # ── Reddit OAuth spoofing ─────────────────────────────────────────────────────
 
-# Real Android app builds from the last couple of months (taken from
-# Nachtalb/redlib's generated oauth_resources.rs). An old build on a fresh
-# token is an easy outlier for Reddit to flag, so keep this list recent.
-_ANDROID_APP_VERSIONS = [
-    "Version 2026.42.0/Build 2642021",
-    "Version 2026.42.0/Build 2642020",
-    "Version 2026.42.0/Build 2642001",
-    "Version 2026.41.0/Build 2641081",
-    "Version 2026.41.0/Build 2641080",
-    "Version 2026.41.0/Build 2641021",
-    "Version 2026.40.0/Build 2640091",
-    "Version 2026.40.0/Build 2640090",
-    "Version 2026.40.0/Build 2640041",
-    "Version 2026.40.0/Build 2640011",
-    "Version 2026.39.1/Build 2639070",
-    "Version 2026.39.0/Build 2639041",
-    "Version 2026.39.0/Build 2639040",
-    "Version 2026.39.0/Build 2639031",
-    "Version 2026.39.0/Build 2639021",
-    "Version 2026.39.0/Build 2639001",
-    "Version 2026.38.0/Build 2638050",
-    "Version 2026.38.0/Build 2638001",
-    "Version 2026.37.0/Build 2637051",
-    "Version 2026.37.0/Build 2637050",
-    "Version 2026.37.0/Build 2637021",
-    "Version 2026.36.0/Build 2636090",
-    "Version 2026.36.0/Build 2636081",
-    "Version 2026.35.0/Build 2635091",
-    "Version 2026.35.0/Build 2635071",
-    "Version 2026.35.0/Build 2635001",
-    "Version 2026.34.0/Build 2634011",
-    "Version 2026.33.2/Build 2633220",
-]
+# Recent Android app builds, newest first. Kept up to date by
+# scripts/update_app_versions.py (run daily by the GraphQL hash workflow on the APK it
+# downloads), which drops builds older than a few months. An old build on a fresh
+# token is an easy outlier for Reddit to flag.
+_ANDROID_APP_VERSIONS = json.loads((Path(__file__).parent / "android_versions.json").read_text())
 _REDDIT_ANDROID_CLIENT_ID = "ohXpoqrZYub1kg"
 # `MANUFACTURER;MODEL`, as the app sends it in Device-Name (from Nachtalb/redlib).
 _ANDROID_DEVICES = [

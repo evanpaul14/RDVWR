@@ -43,6 +43,11 @@ jobs:
       - name: Extract hashes
         run: python3 scripts/update_gql_hash.py $(find apk -name '*.apk')
 
+      # The OAuth devices claim to be recent app builds (reddit/android_versions.json):
+      # add this release and drop builds a few months old.
+      - name: Update app versions
+        run: python3 scripts/update_app_versions.py $(find apk -name '*.apk')
+
       - name: Tests
         run: |
           pip install -r requirements-dev.txt
@@ -61,6 +66,6 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add gql/gql_hashes.json
-          git diff --cached --quiet || git commit -m "Update GraphQL query hashes"
+          git add gql/gql_hashes.json reddit/android_versions.json
+          git diff --cached --quiet || git commit -m "Update GraphQL query hashes and app versions"
           git push

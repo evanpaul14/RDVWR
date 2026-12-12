@@ -11,7 +11,7 @@ from unittest.mock import patch, MagicMock
 from reddit import client as app_module
 from reddit import waf
 import re
-from reddit.client import _OAuthDevice, _CFFI_PROFILES, _ANDROID_APP_VERSIONS, _supported_profiles
+from reddit.client import _OAuthDevice, _CFFI_PROFILES, _supported_profiles
 
 
 class TestOAuthDeviceInit:
@@ -83,10 +83,6 @@ class TestNeedsRefresh:
 
 
 class TestIdentityPool:
-    def test_only_recent_app_builds(self):
-        for v in _ANDROID_APP_VERSIONS:
-            assert v.startswith("Version 2026.")
-
     def test_android_os_is_recent(self):
         for _ in range(50):
             d = _OAuthDevice()
