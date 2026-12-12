@@ -1114,7 +1114,8 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 .pv-meta a:hover { color:var(--ac); }
 /* Set by postview.js when the full row would wrap; the no-JS page uses a width guess. */
 .pv-meta.pv-meta-compact { gap:4px 9px; align-items:center; }
-.pv-meta-compact .pv-lbl, .pv-meta-compact .author-flair { display:none; }
+/* The action words stay: if the row still wraps, postview.js moves the actions under the post. */
+.pv-meta-compact > :not(.pv-actions) .pv-lbl, .pv-meta-compact .author-flair { display:none; }
 @media (max-width:680px) {
   .pv-meta-ns { gap:4px 9px; align-items:center; }
   .pv-meta-ns .pv-lbl, .pv-meta-ns .author-flair { display:none; }

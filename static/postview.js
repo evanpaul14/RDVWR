@@ -59,8 +59,9 @@ function buildDownloadBtn(p) {
 }
 
 // ── Meta row fit ──────────────────────────────────────────────────────────────
-// The meta row shows labels ("share", "% upvoted"…) and poster flair while it fits
-// on one line; once it would wrap, .pv-meta-compact drops them to icons only.
+// The meta row shows labels ("% upvoted"…) and poster flair while it fits on one
+// line; once it would wrap, .pv-meta-compact drops them. The action words are kept:
+// on desktop the actions move under the post instead if the row still wraps.
 function _wraps(el) {
   // On desktop the action line sits in the row as display:contents, so its links count as the row's own.
   const kids = [...el.children].flatMap(k => k.classList.contains('pv-actions') ? [...k.children] : [k])
@@ -71,8 +72,13 @@ function _wraps(el) {
 }
 
 function _fit(el) {
+  placePvActions();
   el.classList.remove('pv-meta-compact');
-  if (_wraps(el)) el.classList.add('pv-meta-compact');
+  if (!_wraps(el)) return;
+  el.classList.add('pv-meta-compact');
+  // Compact keeps the action words; if the row still can't hold them on one line,
+  // desktop puts the actions under the post as phones do, rather than dropping the words.
+  if (!_phoneMq.matches && _wraps(el)) placePvActions(true);
 }
 
 let _metaObserver = null;
@@ -88,7 +94,8 @@ function fitPvMeta(el) {
     _fit(el);
   });
   _metaObserver.observe(el);
-  new MutationObserver((_, mo) => { if (!el.isConnected) mo.disconnect(); else _fit(el); })
+  // _fit moves the action line in and out of the row; drop those records so it doesn't re-trigger itself.
+  new MutationObserver((_, mo) => { if (!el.isConnected) mo.disconnect(); else { _fit(el); mo.takeRecords(); } })
     .observe(el, { childList: true, subtree: true, characterData: true });
 }
 
@@ -97,13 +104,14 @@ const postView    = document.getElementById('post-view');
 const pvContent   = document.getElementById('pv-content');
 
 // ── Action line placement ─────────────────────────────────────────────────────
-// Desktop keeps the post's actions in the meta row; phones show them on their own
+// Desktop keeps the post's actions in the meta row while they fit there with their
+// words (_fit passes under=true when they don't); phones show them on their own
 // line under the post. One element is moved rather than two rendered, so download
 // placeholders (found by querySelector) and save state stay single.
 const _phoneMq = matchMedia('(max-width:680px)');
-function placePvActions() {
+function placePvActions(under = false) {
   const actions = pvContent.querySelector('.pv-actions');
-  const slot = pvContent.querySelector(_phoneMq.matches ? '.pv-slot-under' : '.pv-slot-meta');
+  const slot = pvContent.querySelector(under || _phoneMq.matches ? '.pv-slot-under' : '.pv-slot-meta');
   if (actions && slot && actions.nextElementSibling !== slot) slot.before(actions);
 }
 _phoneMq.addEventListener?.('change', placePvActions);
