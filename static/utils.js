@@ -297,13 +297,12 @@ export function renderPoll(poll) {
 const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
-// The name before a link domain's TLD: blog.example.com -> example.
+// A link domain without its subdomains: blog.example.com -> example.com.
 export function domainName(domain) {
   const parts = String(domain || '').replace(/^www\./, '').split('.');
-  if (parts.length < 2) return parts[0];
   // bbc.co.uk, abc.net.au: the suffix is two labels
   const twoPart = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|net|org|gov|edu|ac)$/.test(parts.at(-2));
-  return parts.at(twoPart ? -3 : -2);
+  return parts.slice(twoPart ? -3 : -2).join('.');
 }
 
 // Where there is no measuring (minimal rows), long domains are cut by length

@@ -137,14 +137,14 @@ _IMAGE_DOMAIN_RE = re.compile(r'^i\.\w')
 
 
 def short_domain(domain):
-    """A long link domain cut down to the name before its TLD (utils.js shortDomain)."""
+    """A long link domain without its subdomains (utils.js shortDomain)."""
     host = (domain or '').removeprefix('www.')
     parts = host.split('.')
-    if len(host) <= 24 or len(parts) < 2:
+    if len(host) <= 24:
         return host
     # bbc.co.uk, abc.net.au: the suffix is two labels
     two_part = len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in ('co', 'com', 'net', 'org', 'gov', 'edu', 'ac')
-    return parts[-3 if two_part else -2]
+    return '.'.join(parts[-3 if two_part else -2:])
 
 
 def link_domain(p):

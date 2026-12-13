@@ -1,5 +1,5 @@
 // A card footer stays on one line: a link domain that doesn't fit is swapped for
-// the name before its TLD (data-short, from render.js).
+// one without its subdomains (data-short, from render.js).
 
 function _fit(right) {
   const text = right.querySelector('.ext-link span');
