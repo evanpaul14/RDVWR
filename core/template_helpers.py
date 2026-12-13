@@ -136,6 +136,17 @@ _EMBED_KEYS = ('is_video', 'imgur_album_id')
 _IMAGE_DOMAIN_RE = re.compile(r'^i\.\w')
 
 
+def short_domain(domain):
+    """A long link domain cut down to the name before its TLD (utils.js shortDomain)."""
+    host = (domain or '').removeprefix('www.')
+    parts = host.split('.')
+    if len(host) <= 24 or len(parts) < 2:
+        return host
+    # bbc.co.uk, abc.net.au: the suffix is two labels
+    two_part = len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in ('co', 'com', 'net', 'org', 'gov', 'edu', 'ac')
+    return parts[-3 if two_part else -2]
+
+
 def link_domain(p):
     """The outside site a link post points to, for the footer's domain link (render.js
     domainHtml), or None for self posts and Reddit-hosted media."""
@@ -342,7 +353,7 @@ def nojs_url():
 
 
 def register(app):
-    for f in (timeago, fmtnum, fmtdate, fmtdatetime, isodatetime, usable_bg, author_flair_color, md, mdtext, mdbody):
+    for f in (timeago, fmtnum, fmtdate, fmtdatetime, isodatetime, usable_bg, author_flair_color, md, mdtext, mdbody, short_domain):
         app.add_template_filter(f)
     for fn in (is_bot, link_domain, is_article, article_url, local_media_url, links_out_media, media_link):
         app.add_template_global(fn)

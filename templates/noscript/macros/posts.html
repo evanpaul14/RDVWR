@@ -225,7 +225,7 @@
       {{ awards(p.awards) }}
     </div>
     <div class="footer-right">
-      {%- if domain %}<a class="ext-link" href="{{ p.url }}" target="_blank" rel="noopener">{{ domain }} &#8599;</a>{% endif %}
+      {%- if domain %}<a class="ext-link" href="{{ p.url }}" target="_blank" rel="noopener" title="{{ domain }}"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M7 1h4m0 0v4m0-4L5.5 6.5M1 3h3.5M1 9h10M1 6h1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{ domain | short_domain }}</span></a>{% endif %}
       <a class="comments-link" href="{{ post_path(p) }}">
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14 8c0 3.314-2.686 6-6 6a6.03 6.03 0 0 1-2.83-.706L2 14l.706-3.17A6.03 6.03 0 0 1 2 8c0-3.314 2.686-6 6-6s6 2.686 6 6Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         {{ p.num_comments | fmtnum }} comments
@@ -246,7 +246,7 @@
   <div class="post post-minimal" data-post-id="{{ p.id }}">
     <div class="min-score"><svg width="8" height="6" viewBox="0 0 10 7" fill="none" aria-hidden="true"><path d="M5 1L9 6H1L5 1Z" style="fill:var(--up)"/></svg>{{ p.score | fmtnum }}</div>
     <div class="min-body">
-      <div class="min-title-row">{{ badges(p, short=True) }}<a class="min-title{{ ' min-title-self' if p.is_self }}" href="{{ post_path(p) }}">{{ p.title }}</a>{% if domain %} <a class="min-domain" href="{{ p.url }}" target="_blank" rel="noopener">({{ domain }})</a>{% endif %}</div>
+      <div class="min-title-row">{{ badges(p, short=True) }}<a class="min-title{{ ' min-title-self' if p.is_self }}" href="{{ post_path(p) }}">{{ p.title }}</a>{% if domain %} <a class="min-domain" href="{{ p.url }}" target="_blank" rel="noopener" title="{{ domain }}">({{ domain | short_domain }})</a>{% endif %}</div>
       <div class="min-meta">
         {%- if show_sub %}<a class="min-sub" href="/r/{{ p.subreddit }}">r/{{ p.subreddit }}</a> &middot; {% endif -%}
         {% if p.author == '[deleted]' %}<span class="min-author">u/[deleted]</span>{% else %}<a class="min-author" href="/user/{{ p.author }}">u/{{ p.author }}</a>{% endif %}{% if p.distinguished %} {{ distinguished(p) }}{% endif %} &middot; {{ time_ago(p.created_utc, p.edited_utc) }} &middot; <a class="min-comments" href="{{ post_path(p) }}">{{ p.num_comments | fmtnum }} comments</a>

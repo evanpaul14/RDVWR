@@ -296,3 +296,13 @@ export function renderPoll(poll) {
 // Visitors who ask the OS for less motion get instant scrolling and no autoplaying gifs.
 const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
+
+// A long link domain is cut down to the name before its TLD (core/template_helpers.py short_domain).
+export function shortDomain(domain) {
+  const host = String(domain || '').replace(/^www\./, '');
+  const parts = host.split('.');
+  if (host.length <= 24 || parts.length < 2) return host;
+  // bbc.co.uk, abc.net.au: the suffix is two labels
+  const twoPart = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|net|org|gov|edu|ac)$/.test(parts.at(-2));
+  return parts.at(twoPart ? -3 : -2);
+}
