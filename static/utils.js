@@ -297,12 +297,18 @@ export function renderPoll(poll) {
 const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
-// A long link domain is cut down to the name before its TLD (core/template_helpers.py short_domain).
-export function shortDomain(domain) {
-  const host = String(domain || '').replace(/^www\./, '');
-  const parts = host.split('.');
-  if (host.length <= 24 || parts.length < 2) return host;
+// The name before a link domain's TLD: blog.example.com -> example.
+export function domainName(domain) {
+  const parts = String(domain || '').replace(/^www\./, '').split('.');
+  if (parts.length < 2) return parts[0];
   // bbc.co.uk, abc.net.au: the suffix is two labels
   const twoPart = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|net|org|gov|edu|ac)$/.test(parts.at(-2));
   return parts.at(twoPart ? -3 : -2);
+}
+
+// Where there is no measuring (minimal rows), long domains are cut by length
+// (core/template_helpers.py short_domain).
+export function shortDomain(domain) {
+  const host = String(domain || '').replace(/^www\./, '');
+  return host.length <= 24 ? host : domainName(host);
 }

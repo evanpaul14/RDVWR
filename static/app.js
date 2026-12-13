@@ -1,5 +1,6 @@
 import './csrf.js';
 import { initMediaCleanup } from './media-lifecycle.js';
+import { initDomainFit } from './domain-fit.js';
 import { state } from './state.js';
 import { initVotes } from './vote.js';
 import { initAccountLink } from './account.js';
@@ -47,6 +48,7 @@ updateFeedsBtn();
 initAutocomplete(subInput, pvSubInput, navigate, mobileSearchInput);
 initCardHibernation(feed);
 initMediaCleanup(document.body);
+initDomainFit(document.body);
 initKeyboard({ navigate, feed, pvContent, postView, subInput, settingsPanel, closeSettingsPanel, closeLightbox, refreshFeed: retryFeedLoad });
 // A settings restore link (/settings/restore?data=…, see backup.js): show home with the
 // settings panel open on the import box, prefilled, so nothing changes until confirmed.

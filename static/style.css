@@ -828,6 +828,10 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
 .meta-item.link { text-decoration:none; cursor:pointer; transition:color .15s; background:none; border:none; padding:0; font:inherit; color:inherit; }
 .meta-item.link:hover { color:var(--ac); }
 .footer-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+/* With a link domain, this half takes what's left of the line and the domain
+   gives way, instead of the whole half wrapping under the score. */
+.footer-right:has(.ext-link) { flex:1 1 210px; min-width:0; justify-content:flex-end; }
+.footer-right > :not(.ext-link) { flex-shrink:0; white-space:nowrap; }
 .comments-link {
   font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3);
   background:none; border:none; padding:0; cursor:pointer;
@@ -853,7 +857,7 @@ body:has(#post-view.open, #lightbox.open, #settings-panel.open) { overflow:hidde
   min-width:0; white-space:nowrap;
 }
 .ext-link svg { flex-shrink:0; }
-.ext-link span { max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+.ext-link span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .ext-link:hover { color:var(--ac); }
 
 /* ── Markdown ────────────────────────────────────────────────────────────── */

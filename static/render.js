@@ -1,4 +1,4 @@
-import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, renderDistinguished, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE, shortDomain } from './utils.js';
+import { userLink, escHtml, veilWrap, fmtNum, fmtDate, fmtDateTime, timeAgo, timeTag, setActiveButton, renderFlair, renderAwards, renderAuthorFlair, renderDistinguished, ANIM_DELAY_STEP, ANIM_DELAY_MAX, proxyMedia, proxyHls, realMediaUrl, isLocalUrl, BASE, shortDomain, domainName } from './utils.js';
 import { mediaHtmlCard, mediaHtmlFull, linksOutMedia, mediaLinkHref, mediaLinkDomain, galleryMini } from './media.js';
 import { isVisited } from './visited.js';
 import { rememberPost, saveBtnHtml } from './saved.js';
@@ -376,7 +376,7 @@ export function renderPost(p, idx, showSub=false) {
   const linksOut = linksOutMedia(p);
   const extHref = linksOut ? mediaLinkHref(p) : p.url;
   const extDomain = linksOut ? mediaLinkDomain(p) : p.domain;
-  const domainHtml = linksOut || (!p.is_self && p.domain && !p.domain.startsWith('self.') && !p.domain.endsWith('redd.it') && !_isVReddIt(p.url) && !isGalleryUrl) ? `<a class="ext-link" href="${escHtml(extHref)}" target="_blank" rel="noopener" title="${escHtml(extDomain)}"><svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M7 1h4m0 0v4m0-4L5.5 6.5M1 3h3.5M1 9h10M1 6h1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${escHtml(shortDomain(extDomain))}</span></a>` : '';
+  const domainHtml = linksOut || (!p.is_self && p.domain && !p.domain.startsWith('self.') && !p.domain.endsWith('redd.it') && !_isVReddIt(p.url) && !isGalleryUrl) ? `<a class="ext-link" href="${escHtml(extHref)}" target="_blank" rel="noopener" title="${escHtml(extDomain)}"><svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M7 1h4m0 0v4m0-4L5.5 6.5M1 3h3.5M1 9h10M1 6h1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-short="${escHtml(domainName(extDomain))}">${escHtml(extDomain)}</span></a>` : '';
   const subHtml = showSub ? `<a class="post-sub-link" href="${BASE}/r/${sub}" data-nav="/r/${sub}">r/${sub}</a>` : '';
   const metaTop = (subHtml || tags) ? `<div class="post-meta-top">${subHtml}${tags}</div>` : '';
   const titleLink = `<a class="${titleClass}" href="${BASE}/r/${sub}/comments/${id}" data-nav="/r/${sub}/comments/${id}">${escHtml(p.title)}</a>`;
