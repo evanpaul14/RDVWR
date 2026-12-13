@@ -20,7 +20,7 @@ from parsing.media_detection import clean_url
 from core.lang import lang_fields
 from reddit.client import _get_device, _record_ratelimit, fingerprint_blocked, is_fingerprint_block, SESSION
 from reddit.waf import note_waf_block, waf_blocked_response, waf_cooling
-from core.helpers import log
+from core.helpers import bot_fields, log
 
 GQL_URL = "https://gql-fed.reddit.com/"
 GQL_ACCEPT = "multipart/mixed;deferSpec=20220824, application/graphql-response+json, application/json"
@@ -154,6 +154,7 @@ def _comment(n, depth):
     return {
         "id":                    n["id"].removeprefix("t1_"),
         "author":                author.get("name") or "[deleted]",
+        **bot_fields(author.get("name"), author.get("accountType")),
         "body":                  _body,
         "body_html":             "",
         "score":                 n.get("score") or 0,

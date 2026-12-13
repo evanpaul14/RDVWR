@@ -89,15 +89,6 @@ def author_flair_color(bg, preference):
     return '#fff' if light >= dark else '#1a1a1a'
 
 
-# Matches render.js's bot detection for auto-collapsing comments: "bot" at the end of
-# the name, at its start, or next to a separator/digit (so not e.g. "Robotics").
-_BOT_NAME_RE = re.compile(r'(?:^|[_\-\d])bot(?:[_\-\d]|$)|bot$', re.I)
-
-
-def is_bot(author):
-    return bool(author and _BOT_NAME_RE.search(author))
-
-
 _EXT_MEDIA_IMG_RE = re.compile(rf'(<a class="{EXTERNAL_MEDIA_CLASS}"[^>]*>)<img src="([^"]*)"[^>]*></a>')
 
 
@@ -355,7 +346,7 @@ def nojs_url():
 def register(app):
     for f in (timeago, fmtnum, fmtdate, fmtdatetime, isodatetime, usable_bg, author_flair_color, md, mdtext, mdbody, short_domain):
         app.add_template_filter(f)
-    for fn in (is_bot, link_domain, is_article, article_url, local_media_url, links_out_media, media_link):
+    for fn in (link_domain, is_article, article_url, local_media_url, links_out_media, media_link):
         app.add_template_global(fn)
     app.add_template_global(download_url)
     app.add_template_global(local_reddit_path)

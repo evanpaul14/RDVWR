@@ -199,9 +199,12 @@ class TestTemplateHelpers:
         assert download_url({"id": "x", "preview_img": "https://example.com/a.jpg"}) is None
 
     def test_is_bot(self):
-        from core.template_helpers import is_bot
-        assert is_bot("RemindMeBot") and is_bot("bot_2000")
-        assert not is_bot("Robotics")
+        from core.helpers import bot_fields
+        both, collapse, neither = [{"is_bot": b, "bot_chip": c} for b, c in ((True, True), (True, False), (False, False))]
+        assert bot_fields("AutoModerator") == bot_fields("my_bot_2000") == both
+        assert bot_fields("RemindMeBot") == bot_fields("UnderwaterRobot") == bot_fields("bot_2000") == collapse
+        assert bot_fields("flair-helper", "APP") == bot_fields("ukbot-nicolabot", "APP") == both
+        assert bot_fields("Robotics") == bot_fields("flair-helper", "USER") == bot_fields(None) == neither
 
 
 # ── Pages ─────────────────────────────────────────────────────────────────────

@@ -479,12 +479,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
     }
 
     const isDeleted = !c.body || c.body==='[deleted]' || c.body==='[removed]';
-    const isAutoMod = c.author === 'AutoModerator';
     const isStickied = c.stickied;
-    // Match 'bot' at end of name, at start, or adjacent to separators/_/digits.
-    // Avoids false positives like "Robotics" (bot mid-word after alpha) — Scunthorpe problem.
-    const isBotUser = c.author && /(?:^|[_\-\d])bot(?:[_\-\d]|$)|bot$/i.test(c.author);
-    const startCollapsed = isAutoMod || isBotUser;
     const isOP    = postAuthor && postAuthor !== '[deleted]' && (!isDeleted || c.restored) && c.author === postAuthor;
     const isMod   = c.distinguished === 'moderator';
     const permalinkHref = `/r/${escHtml(sub)}/comments/${escHtml(postId)}/_/${escHtml(c.id)}`;
@@ -499,9 +494,9 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
       }
     }
 
-    return `<div class="comment${isDeleted?' comment-deleted':''}${c.restored?' comment-restored':''}${startCollapsed?' collapsed':''}${isStickied?' comment-stickied':''}" data-depth="${depth}">
+    return `<div class="comment${isDeleted?' comment-deleted':''}${c.restored?' comment-restored':''}${c.is_bot?' collapsed':''}${isStickied?' comment-stickied':''}" data-depth="${depth}">
       <div class="comment-header">
-        <button class="comment-collapse" aria-label="${startCollapsed?'Expand':'Collapse'} comment" aria-expanded="${!startCollapsed}">${startCollapsed?'+':'−'}</button>
+        <button class="comment-collapse" aria-label="${c.is_bot?'Expand':'Collapse'} comment" aria-expanded="${!c.is_bot}">${c.is_bot?'+':'−'}</button>
         ${!isDeleted && settings.showAvatars && settings.layout !== 'minimal' ? (
           'author_icon' in c
             ? (c.author_icon ? `<img class="comment-avatar" src="${escHtml(c.author_icon)}" alt="" loading="lazy">` : '')
@@ -509,6 +504,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
         ) : ''}
         ${userLink(c.author, `comment-author${isMod?' is-mod':''}`)}
         ${renderDistinguished(c)}
+        ${c.bot_chip ? '<span class="comment-bot">BOT</span>'       : ''}
         ${isOP       ? '<span class="comment-op">OP</span>'         : ''}
         ${isStickied ? '<span class="badge badge-sticky">📌 stickied</span>' : ''}
         ${renderAuthorFlair(c)}

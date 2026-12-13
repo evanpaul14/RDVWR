@@ -2439,6 +2439,12 @@ class TestGqlCommentScores:
         from gql import client as gql_client
         assert gql_client._comment(self._node(score=None), 0)["score"] == 0
 
+    def test_gql_app_account_is_a_bot(self):
+        from gql import client as gql_client
+        app_node = self._node(authorInfo={"name": "flair-helper", "accountType": "APP"})
+        assert gql_client._comment(app_node, 0)["is_bot"] is True
+        assert gql_client._comment(self._node(), 0)["is_bot"] is False
+
     def test_hidden_score_flag(self):
         from gql import client as gql_client
         assert gql_client._comment(self._node(isScoreHidden=True), 0)["score_hidden"] is True

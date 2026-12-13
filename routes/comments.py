@@ -16,7 +16,7 @@ from reddit.archive import (fetch_archived_comment_tree, fetch_archived_post, fe
 from gql.client import fetch_gql_comments, decode_cursor, CURSOR_PREFIX
 from gql.posts import fetch_gql_post
 from core.cache import fetch_cache, CACHE_TTL_FEED, cached_json, server_cache
-from core.helpers import (api_errors, COMMENTS_LIMIT, SUBREDDIT_RE, POST_ID_RE, COMMENT_ID_RE,
+from core.helpers import (api_errors, bot_fields, COMMENTS_LIMIT, SUBREDDIT_RE, POST_ID_RE, COMMENT_ID_RE,
     validate_params, hydrate_linked_posts, is_waf_block, parallel, GqlFirst, UpstreamError, log)
 from core.config import COMMENT_SORTS
 from routes.subreddit import _subreddit_error_state
@@ -38,6 +38,7 @@ def _parse_comment_fields(d):
     return {
         "id":                    d["id"],
         "author":                d.get("author", "[deleted]"),
+        **bot_fields(d.get("author")),
         "body":                  body_markdown(d.get("body", "")),
         # Only for bodies without markdown (see process_post's selftext_html).
         "body_html":             clean_reddit_html(d.get("body_html")) if not d.get("body") else "",
@@ -447,7 +448,8 @@ def fetch_restored_comments(ids, timeout=15):
     except Exception as e:
         log.warning("archived comment restore failed ids=%s: %s", ids[:100], e)
         raise UpstreamError("Couldn't reach the archive", 502)
-    return {cid: {**c, **(lang_fields(c["body"]) if c["body"] else {})} for cid, c in found.items()}
+    return {cid: {**c, **bot_fields(c["author"]), **(lang_fields(c["body"]) if c["body"] else {})}
+            for cid, c in found.items()}
 
 
 _GONE_BODIES = ("", "[deleted]", "[removed]")
@@ -464,9 +466,10 @@ def restore_deleted(comments, restored):
         c = {**c, "replies": restore_deleted(c.get("replies") or [], restored)}
         r = restored.get(c["id"])
         if r and c.get("author") == "[deleted]" and r["author"] != "[deleted]":
-            c.update(author=r["author"], restored=True)
+            c.update(author=r["author"], restored=True, **bot_fields(r["author"]))
         if r and r["body"] and c.get("body", "") in _GONE_BODIES:
-            c.update(r, author=c["author"], restored=True, body_html="")
+            c.update(r, author=c["author"], restored=True, body_html="",
+                     is_bot=c.get("is_bot", False), bot_chip=c.get("bot_chip", False))
         out.append(c)
     return out
 

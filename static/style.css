@@ -1226,6 +1226,10 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   font-family:var(--mono); font-size:var(--fs-xs); font-weight:600; letter-spacing:.04em;
   color:#fff; background:#ff585b; padding:1px 4px; border-radius:2px; flex-shrink:0;
 }
+.comment-bot {
+  font-family:var(--mono); font-size:var(--fs-xs); font-weight:600; letter-spacing:.04em;
+  color:var(--bg); background:var(--tx3); padding:1px 4px; border-radius:2px; flex-shrink:0;
+}
 .comment-author.is-mod { color:#46d160; }
 .author-flair {
   font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.04em;

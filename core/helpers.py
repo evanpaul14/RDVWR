@@ -92,6 +92,22 @@ class UpstreamError(Exception):
         return cls(f"Reddit returned {status_code}", status_code)
 
 
+# "bot" at the end of a name, at its start, or next to a separator/digit (so not e.g. "Robotics").
+_BOT_NAME_RE = re.compile(r'(?:^|[_\-\d])bot(?:[_\-\d]|$)|bot$', re.I)
+
+
+def bot_fields(author, account_type=None):
+    """A comment's bot flags. `is_bot` starts it collapsed: Reddit marks the account as an
+    app (only GraphQL says), or its name looks like a bot's. `bot_chip` labels it BOT, which
+    a name starting or ending with
+    "bot" isn't enough for ("Robot" and "Botanist" do too)."""
+    name = author or ""
+    known = account_type == "APP" or name == "AutoModerator"
+    is_bot = known or bool(_BOT_NAME_RE.search(name))
+    edge = name.lower().startswith("bot") or name.lower().endswith("bot")
+    return {"is_bot": is_bot, "bot_chip": known or (is_bot and not edge)}
+
+
 def parallel(*fns):
     """Run each zero-arg callable in its own thread and return results in order."""
     # Each thread runs in a copy of this context so the request (and with it the local

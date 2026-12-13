@@ -34,12 +34,13 @@
     {%- set is_mod = c.distinguished == 'moderator' -%}
     {%- set is_op = post.author and post.author != '[deleted]' and (not deleted or c.restored) and c.author == post.author -%}
     {%- set permalink = '/r/' ~ post.subreddit ~ '/comments/' ~ post.id ~ '/_/' ~ c.id -%}
-    <details class="comment{% if deleted %} comment-deleted{% endif %}{% if c.stickied %} comment-stickied{% endif %}" data-depth="{{ depth }}"{% if not (c.author == 'AutoModerator' or is_bot(c.author)) %} open{% endif %}>
+    <details class="comment{% if deleted %} comment-deleted{% endif %}{% if c.stickied %} comment-stickied{% endif %}" data-depth="{{ depth }}"{% if not c.is_bot %} open{% endif %}>
       <summary class="comment-header">
         {% if ns.show_avatars and ns.layout != 'minimal' and c.author_icon %}<img class="comment-avatar" src="{{ c.author_icon }}" alt="" loading="lazy">{% endif %}
         {% if c.author == '[deleted]' %}<span class="comment-author">[deleted]</span>{% else %}<a class="comment-author{% if is_mod %} is-mod{% endif %}" href="/user/{{ c.author }}">{{ c.author }}</a>{% endif %}
         {%- if is_mod %}<span class="comment-mod">MOD</span>{% endif -%}
         {%- if c.distinguished == 'admin' %}<span class="comment-admin">ADMIN</span>{% endif -%}
+        {%- if c.bot_chip %}<span class="comment-bot">BOT</span>{% endif -%}
         {%- if is_op %}<span class="comment-op">OP</span>{% endif -%}
         {%- if c.stickied %}<span class="badge badge-sticky">&#128204; stickied</span>{% endif -%}
         {{ posts.author_flair(c) }}
