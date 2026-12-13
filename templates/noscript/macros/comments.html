@@ -52,6 +52,7 @@
           {%- else %} <a class="restore-btn" href="{{ permalink }}?{{ {'sort': sort, 'restore': 1} | urlencode }}" title="Open this comment with its original author and text from the Arctic Shift archive">restore</a>{% endif -%}
         {%- endif %}
         {{ posts.awards(c.awards) }}
+        {%- if not depth %} <a class="comment-reddit" href="https://www.reddit.com{{ permalink }}" target="_blank" rel="noopener" title="Open thread on Reddit">&#8599; reddit</a>{% endif %}
       </summary>
       <div class="comment-body md">{% if deleted %}<em>[deleted]</em>{% else %}{{ c.body | mdbody(c.body_html) }}{% endif %}</div>
       {%- if page.original and page.original.kind == 'comment' and page.original.id == c.id %}{{ posts.edit_diff(page.original) }}{% endif %}

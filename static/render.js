@@ -520,6 +520,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
         ${isDeleted || c.author === '[deleted]' ? restoreBtnHtml(c.id) : ''}
         ${c.restored ? ARCHIVED_MARK : ''}
         ${renderAwards(c.awards)}
+        ${depth ? '' : `<a class="comment-reddit" href="https://www.reddit.com${permalinkHref}" target="_blank" rel="noopener" title="Open thread on Reddit">↗ reddit</a>`}
       </div>
       <div class="comment-body md">${isDeleted?'<em>[deleted]</em>':renderMd(c.body)}</div>
       ${isDeleted ? '' : commentActionsHtml(c.id)}

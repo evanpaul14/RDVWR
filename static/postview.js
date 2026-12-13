@@ -668,7 +668,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('click', e => {
-  const link = e.target.closest('#pv-open, .pv-act-reddit');
+  const link = e.target.closest('#pv-open, .pv-act-reddit, .comment-reddit');
   if (!link) return;
   const href = link.getAttribute('href');
   if (!href || href === '#') { e.preventDefault(); return; }
