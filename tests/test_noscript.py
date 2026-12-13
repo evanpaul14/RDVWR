@@ -200,10 +200,10 @@ class TestTemplateHelpers:
 
     def test_is_bot(self):
         from core.helpers import bot_fields
-        both, collapse, neither = [{"is_bot": b, "bot_chip": c} for b, c in ((True, True), (True, False), (False, False))]
-        assert bot_fields("AutoModerator") == bot_fields("my_bot_2000") == both
-        assert bot_fields("RemindMeBot") == bot_fields("UnderwaterRobot") == bot_fields("bot_2000") == collapse
-        assert bot_fields("flair-helper", "APP") == bot_fields("ukbot-nicolabot", "APP") == both
+        app, collapse, neither = [{"is_bot": b, "is_app": a} for b, a in ((True, True), (True, False), (False, False))]
+        for name in ("AutoModerator", "RemindMeBot", "bot_2000", "UnderwaterRobot"):
+            assert bot_fields(name) == collapse
+        assert bot_fields("flair-helper", "APP") == bot_fields("ukbot-nicolabot", "APP") == app
         assert bot_fields("Robotics") == bot_fields("flair-helper", "USER") == bot_fields(None) == neither
 
 

@@ -469,7 +469,7 @@ def restore_deleted(comments, restored):
             c.update(author=r["author"], restored=True, **bot_fields(r["author"]))
         if r and r["body"] and c.get("body", "") in _GONE_BODIES:
             c.update(r, author=c["author"], restored=True, body_html="",
-                     is_bot=c.get("is_bot", False), bot_chip=c.get("bot_chip", False))
+                     is_bot=c.get("is_bot", False), is_app=c.get("is_app", False))
         out.append(c)
     return out
 

@@ -504,7 +504,7 @@ export function renderCommentTree(comments, depth=0, sub='', postId='', postAuth
         ) : ''}
         ${userLink(c.author, `comment-author${isMod?' is-mod':''}`)}
         ${renderDistinguished(c)}
-        ${c.bot_chip ? '<span class="comment-bot">BOT</span>'       : ''}
+        ${c.is_app ? '<span class="comment-bot">BOT</span>'       : ''}
         ${isOP       ? '<span class="comment-op">OP</span>'         : ''}
         ${isStickied ? '<span class="badge badge-sticky">📌 stickied</span>' : ''}
         ${renderAuthorFlair(c)}

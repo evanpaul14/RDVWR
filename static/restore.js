@@ -20,8 +20,8 @@ export function withRestored(c) {
   const r = restoredById.get(c.id);
   if (!r) return c;
   let out = c;
-  if (c.author === '[deleted]' && r.author && r.author !== '[deleted]') out = { ...out, author: r.author, is_bot: r.is_bot, bot_chip: r.bot_chip, restored: true };
-  if (r.body && GONE_BODIES.includes(c.body ?? '')) out = { ...out, ...r, author: out.author, is_bot: out.is_bot, bot_chip: out.bot_chip, restored: true, body_html: '' };
+  if (c.author === '[deleted]' && r.author && r.author !== '[deleted]') out = { ...out, author: r.author, is_bot: r.is_bot, is_app: r.is_app, restored: true };
+  if (r.body && GONE_BODIES.includes(c.body ?? '')) out = { ...out, ...r, author: out.author, is_bot: out.is_bot, is_app: out.is_app, restored: true, body_html: '' };
   return out;
 }
 

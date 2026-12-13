@@ -97,15 +97,12 @@ _BOT_NAME_RE = re.compile(r'(?:^|[_\-\d])bot(?:[_\-\d]|$)|bot$', re.I)
 
 
 def bot_fields(author, account_type=None):
-    """A comment's bot flags. `is_bot` starts it collapsed: Reddit marks the account as an
-    app (only GraphQL says), or its name looks like a bot's. `bot_chip` labels it BOT, which
-    a name starting or ending with
-    "bot" isn't enough for ("Robot" and "Botanist" do too)."""
-    name = author or ""
-    known = account_type == "APP" or name == "AutoModerator"
-    is_bot = known or bool(_BOT_NAME_RE.search(name))
-    edge = name.lower().startswith("bot") or name.lower().endswith("bot")
-    return {"is_bot": is_bot, "bot_chip": known or (is_bot and not edge)}
+    """A comment's bot flags. `is_app` (Reddit marks the account as an app, which only
+    GraphQL says) labels it BOT. `is_bot` starts it collapsed: an app, AutoModerator, or a
+    name that looks like a bot's, too much of a guess to label."""
+    is_app = account_type == "APP"
+    is_bot = is_app or author == "AutoModerator" or bool(_BOT_NAME_RE.search(author or ""))
+    return {"is_bot": is_bot, "is_app": is_app}
 
 
 def parallel(*fns):

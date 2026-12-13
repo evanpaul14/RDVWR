@@ -40,7 +40,7 @@
         {% if c.author == '[deleted]' %}<span class="comment-author">[deleted]</span>{% else %}<a class="comment-author{% if is_mod %} is-mod{% endif %}" href="/user/{{ c.author }}">{{ c.author }}</a>{% endif %}
         {%- if is_mod %}<span class="comment-mod">MOD</span>{% endif -%}
         {%- if c.distinguished == 'admin' %}<span class="comment-admin">ADMIN</span>{% endif -%}
-        {%- if c.bot_chip %}<span class="comment-bot">BOT</span>{% endif -%}
+        {%- if c.is_app %}<span class="comment-bot">BOT</span>{% endif -%}
         {%- if is_op %}<span class="comment-op">OP</span>{% endif -%}
         {%- if c.stickied %}<span class="badge badge-sticky">&#128204; stickied</span>{% endif -%}
         {{ posts.author_flair(c) }}
