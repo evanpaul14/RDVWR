@@ -326,6 +326,19 @@ class TestProcessPost:
         result = process_post(p)
         assert result["tiktok_id"] == "7123456789012345678"
 
+    @pytest.mark.parametrize("src,expected", [
+        ("https://www.youtube.com/embed/OcFWjL50Jrg?feature=oembed", "OcFWjL50Jrg"),
+        ("https://www.youtube.com/embed/videoseries?list=PL123", None),
+    ])
+    def test_youtube_id_from_oembed(self, src, expected):
+        wrapper = "https://www.redditmedia.com/mediaembed/abc123"
+        result = process_post(_post(
+            secure_media_embed={"media_domain_url": wrapper},
+            secure_media={"oembed": {"html": f'<iframe width="356" height="200" src="{src}"></iframe>'}},
+        ))
+        assert result["youtube_id"] == expected
+        assert result["embed_url"] == (None if expected else wrapper)
+
     # Generic embed
 
     def test_generic_embed_url(self):

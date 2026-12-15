@@ -38,6 +38,8 @@ def filter_nsfw(posts):
     return [p for p in posts if not p.get('over_18')]
 
 YOUTUBE_RE      = re.compile(r'(?:youtube\.com/watch.*?[?&]v=|youtu\.be/|youtube\.com/shorts/)([a-zA-Z0-9_-]{11})')
+# The player inside an oEmbed iframe; "videoseries" is a playlist player, not a video id.
+YOUTUBE_EMBED_RE = re.compile(r'youtube(?:-nocookie)?\.com/embed/(?!videoseries)([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])')
 REDGIFS_RE      = re.compile(r'redgifs\.com/(?:watch|ifr|embed)/([a-zA-Z0-9]+)|redgifs\.com[^"]*[?&]id=([a-zA-Z0-9]+)', re.I)
 TWEET_RE        = re.compile(r'(?:twitter|x)\.com/\w+/status/(\d+)', re.I)
 TIKTOK_RE       = re.compile(r'tiktok\.com/player/v1/(\d+)', re.I)
@@ -334,15 +336,17 @@ def _media(p):
         preview_img = gallery[0]["url"]
 
     redgifs_id = extract_redgifs_id(url)
+    oembed_html = ((p.get("secure_media") or {}).get("oembed") or {}).get("html", "")
     media = {
         "preview_img":   proxy_if_reddit_preview(preview_img),
         "thumb_url":     proxy_if_reddit_preview(thumb_url),
         "gallery":       gallery,
         "redgifs_id":    redgifs_id,
         **_reddit_video(p, redgifs_id),
-        "youtube_id":    _first_group(YOUTUBE_RE, url),
+        # Self posts have the video only in the oEmbed: Reddit's wrapper page for it is a fixed 356x200.
+        "youtube_id":    _first_group(YOUTUBE_RE, url) or _first_group(YOUTUBE_EMBED_RE, oembed_html),
         "streamable_id": _first_group(STREAMABLE_RE, url),
-        "tiktok_id":     _first_group(TIKTOK_RE, ((p.get("secure_media") or {}).get("oembed") or {}).get("html", "")),
+        "tiktok_id":     _first_group(TIKTOK_RE, oembed_html),
     }
 
     # Streamin: real video clips (not silent loops) — play like a regular video, not an
