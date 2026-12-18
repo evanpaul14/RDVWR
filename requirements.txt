@@ -6,9 +6,9 @@ flask-compress==1.26
 brotli==1.2.1   # also imported directly by core/static_compress.py
 orjson==3.13.0
 selectolax==1.0.2
-curl-cffi==0.17.0
+curl-cffi==0.17.1
 gunicorn==27.0.1
 redis==8.2.0
 wenmode==0.15.3
 py3langid==0.4.0
-idna==3.21
+idna==3.22
