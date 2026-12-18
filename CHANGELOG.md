@@ -8,6 +8,8 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-17
+
 - A post whose comments every source returns empty now says "Reddit returned no comments" instead of a 403 block message.
 - The post view's meta row (votes, time, "view original", actions) is vertically aligned.
 
