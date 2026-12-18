@@ -1,0 +1,20 @@
+# Changelog
+
+Versions follow [semver](https://semver.org): major for breaking changes to settings, URLs or
+environment variables, minor for new features, patch for fixes. The version lives in `VERSION`;
+cut a release with `python scripts/release.py patch|minor|major`.
+
+Add a line under **Unreleased** with each user-visible change.
+
+## Unreleased
+
+## 1.0.0 - 2026-12-17
+
+First versioned release, covering everything built since the project began in May 2026.
+
+- Single-page Reddit viewer: feeds, posts, threaded comments, search, user profiles, wiki, live threads and RSS.
+- Media: galleries, Reddit HLS video with synced audio, redgifs, YouTube, Streamable, Imgur albums, lightbox and downloads.
+- GraphQL-first upstream access with REST fallback, OAuth device rotation, WAF cooldown and a `/healthz` probe.
+- Server-rendered pages with a full no-JS fallback and cookie-based settings.
+- Logged-in account actions: voting, joining, commenting and posting.
+- Visitor settings, filters, custom theme and settings backup codes.
