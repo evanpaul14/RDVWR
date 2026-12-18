@@ -71,6 +71,10 @@ Styles: `style.css` (dark theme, flexbox/grid, no framework).
 - `IntersectionObserver` pauses off-screen GIF `<video>` elements
 - `visited.js`: `markVisited()` / `isVisited()` / `clearVisited()`, capped at 2000 IDs
 
+## Versioning and releases
+
+`VERSION` (semver, read by `core/version.py`, `/healthz` reports it plus `build`, the `git describe` of what's running, so every deploy is identifiable without a release) and `CHANGELOG.md` are the release record. Deploys are frequent and don't each get a release: tag only milestones (a feature, a batch of changes, a weekly checkpoint). Add a line under `## Unreleased` for each user-visible change. To release: `python scripts/release.py patch|minor|major` (bumps `VERSION`, dates the changelog section, commits, tags `vX.Y.Z`), then `git push --follow-tags`; `.github/workflows/release.yml` publishes the GitHub release from that changelog section.
+
 ## After Making a Change
 
 - If any `.js` module was edited, rebuild the bundle before committing: `npx esbuild static/app.js --bundle --minify --outfile=static/app.bundle.js`
