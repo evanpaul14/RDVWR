@@ -149,8 +149,10 @@ function unescapeBareUrlUnderscores(text) {
 // quote the author meant ("\>text") shows on Reddit as a literal ">". Render it
 // as the quote it was meant to be; "\>!" stays literal (it isn't a spoiler).
 function unescapeLineQuotes(text) {
-  return text.replace(new RegExp(`(${_CODE_SKIP})|^( {0,3})\\\\>(?!!)`, 'gm'),
-    (m, skip, indent) => skip ? skip : `${indent}>`);
+  // Reddit ends such a quote at the line break; markdown would otherwise pull the
+  // following lines in as lazy continuation, so close it with a blank line.
+  return text.replace(new RegExp(`(${_CODE_SKIP})|^( {0,3})\\\\>(?!!)([^\\n]*)(\\n(?![ \\t]*(?:\\n|$)| {0,3}\\\\?>))?`, 'gm'),
+    (m, skip, indent, rest, nl) => skip ? skip : `${indent}>${rest}${nl ? '\n\n' : ''}`);
 }
 
 export function renderMd(text) {

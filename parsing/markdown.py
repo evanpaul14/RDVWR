@@ -89,7 +89,7 @@ _wen.register_renderer_handlers({'html': {'image': _image, SuperscriptNode.type:
 _SPOILER = re.compile(r'(```[\s\S]*?```|`[^`]*`)|(?<!\\)>!([\s\S]*?)(?:!<|$)')
 # renderMd's unescapeLineQuotes: a line-start "\>" from Reddit's rich-text
 # editor is a quote the author meant, so render it as one ("\>!" stays literal).
-_ESCAPED_QUOTE = re.compile(r'(```[\s\S]*?```|`[^`]*`)|^( {0,3})\\>(?!!)', re.M)
+_ESCAPED_QUOTE = re.compile(r'(```[\s\S]*?```|`[^`]*`)|^( {0,3})\\>(?!!)([^\n]*)(\n(?![ \t]*(?:\n|$)| {0,3}\\?>))?', re.M)
 _CODE_OR_URL = re.compile(r'(```[\s\S]*?```|`[^`]*`)|(https?://\S+)')
 
 
@@ -98,6 +98,6 @@ def render_markdown(text):
         return ''
     # Match renderMd's fix for Reddit's escaped underscores in bare URLs.
     text = _CODE_OR_URL.sub(lambda m: m[1] if m[1] is not None else m[2].replace(r'\_', '_'), text)
-    text = _ESCAPED_QUOTE.sub(lambda m: m[1] if m[1] is not None else m[2] + '>', text)
+    text = _ESCAPED_QUOTE.sub(lambda m: m[1] if m[1] is not None else m[2] + '>' + m[3] + ('\n\n' if m[4] else ''), text)
     text = _SPOILER.sub(lambda m: m[1] if m[1] is not None else '<span class="md-spoiler-text">' + m[2] + '</span>', text)
     return sanitize_reddit_html(_wen.render(text))
