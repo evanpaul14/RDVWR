@@ -3,9 +3,11 @@
 VERSION is the release version: the single line in the VERSION file at the repo root. Bump it
 with `python scripts/release.py`, not by hand.
 BUILD identifies what is actually running: `git describe` on a checkout, e.g. `1.2.0-14-g5e0a932`
-(14 commits past v1.2.0), or just `1.2.0` exactly on the tag. Without git (the Docker image) it is VERSION."""
+(14 commits past v1.2.0), or just `1.2.0` exactly on the tag. In the Docker image, which has no git, it is the APP_BUILD build arg, else VERSION."""
 import os
 import subprocess
+
+from core.config import APP_BUILD
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,4 +30,4 @@ def _describe(fallback):
 
 
 VERSION = _read()
-BUILD = _describe(VERSION)
+BUILD = APP_BUILD or _describe(VERSION)

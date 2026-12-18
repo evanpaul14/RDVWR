@@ -37,3 +37,15 @@ def test_healthz_reports_version():
     body = app.test_client().get("/healthz").get_json()
     assert body["version"] == VERSION
     assert body["build"] == BUILD and BUILD.startswith(VERSION.split(".")[0])
+
+
+def test_app_build_env_overrides_describe(monkeypatch):
+    import importlib
+    import core.config
+    import core.version
+    monkeypatch.setattr(core.config, "APP_BUILD", "9.9.9-3-gabc1234")
+    try:
+        assert importlib.reload(core.version).BUILD == "9.9.9-3-gabc1234"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(core.version)

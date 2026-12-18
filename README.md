@@ -102,7 +102,13 @@ cd RDVWR
 docker compose up -d --build
 ```
 
-Serves on port 8002. Set any of the [environment variables](#environment-variables) in the environment (or a `.env` file) to pass them through. Reddit login cookies are kept in the `rdvwr-data` volume so they survive rebuilds.
+To have `/healthz` report the exact build (the image has no `.git`), pass it in when building:
+
+```bash
+APP_BUILD=$(git describe --tags --match 'v[0-9]*' | sed 's/^v//') APP_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build
+```
+
+Without them it reports the release version only. Serves on port 8002. Set any of the [environment variables](#environment-variables) in the environment (or a `.env` file) to pass them through. Reddit login cookies are kept in the `rdvwr-data` volume so they survive rebuilds.
 
 ## Running from source
 

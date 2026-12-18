@@ -7,6 +7,7 @@ import time
 from flask import Blueprint, jsonify
 from gql import client as gql_client
 from core import cache
+from core.config import APP_COMMIT
 from core.version import BUILD, VERSION
 from reddit import client as reddit_client
 from reddit import waf
@@ -26,7 +27,7 @@ def _commit():
         return None
 
 
-_COMMIT = _commit()
+_COMMIT = APP_COMMIT or _commit()
 
 
 def _num(v):

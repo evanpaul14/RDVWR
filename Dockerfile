@@ -23,6 +23,10 @@ COPY templates/ templates/
 # container's first start.
 RUN python -c "from core import langmodel; langmodel.load()"
 
+# Shown by /healthz; set by the build (see docker-compose.yml), since the image has no .git.
+ARG APP_BUILD=""
+ARG APP_COMMIT=""
+ENV APP_BUILD=$APP_BUILD APP_COMMIT=$APP_COMMIT
 ENV PYTHONUNBUFFERED=1
 # Reddit login cookies live here; mount a volume on /data to keep them across rebuilds.
 ENV REDDIT_LOGIN_FILE=/data/.reddit_login.json

@@ -107,6 +107,11 @@ BASE_PATH = os.environ.get('BASE_PATH', '').strip().strip('/')
 PROXY_MEDIA = os.environ.get('PROXY_MEDIA', '0') == '1'
 # Share cache and rate-limit state across processes through Redis; unset keeps it in-process.
 REDIS_URL = os.environ.get('REDIS_URL', '').strip()
+
+# What the running build is, for /healthz. The Docker image has no .git, so the build passes
+# `git describe` and the short commit in (see the Dockerfile ARGs); both stay empty otherwise.
+APP_BUILD = os.environ.get('APP_BUILD', '').strip()
+APP_COMMIT = os.environ.get('APP_COMMIT', '').strip()
 # Requests per client IP per minute (0 turns the bucket off); see core/ratelimit.py.
 RATE_LIMIT = int_env('RATE_LIMIT', 600)
 RATE_LIMIT_DOWNLOADS = int_env('RATE_LIMIT_DOWNLOADS', 20)

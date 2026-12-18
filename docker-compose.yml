@@ -1,6 +1,10 @@
 services:
   rdvwr:
-    build: .
+    build:
+      context: .
+      args:
+        APP_BUILD: ${APP_BUILD:-}
+        APP_COMMIT: ${APP_COMMIT:-}
     ports:
       - "8002:8002"
     environment:
