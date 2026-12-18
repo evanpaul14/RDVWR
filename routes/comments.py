@@ -194,6 +194,10 @@ def _gql_comments(post_id, comment_id, sort):
 BLOCKED_COMMENTS_MSG = "Reddit is blocking comment loading right now (403)"
 
 
+class _NoCommentsFound(UpstreamError):
+    """GraphQL and the archive both answered, with no comments for a post that counts some."""
+
+
 def _blocked_comments_fallback(post_id, comment_id):
     """(post_raw, comments, author_fullnames) when Reddit's WAF blocks the comment endpoint
     and GraphQL failed too: the post from by_id, the tree from the Arctic Shift archive."""
@@ -206,8 +210,9 @@ def _blocked_comments_fallback(post_id, comment_id):
         log.warning("archived comment tree failed post=%s: %s", post_id, e)
         raise UpstreamError(BLOCKED_COMMENTS_MSG, 403)
     if not comments and not comment_id and post_raw.get("num_comments"):
-        # The archive hasn't caught up with a fresh post; don't present that as "no comments".
-        raise UpstreamError(BLOCKED_COMMENTS_MSG, 403)
+        # Not "no comments" (the count says otherwise) and not a block either: every source
+        # that answered had nothing, so the comments were likely removed.
+        raise _NoCommentsFound("Reddit returned no comments", 502)
     return post_raw, comments, author_fullnames
 
 
@@ -284,8 +289,16 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
                 post_raw, comments, author_fullnames = _blocked_comments_fallback(post_id, comment_id)
             except Exception as archive_err:
                 log.warning("archived comments failed post=%s: %s", post_id, archive_err)
-                post_raw, comments, author_fullnames = _listing_comments(
-                    subreddit, post_id, comment_id, sort, timeout)
+                try:
+                    post_raw, comments, author_fullnames = _listing_comments(
+                        subreddit, post_id, comment_id, sort, timeout)
+                except UpstreamError as listing_err:
+                    if not isinstance(archive_err, _NoCommentsFound):
+                        raise
+                    # The listing is WAF-blocked for our tokens; the empty answers are what
+                    # we know, so report those instead of the block.
+                    log.warning("listing comments failed post=%s: %s", post_id, listing_err)
+                    post_raw, comments, author_fullnames = _by_id_post(post_id), [], {}
     except Exception as e:
         # The post and its comments load independently: when the combined fetch fails,
         # still show the post (via by_id) and report the comments as failed.
@@ -302,8 +315,8 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
         # Every source came back empty though Reddit counts comments: say so rather than
         # "No comments yet". (They may all have been removed, so this is no hard error.)
         n = post_raw["num_comments"]
-        comments_error = (f"Reddit sent no comments, though it counts {n} on this post. "
-                          "They may have been removed, or Reddit failed to send them.")
+        comments_error = (f"Reddit returned no comments, though it counts {n} on this post. "
+                          "They may have been removed.")
     post     = process_post(post_raw)
     if post_raw.get("_archived"):
         post["archived"] = True   # recovered from the archive: Reddit no longer has it
