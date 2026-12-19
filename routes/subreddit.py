@@ -16,6 +16,7 @@ from core.cache import fetch_cache, CACHE_TTL_FEED, CACHE_TTL_SUBREDDIT, cached_
 from core.helpers import (api_errors, FEED_LIMIT, SUBREDDIT_RE, USERNAME_RE, POST_ID_RE, MULTINAME_RE,
     add_time_param, feed_time, fetch_posts_by_id, validate_params,
     hydrate_linked_posts, is_waf_block, log, parallel, GqlFirst, UpstreamError)
+from core.lang import lang_fields
 from core.config import FEED_SORTS, POPULAR_REGIONS
 
 bp = Blueprint("subreddit", __name__)
@@ -279,6 +280,12 @@ def get_posts(subreddit):
 @fetch_cache(CACHE_TTL_FEED)
 @budgeted
 def fetch_about(subreddit, timeout=10):
+    """_fetch_about plus `lang`, the detected language of the sidebar text (drives the translate button)."""
+    about = _fetch_about(subreddit, timeout)
+    return {**about, **lang_fields(about.get("sidebar") or about.get("description") or "")}
+
+
+def _fetch_about(subreddit, timeout):
     """A subreddit's header info. `sidebar` is the raw markdown the JS sidebar renders;
     `sidebar_html` is Reddit's pre-rendered, sanitized copy for the noscript page.
     The weekly counts and ranking only come from GraphQL, fetched alongside REST's answer.

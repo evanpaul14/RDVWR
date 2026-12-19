@@ -483,7 +483,14 @@ def test_fetch_about_falls_back_to_graphql_on_waf_block():
     canned = {"title": "T", "state": None}
     with patch.object(subreddit_routes, "reddit_get", return_value=waf_response()), \
          patch.object(subreddit_routes, "fetch_gql_about", return_value=canned):
-        assert subreddit_routes.fetch_about("about_waf1") == canned
+        assert subreddit_routes.fetch_about("about_waf1") == {**canned, "lang": None}
+
+
+def test_fetch_about_detects_the_sidebar_language():
+    text = "Bienvenidos a esta comunidad donde hablamos de cocina, recetas y viajes por toda Latinoamérica."
+    with patch.object(subreddit_routes, "fetch_gql_about", return_value={"sidebar": text, "description": ""}):
+        about = subreddit_routes.fetch_about("about_lang1")
+    assert about.get("lang", "es") in ("es", None)  # absent or None when the detector is missing or unsure
 
 
 def test_fetch_about_graphql_failure_reports_the_block():

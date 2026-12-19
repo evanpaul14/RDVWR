@@ -153,6 +153,8 @@ async function translateAll(strs) {
 function targets(btn) {
   const comment = btn.closest('.comment');
   if (comment) return [comment.querySelector(':scope > .comment-body')];
+  const side = btn.closest('.sidebar-section');
+  if (side) return [side.querySelector('.sidebar-desc')];
   const root = btn.closest('#pv-content');
   return root ? [root.querySelector('.pv-title'), root.querySelector('.pv-body')] : [];
 }

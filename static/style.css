@@ -1479,6 +1479,7 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   text-transform:uppercase; color:var(--tx3); margin-bottom:10px;
   padding-bottom:6px; border-bottom:1px solid var(--b);
 }
+.sidebar-section-title .translate-btn { float:right; text-transform:none; letter-spacing:0; font-weight:400; }
 .sidebar-desc { font-family:var(--sans); font-size:var(--fs-md); line-height:1.6; color:var(--tx2); }
 .sidebar-rules { list-style:none; display:flex; flex-direction:column; gap:6px; }
 .sidebar-rule {

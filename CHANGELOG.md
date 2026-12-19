@@ -9,6 +9,7 @@ Add a line under **Unreleased** with each user-visible change.
 ## Unreleased
 
 - Fixed the image viewer on mobile: the image no longer covers the close button.
+- The subreddit sidebar's About section has a translate button.
 
 ## 1.0.1 - 2026-12-17
 

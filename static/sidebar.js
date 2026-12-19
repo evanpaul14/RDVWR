@@ -1,6 +1,7 @@
 import { escHtml, fmtNum, fmtDate, timeAgo, BASE } from './utils.js';
 import { renderMd, waitForMdLibs } from './render.js';
 import { getAbout } from './about-cache.js';
+import { translateBtnHtml } from './translate.js';
 
 // Reddit subreddit/user/live/post/wiki links open in the app (links.js intercepts them);
 // anything else opens in a new tab.
@@ -102,7 +103,7 @@ export async function toggleSidebar(sub) {
     let html = '';
     if (about.description) {
       html += `<div class="sidebar-section">
-        <div class="sidebar-section-title">About</div>
+        <div class="sidebar-section-title">About ${translateBtnHtml(about.lang)}</div>
         <div class="sidebar-desc md">${renderMd(about.sidebar || about.description)}</div>
       </div>`;
     }
