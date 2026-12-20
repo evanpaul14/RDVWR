@@ -1264,6 +1264,15 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   border-radius:4px; cursor:zoom-in; user-select:none;
   transform-origin:center center;
 }
+#lightbox-img { transition:opacity .15s; }
+#lightbox.lb-loading #lightbox-img { opacity:0; }
+#lightbox.lb-loading::after {
+  content:''; position:absolute; top:50%; left:50%; width:40px; height:40px; margin:-20px 0 0 -20px;
+  border:3px solid rgba(255,255,255,.25); border-top-color:#fff; border-radius:50%;
+  animation:lb-spin .8s linear infinite; pointer-events:none;
+}
+@keyframes lb-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #lightbox.lb-loading::after { animation-duration:2.4s; } }
 #lightbox-close {
   position:absolute; z-index:2;
   top:max(16px, env(safe-area-inset-top)); right:max(20px, env(safe-area-inset-right));

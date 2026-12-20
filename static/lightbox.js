@@ -21,7 +21,12 @@ function _lbReset() {
 }
 function _lbShowIndex(i) {
   _lbIndex = i;
+  // Hide the previous image and show a spinner until the new one has loaded,
+  // so a slow image doesn't look like the click did nothing.
+  lightbox.classList.remove('lb-loading');
   lightboxImg.src = _lbGallery[i];
+  if (!lightboxImg.complete) lightbox.classList.add('lb-loading');
+  for (const n of [i - 1, i + 1]) if (_lbGallery[n]) new Image().src = _lbGallery[n];
   lightboxImg.alt = _lbAlts[i] || '';
   lightboxCounter.textContent = `${i + 1} / ${_lbGallery.length}`;
   lightboxPrev.disabled = i === 0;
@@ -48,7 +53,7 @@ export function openLightbox(src, index = 0, alt = '') {
   document.getElementById('lightbox-close').focus();
 }
 export function closeLightbox() {
-  lightbox.classList.remove('open');
+  lightbox.classList.remove('open', 'lb-loading');
   lightboxImg.src = ''; lightboxImg.alt = ''; _lbReset();
   _lbGallery = null; _lbAlts = [];
   if (_lbPrevFocus?.isConnected) _lbPrevFocus.focus();
@@ -77,6 +82,7 @@ document.addEventListener('keydown', e => {
 
 lightbox.addEventListener('click', () => { if (!_lbDragging) closeLightbox(); });
 lightboxImg.addEventListener('click', e => e.stopPropagation());
+for (const ev of ['load', 'error']) lightboxImg.addEventListener(ev, () => lightbox.classList.remove('lb-loading'));
 document.getElementById('lightbox-close').addEventListener('click', e => { e.stopPropagation(); closeLightbox(); });
 
 lightboxImg.addEventListener('wheel', e => {
