@@ -8,6 +8,8 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+- Fixed the image viewer on mobile: the image no longer covers the close button.
+
 ## 1.0.1 - 2026-12-17
 
 - A post whose comments every source returns empty now says "Reddit returned no comments" instead of a 403 block message.
