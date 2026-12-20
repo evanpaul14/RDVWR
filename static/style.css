@@ -1260,18 +1260,19 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
 }
 #lightbox.open { display:flex; }
 #lightbox-img {
-  max-width:94vw; max-height:94vh; object-fit:contain;
+  max-width:94vw; max-height:calc(100vh - 128px); max-height:calc(100dvh - 128px); object-fit:contain;
   border-radius:4px; cursor:zoom-in; user-select:none;
   transform-origin:center center;
 }
 #lightbox-close {
-  position:absolute; top:16px; right:20px;
-  background:rgba(255,255,255,.12); border:none; border-radius:50%;
+  position:absolute; z-index:2;
+  top:max(16px, env(safe-area-inset-top)); right:max(20px, env(safe-area-inset-right));
+  background:rgba(255,255,255,.22); border:none; border-radius:50%;
   color:#fff; width:36px; height:36px; padding:0;
   display:flex; align-items:center; justify-content:center;
   cursor:pointer; transition:background .15s;
 }
-#lightbox-close:hover { background:rgba(255,255,255,.25); }
+#lightbox-close:hover { background:rgba(255,255,255,.35); }
 .lightbox-nav-btn {
   display:none; position:absolute; top:50%; transform:translateY(-50%);
   background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.2);
