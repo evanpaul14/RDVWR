@@ -58,7 +58,7 @@ Keep each Python file under ~500 lines — add new endpoints to the matching `ro
 - Logged-in account: `vote.js`, `comment.js`, `submit.js`.
 - Input: `keyboard.js`, `autocomplete.js`, `interactions.js` (header/bottom-nav shortcuts), `search-box.js`.
 
-Styles: `style.css` (dark theme, flexbox/grid, no framework).
+Styles: `static/css/*.css` partials (fonts, base, themes, header, cards, post-view, settings, noscript, …; dark theme, flexbox/grid, no framework), listed in cascade order as `@import`s in `style.css`. A new partial must be added to that list.
 
 **Key patterns:**
 - `feedGen` counter — discard stale async responses on navigation
@@ -78,4 +78,4 @@ Styles: `style.css` (dark theme, flexbox/grid, no framework).
 ## After Making a Change
 
 - If any `.js` module was edited, rebuild the bundle before committing: `npx esbuild static/app.js --bundle --minify --outfile=static/app.bundle.js`
-- If `style.css` was edited, rebuild the minified copy before committing: `npx esbuild static/style.css --minify --outfile=static/style.min.css` — `templates/index.html` links `style.min.css`, not `style.css`, so edits are invisible until this runs
+- If `style.css` or any `static/css/*.css` was edited, rebuild the minified copy before committing: `npx esbuild static/style.css --bundle --external:'*.woff2' --minify --outfile=static/style.min.css` — `templates/index.html` links `style.min.css`, not the partials, so edits are invisible until this runs

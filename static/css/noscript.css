@@ -1,0 +1,373 @@
+/* ── No-JS fallback (server-rendered, shown only inside <noscript>) ──────────
+   templates/noscript/ reuses the JS app's own classes (post, post-header, comment,
+   sort-bar, ctx-info, sidebar-section, pv-*, wiki-*, live-*, community-card…) so the
+   fallback looks like the real site. Only glue for things the JS never renders
+   standalone — plain links/forms standing in for JS-driven controls, native
+   <details> standing in for click handlers — lives here. */
+.ns-note { color:var(--tx3); font-size:var(--fs-sm); font-family:var(--mono); letter-spacing:.03em; }
+.ns-quicknav { display:flex; gap:10px; font-family:var(--mono); font-size:var(--fs-xs); flex-shrink:0; }
+.ns-quicknav a { color:var(--tx2); text-decoration:none; }
+.ns-quicknav a:hover { color:var(--ac); }
+/* Search form: like .search-container but never hidden at the mobile breakpoint
+   (the real app hides .search-container there and shows a JS-toggled overlay
+   instead, which doesn't exist here — the plain form has to stay reachable). */
+.ns-search-form { flex:1 1 200px; min-width:160px; position:relative; }
+.ns-search-form .search-wrap { width:100%; }
+.ns-root .header-inner { flex-wrap:wrap; height:auto; min-height:56px; padding-top:10px; padding-bottom:10px; row-gap:8px; }
+/* Feed wrapper (JS uses id="feed" on an element inside #app-shell, which the
+   noscript markup must not collide with — same box model, different selector). */
+.feed-list { max-width:720px; margin:0 auto; padding:20px 20px 80px; display:flex; flex-direction:column; gap:14px; }
+.minimal-mode .feed-list { gap:0; }
+.ns-pv-wrap.pv-wrap { padding-top:20px; }
+.ns-pv-back {
+  display:inline-block; margin-bottom:14px; margin-right:12px;
+  font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:.03em;
+  color:var(--tx3); text-decoration:none;
+}
+.ns-pv-back:hover { color:var(--ac); }
+/* Prev/next page buttons (the JS app infinite-scrolls instead); styled like .state-continue-btn. */
+.ns-pager { max-width:720px; margin:4px auto 32px; padding:0 20px; display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+/* Pull it up into the feed's 80px end-of-list padding, ~24px below the last post. */
+.feed-list + .ns-pager { margin-top:-56px; }
+.ns-page-btn {
+  display:inline-block; background:transparent; border:1px solid var(--b2); color:var(--tx3);
+  font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase;
+  padding:10px 24px; border-radius:4px; text-decoration:none;
+  transition:border-color .15s, color .15s;
+}
+.ns-page-btn:hover { border-color:var(--ac); color:var(--ac); }
+/* Search input/button live in .search-wrap without the JS shell's #subreddit-input id. */
+.search-wrap input[type="text"] { flex:1; background:transparent; border:none; outline:none; font-family:var(--mono); font-size:var(--fs-md); color:var(--tx); padding:10px 4px; min-width:0; }
+.search-wrap input[type="text"]::placeholder { color:var(--tx3); }
+.search-wrap button[type="submit"] { background:transparent; border:none; border-left:1px solid var(--b2); cursor:pointer; padding:0 14px; align-self:stretch; color:var(--tx2); transition:color .15s,background .15s; display:flex; align-items:center; }
+.search-wrap button[type="submit"]:hover { color:var(--ac); background:var(--bg3); }
+/* Anchors standing in for the JS shell's <button> sort/type/load-more controls. */
+a.sort-btn, a.search-type-btn, a.load-more-btn, a.state-continue-btn { text-decoration:none; display:inline-block; }
+a.community-card, a.user-card { text-decoration:none; color:inherit; }
+/* Link standing in for the JS search's "only r/<sub>" checkbox. */
+a.scope-check-label { text-decoration:none; }
+.ns-checkbox {
+  width:12px; height:12px; border:1px solid var(--b2); border-radius:2px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.ns-checkbox.checked { background:var(--ac); border-color:var(--ac); }
+.ns-checkbox.checked::after {
+  content:''; width:6px; height:4px; margin-top:-1px;
+  border:2px solid var(--bg); border-top:0; border-right:0;
+  transform:rotate(-45deg);
+}
+/* Inline "about community" disclosures standing in for the JS slide-out sidebar panel. */
+.ns-about-panel { max-width:720px; margin:0 auto; padding:12px 20px 0; display:flex; flex-direction:column; gap:8px; }
+.ns-about { border:1px solid var(--b); border-radius:6px; padding:0 14px; }
+.ns-about[open] { padding-bottom:12px; }
+.ns-about summary { list-style:none; cursor:pointer; padding:10px 0; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx2); letter-spacing:.04em; }
+.ns-about summary::-webkit-details-marker { display:none; }
+.ns-about .sidebar-section { margin:0; }
+.ns-nsfw-label { color:#ff5050; }
+/* Native <details> standing in for the JS click-to-reveal spoiler/NSFW veils
+   (utils.js veilWrap); the NSFW label uses the JS veil label's #ff8080. */
+.ns-reveal summary { cursor:pointer; padding:10px 14px; font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.03em; color:var(--tx3); background:var(--bg3); border-radius:4px; list-style:none; }
+.ns-reveal--nsfw summary { color:#ff8080; }
+.ns-reveal summary::-webkit-details-marker { display:none; }
+.ns-reveal[open] summary { border-radius:4px 4px 0 0; }
+.ns-thumb-veiled { filter:blur(24px); }
+/* Inline >!spoilers!<: revealed while hovered or focused (tapped) instead of on click. */
+.ns-root .spoiler:hover, .ns-root .spoiler:focus { background:var(--bg3); color:var(--tx); outline:none; }
+.ns-root .spoiler:hover a, .ns-root .spoiler:focus a { color:var(--ac); }
+/* Gallery: a scroll-snapping strip standing in for the JS gallery carousel (post view),
+   or its first image + count linking to the post (feeds). */
+.ns-gallery { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:0; }
+.ns-gallery-item { flex:0 0 100%; scroll-snap-align:start; margin:0; display:flex; flex-direction:column; align-items:center; }
+.ns-gallery-item a { display:flex; justify-content:center; width:100%; }
+.ns-gallery-item img { max-width:100%; max-height:70vh; object-fit:contain; }
+.ns-gallery-preview a { display:flex; justify-content:center; }
+.ns-gallery-preview img { max-width:100%; max-height:70vh; object-fit:contain; display:block; }
+.ns-gallery-badge {
+  position:absolute; bottom:10px; right:10px;
+  display:flex; align-items:center; gap:6px;
+  /* Fixed colors: it sits on top of the image, whatever the theme. */
+  background:rgba(12,12,12,.85); color:#e8e8e8; border:1px solid rgba(255,255,255,.18); border-radius:3px;
+  font-family:var(--mono); font-size:var(--fs-xs); font-weight:500; letter-spacing:.08em; text-transform:uppercase;
+  padding:6px 10px; transition:color .15s, border-color .15s;
+}
+.ns-gallery-badge svg { flex-shrink:0; display:block; }
+.ns-gallery-preview a:hover .ns-gallery-badge { color:var(--ac); border-color:var(--ac); }
+.ns-gallery-item figcaption { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); padding:6px 12px; text-align:center; }
+/* Native <details>/<summary> stand in for JS's collapse button: hide the default
+   marker triangle and draw the same +/− indicator the JS comment-collapse button used. */
+details.comment > summary.comment-header { list-style:none; }
+details.comment > summary.comment-header::-webkit-details-marker { display:none; }
+details.comment > summary.comment-header::before {
+  content:'\2212'; order:-1; flex-shrink:0; width:14px; text-align:center;
+  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); border:1px solid var(--b2); border-radius:3px;
+}
+details.comment:not([open]) > summary.comment-header::before { content:'+'; }
+details.comment:not([open]) > summary.comment-header { margin-bottom:0; }
+details.comment:not([open]) > .comment-body,
+details.comment:not([open]) > .comment-replies { display:none; }
+.ucc-footer a { color:inherit; text-decoration:none; }
+.ucc-footer a:hover { color:var(--tx2); }
+/* Stretch the comment permalink over no-JS cards, retaining inline links and spoilers. */
+.ns-root .user-comment-card { position:relative; }
+.ns-root .ucc-permalink::after { content:''; position:absolute; inset:0; }
+.ns-root .user-comment-card a:not(.ucc-permalink),
+.ns-root .user-comment-card .spoiler { position:relative; z-index:1; }
+.ns-root .user-comment-card:has(.ucc-permalink:focus-visible) { outline:2px solid var(--ac); outline-offset:2px; }
+
+/* Settings gear link in the noscript header — like .settings-btn but never hidden
+   on mobile (there's no bottom nav / JS settings panel to fall back to here). */
+.ns-settings-btn {
+  background:none; border:none; cursor:pointer; text-decoration:none;
+  color:var(--tx3); padding:6px; border-radius:4px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  transition:color .15s,background .15s;
+}
+.ns-settings-btn:hover { color:var(--tx2); background:var(--bg3); }
+
+/* Time-filter dropdown standing in for the JS site's <select class="time-filter">
+   (static/utils.js buildTimeFilterHtml) — wrapped in a <form> since it needs an
+   explicit submit without JS, but display:contents keeps it a plain flex item
+   inside .sort-bar so it sits inline with the sort buttons like the JS version. */
+.ns-time-form { display:contents; }
+.time-filter-go {
+  background:var(--bg2); border:1px solid var(--b2); border-radius:4px; margin-left:6px;
+  color:var(--tx2); font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.05em;
+  padding:4px 10px; cursor:pointer; transition:color .15s,border-color .15s;
+}
+.time-filter-go:hover { color:var(--ac); border-color:var(--ac); }
+
+/* ── Settings page (noscript) ────────────────────────────────────────────── */
+.ns-settings-wrap { max-width:520px; margin:0 auto; padding:24px 20px 60px; }
+.ns-settings-title { font-size:18px; font-weight:600; margin:0 0 18px; }
+.ns-settings-form { display:flex; flex-direction:column; gap:4px; }
+.ns-settings-row {
+  display:flex; align-items:flex-start; gap:12px; padding:14px 4px;
+  border-bottom:1px solid var(--b); cursor:pointer;
+}
+.ns-settings-row input[type="checkbox"] { margin-top:3px; width:16px; height:16px; flex-shrink:0; accent-color:var(--ac); cursor:pointer; }
+.ns-settings-row-text { display:flex; flex-direction:column; gap:3px; }
+.ns-settings-row-text strong { font-size:var(--fs-md); font-weight:600; color:var(--tx); }
+.ns-settings-row-text small { font-size:var(--fs-sm); color:var(--tx3); line-height:1.4; }
+.ns-settings-actions { display:flex; align-items:center; gap:14px; margin-top:18px; }
+.ns-settings-actions button {
+  background:var(--ac); border:none; border-radius:5px; color:#0c0c0c;
+  font-family:var(--mono); font-size:var(--fs-sm); font-weight:600; letter-spacing:.03em;
+  padding:9px 18px; cursor:pointer;
+}
+.ns-settings-cancel { font-family:var(--mono); font-size:var(--fs-sm); color:var(--tx3); text-decoration:none; }
+.ns-settings-cancel:hover { color:var(--tx2); }
+.ns-settings-row--select { align-items:center; cursor:default; }
+.ns-settings-row--select .ns-settings-row-text { flex:1; }
+.ns-settings-row--select .settings-select { flex-shrink:0; }
+.ns-settings-form .settings-section-title { margin:18px 4px 4px; }
+.ns-settings-form .settings-section-title:first-child { margin-top:0; }
+
+/* ── No-JS fallback: mobile ──────────────────────────────────────────────── */
+@media (max-width:680px) {
+  .ns-quicknav { gap:8px; }
+  /* Search gets its own full-width row, keeping the settings gear up with the logo. */
+  .ns-search-form { order:1; flex-basis:100%; }
+  .ns-settings-btn { margin-left:auto; }
+  .feed-list { padding:14px 12px 80px; }
+  .ns-pager { padding:0 12px; }
+  .ns-about-panel { padding:12px 12px 0; }
+  .ns-settings-wrap { padding:18px 12px 60px; }
+}
+
+/* Voting arrows (only rendered while logged in to Reddit via localhost) */
+.vote-ctl { display:inline-flex; align-items:center; gap:4px; }
+.vote-btn { background:none; border:0; padding:2px 3px; font-size:var(--fs-xs); line-height:1; color:var(--tx3); cursor:pointer; border-radius:3px; }
+.vote-btn:hover { color:var(--tx); }
+.vote-btn[data-vote="1"].on, .vote-up.on   { color:var(--up); }
+.vote-btn[data-vote="-1"].on, .vote-down.on { color:var(--ac); }
+.comment-score.vote-ctl .vote-btn { font-size:var(--fs-xs); padding:1px 2px; }
+.ns-vote { display:inline-flex; margin:0; }
+.ns-vote .vote-btn { font-size:var(--fs-sm); padding:2px 5px; }
+.ns-join { margin:0; align-self:center; }
+
+/* Commenting (only rendered while logged in to Reddit via localhost) */
+.comment-actions { margin-top:2px; }
+.reply-btn { background:none; border:0; padding:2px 0; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); cursor:pointer; }
+.reply-btn:hover { color:var(--tx); }
+.comment.collapsed > .comment-actions,
+.comment.collapsed > .comment-form { display:none; }
+.comment-form { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+.comment-form textarea { width:100%; box-sizing:border-box; min-height:64px; resize:vertical; padding:8px; background:var(--bg2); color:var(--tx); border:1px solid var(--b); border-radius:6px; font:13px/1.5 var(--sans); }
+.comment-form textarea:focus { outline:none; border-color:var(--ac); }
+.comment-form-row { display:flex; align-items:center; gap:10px; }
+.comment-form button[type="submit"] { padding:4px 12px; background:var(--bg3); color:var(--tx); border:1px solid var(--b2); border-radius:5px; font-family:var(--mono); font-size:var(--fs-xs); cursor:pointer; }
+.comment-form button[type="submit"]:hover { border-color:var(--ac); }
+.comment-form-msg { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
+.ns-reply > summary { cursor:pointer; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
+
+/* New post modal (only available while logged in to Reddit via localhost) and the no-JS /submit form */
+.submit-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:300; }
+.submit-modal { position:fixed; z-index:301; top:8vh; left:50%; transform:translateX(-50%); width:min(560px, calc(100vw - 32px)); max-height:84vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:18px; background:var(--bg2); border:1px solid var(--b2); border-radius:10px; box-shadow:var(--shadow-dropdown); }
+.submit-head { display:flex; align-items:center; justify-content:space-between; }
+.submit-title { font-family:var(--serif); font-size:20px; color:var(--tx); }
+.submit-x { display:flex; align-items:center; justify-content:center; background:none; border:none; color:var(--tx3); cursor:pointer; padding:4px; }
+.submit-x:hover { color:var(--tx); }
+.submit-field { display:flex; flex-direction:column; gap:6px; }
+.submit-label { font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.06em; text-transform:uppercase; color:var(--tx3); }
+.submit-modal .settings-input, .ns-submit-form .settings-input { width:100%; box-sizing:border-box; font-family:var(--sans); font-size:14px; padding:9px 10px; border-radius:6px; }
+.submit-modal .settings-textarea, .ns-submit-form .settings-textarea { height:auto; font-size:14px; line-height:1.5; word-break:normal; }
+.submit-prefixed { display:flex; align-items:center; background:var(--bg3); border:1px solid var(--b2); border-radius:6px; padding-left:10px; color:var(--tx3); font-family:var(--mono); font-size:var(--fs-sm); gap:6px; transition:border-color .15s; }
+.submit-prefixed:focus-within { border-color:var(--ac); }
+.submit-prefixed .settings-input { border:none; background:none; padding-left:0; }
+.submit-row { display:flex; align-items:center; gap:8px; }
+.submit-go { background:var(--ac); border:none; border-radius:5px; color:#0c0c0c; font-family:var(--mono); font-size:var(--fs-sm); font-weight:600; letter-spacing:.03em; padding:8px 18px; cursor:pointer; }
+.submit-go:hover { filter:brightness(1.1); }
+.submit-msg { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
+/* Segmented control: radios styled as tabs; works without JS */
+.seg { display:flex; gap:2px; padding:2px; background:var(--bg3); border:1px solid var(--b2); border-radius:7px; }
+.seg label { flex:1; cursor:pointer; }
+.seg input, .chip input, .file-drop input[type="file"] { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+.seg span { display:block; text-align:center; padding:6px 10px; border-radius:5px; font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.04em; color:var(--tx3); transition:color .15s,background .15s; }
+.seg label:hover span { color:var(--tx2); }
+.seg input:checked + span { background:var(--bg2); color:var(--ac); box-shadow:0 0 0 1px var(--b2); }
+.seg input:focus-visible + span, .chip input:focus-visible + span { outline:2px solid var(--ac); outline-offset:1px; }
+/* Flair picker: radios styled as chips */
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { cursor:pointer; }
+.chip span { display:inline-block; padding:3px 10px; border:1px solid var(--b2); border-radius:12px; font-size:var(--fs-sm); color:var(--tx2); background:var(--bg3); transition:border-color .15s; }
+.chip:hover span { border-color:var(--tx3); }
+.chip input:checked + span { border-color:var(--ac); box-shadow:0 0 0 1px var(--ac); }
+/* File picker */
+.file-drop { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 14px; border:1px dashed var(--b2); border-radius:8px; background:var(--bg3); cursor:pointer; text-align:center; transition:border-color .15s; }
+.file-drop:hover, .file-drop.over, .file-drop:focus-within { border-color:var(--ac); }
+.file-input { padding:8px; border:1px dashed var(--b2); border-radius:8px; background:var(--bg3); color:var(--tx2); font-size:var(--fs-sm); }
+.file-input::file-selector-button { margin-right:10px; padding:4px 10px; background:none; border:1px solid var(--b2); border-radius:4px; color:var(--tx2); font-family:var(--mono); font-size:var(--fs-xs); cursor:pointer; }
+.submit-label small { text-transform:none; letter-spacing:0; font-family:var(--sans); font-size:var(--fs-xs); }
+.file-drop-title { font-size:var(--fs-md); color:var(--tx); word-break:break-all; }
+.file-drop-hint { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
+.comment-attach { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); cursor:pointer; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.comment-attach:hover { color:var(--tx); }
+.submit-modal [hidden] { display:none !important; }
+.ns-settings-row--field { flex-direction:column; align-items:stretch; cursor:default; }
+.ns-settings-row--field .settings-input { width:100%; box-sizing:border-box; }
+.ns-settings-section { margin:28px 4px 4px; }
+.ns-settings-note { font-size:var(--fs-md); color:var(--tx2); line-height:1.5; margin:0 0 14px; }
+.ns-settings-note--ok { color:var(--ac); }
+.ns-settings-note--err { color:var(--up); }
+
+/* Account page: the logged-in Reddit account's own profile (JS: account.js, no-JS: noscript/account.html) */
+.account-link { display:flex; align-items:center; }
+.acct-avatar-letter { display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:var(--fs-lg); color:var(--tx2); box-sizing:border-box; }
+.acct-head-links { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.acct-head-links form { margin:0; }
+.acct-head-links .settings-action-btn { text-decoration:none; }
+.acct-ctx-actions { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.acct-ctx-actions .acct-msg { text-align:right; max-width:200px; }
+.acct-avatar-wrap { position:relative; flex-shrink:0; display:block; }
+.acct-pencil { position:absolute; right:-5px; bottom:-5px; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--bg2); border:1px solid var(--b2); color:var(--tx2); cursor:pointer; padding:0; list-style:none; }
+.acct-pencil::-webkit-details-marker { display:none; }
+.acct-pencil:hover { color:var(--ac); border-color:var(--ac); }
+.acct-menu { position:absolute; z-index:20; top:46px; left:0; min-width:190px; display:flex; flex-direction:column; gap:6px; padding:6px; background:var(--bg2); border:1px solid var(--b2); border-radius:8px; box-shadow:var(--shadow-dropdown); }
+.acct-menu[hidden] { display:none; }
+.acct-menu-item { background:none; border:none; text-align:left; padding:7px 10px; border-radius:5px; color:var(--tx2); font-family:var(--mono); font-size:var(--fs-xs); cursor:pointer; }
+.acct-menu-item:hover { background:var(--bg3); color:var(--tx); }
+.acct-avatar-menu { position:static; }
+.acct-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:6px 0; }
+.acct-row form { margin:0; }
+.acct-row .settings-action-btn { text-decoration:none; }
+label.settings-action-btn { cursor:pointer; }
+.acct-msg { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); }
+.acct-edit { display:flex; flex-direction:column; gap:8px; margin:4px 0; }
+.acct-edit textarea { width:100%; box-sizing:border-box; font-family:var(--sans); font-size:14px; line-height:1.5; height:auto; word-break:normal; }
+.acct-item { position:relative; }
+.acct-dots { position:absolute; top:8px; right:8px; z-index:5; width:26px; height:26px; background:none; border:none; color:var(--tx3); cursor:pointer; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; }
+.acct-dots:hover, .acct-dots[aria-expanded="true"] { color:var(--tx); }
+.acct-more-menu { position:absolute; z-index:6; top:38px; right:8px; min-width:120px; display:flex; flex-direction:column; padding:4px; background:var(--bg2); border:1px solid var(--b2); border-radius:8px; box-shadow:var(--shadow-dropdown); }
+.acct-more-menu[hidden] { display:none; }
+.acct-item > .acct-msg { display:block; padding:4px 4px 0; }
+.acct-item > .acct-msg:empty { display:none; }
+.acct-danger-btn { background:#d64545; color:#fff; }
+.acct-menu-item.acct-danger { color:#ff6b6b; }
+.acct-danger { color:#ff6b6b; }
+.acct-danger:hover { border-color:#ff6b6b; }
+.acct-more { display:block; margin:0 auto 24px; }
+
+/* No-JS account page: dots menu is a <details>, delete confirmation is a :target popup */
+.acct-dots-details { position:absolute; top:8px; right:8px; z-index:5; }
+.acct-dots-details > summary { list-style:none; text-align:center; line-height:24px; }
+.acct-dots-details > summary::-webkit-details-marker { display:none; }
+.acct-dots-details > .acct-dots { position:static; display:flex; }
+.acct-dots-details > summary.acct-dots { cursor:pointer; }
+.acct-dots-details .acct-more-menu { top:32px; right:0; }
+.acct-dots-details .acct-more-menu a, .acct-dots-details .acct-more-menu summary { display:block; text-decoration:none; list-style:none; }
+.acct-dots-details .acct-more-menu summary::-webkit-details-marker { display:none; }
+.acct-dots-details .acct-more-menu form { padding:6px; display:flex; flex-direction:column; gap:6px; }
+.acct-popup { display:none; }
+.acct-popup:target { display:block; }
+.acct-popup > a.submit-overlay { display:block; }
+
+/* iOS Safari zooms the page on focusing an input under 16px and never zooms back out. */
+@media (hover:none) and (pointer:coarse) {
+  input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="password"], input:not([type]), textarea, select { font-size:16px !important; }
+  /* At 16px each settings dropdown sized itself to its longest option, so the column of
+     them was ragged; one width lines them up. */
+  .settings-select { width:150px; max-width:none; padding:7px 8px; }
+
+  /* Tap targets: 44px tall for the small text/icon buttons on cards, the post view and
+     comments. The negative margins keep most of the extra height out of the layout, so
+     rows don't spread apart; the hit area just overlaps the padding around them. */
+  .post-footer .share-btn, .post-footer .comments-link, .post-footer .post-author,
+  .pv-meta .share-btn, .min-meta .share-btn,
+  .vote-btn, .reply-btn, .restore-btn, .translate-btn:not(.share-btn) {
+    min-height:44px; margin-block:-10px; display:inline-flex; align-items:center;
+  }
+  .post-footer .share-btn, .pv-meta .share-btn, .vote-btn { min-width:44px; justify-content:center; }
+  .post-footer .footer-right { gap:0; } /* the 44px boxes already space the icons */
+  .post-footer .ext-link { margin-right:10px; } /* not a 44px box, so it needs its own space */
+  .post-footer .post-author { padding:0; }
+  .post-footer .comments-link { padding:0; }
+  .acct-dots { width:44px; height:44px; top:0; right:0; }
+  .acct-dots-details { top:0; right:0; }
+  .acct-dots-details .acct-more-menu { top:44px; }
+
+  /* The post view's Back button gets a real 44px box; it sits alone in the bar. */
+  .pv-back { min-width:44px; min-height:44px; justify-content:center; padding:0; }
+  /* Small controls that sit among text: an invisible ::after widens the hit area past
+     the visible box, so the layout doesn't change. Kept to 8px up and down in the
+     comment header, so a tap on the first line of a comment still reads the comment. */
+  .logo, .ctx-link, .ctx-sub-btn, .load-more-btn, .continue-thread,
+  .comment-collapse, .comment-author, .comment-time { position:relative; }
+  .logo::after, .ctx-link::after, .ctx-sub-btn::after, .load-more-btn::after, .continue-thread::after {
+    content:''; position:absolute; inset:-11px -4px;
+  }
+  .comment-collapse::after, .comment-author::after, .comment-time::after {
+    content:''; position:absolute; inset:-8px -4px;
+  }
+}
+
+/* Translate buttons (post meta row + comment actions) */
+.translate-btn:not(.share-btn) { background:none; border:0; padding:2px 0; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); cursor:pointer; }
+.translate-btn:not(.share-btn):hover { color:var(--tx); }
+.translate-btn[data-foreign="0"] { display:none; }
+body.translate-always .translate-btn[data-foreign="0"] { display:inline-flex; }
+body.translate-never .translate-btn { display:none; }
+.translate-btn[data-busy] { opacity:.6; cursor:progress; }
+.restore-btn { background:none; border:0; padding:2px 0; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); cursor:pointer; text-decoration:none; }
+.restore-btn:hover { color:var(--tx); }
+.restore-btn[data-busy] { opacity:.6; cursor:progress; }
+.restore-btn:disabled { cursor:default; opacity:.6; }
+.restored-mark { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); border:1px solid var(--b2); border-radius:3px; padding:0 4px; }
+.original-btn { margin-left:4px; }
+.pv-meta .restore-btn { padding:0; margin-left:0; line-height:inherit; }
+/* "view original": word diff from the archived original to the current text (original.js) */
+.edit-diff { margin:8px 0 10px; border:1px solid var(--b2); border-radius:6px; background:var(--bg2); overflow:hidden; }
+.edit-diff-head { padding:6px 10px; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); border-bottom:1px solid var(--b); }
+.edit-diff-head:last-child { border-bottom:0; }
+.edit-diff-text { padding:10px 12px; font-size:14px; line-height:1.75; color:var(--tx2); white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow-y:auto; }
+.edit-diff del, .edit-diff ins { color:var(--tx); border-radius:3px; padding:1px 2px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.edit-diff del { background:rgba(230,70,70,.18); text-decoration:line-through; text-decoration-color:rgba(230,70,70,.7); }
+.edit-diff ins { background:rgba(60,190,100,.2); text-decoration:none; }
+.edit-diff-head del, .edit-diff-head ins { padding:0 3px; }
+.edit-diff-orig { padding:10px 12px; font-size:14px; max-height:60vh; overflow-y:auto; }
+.edit-diff-orig > :first-child { margin-top:0; }
+.edit-diff-orig > :last-child { margin-bottom:0; }
+.edit-diff-more { border-top:1px solid var(--b); }
+.edit-diff-more > summary { padding:6px 10px; font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); cursor:pointer; }
+.edit-diff-more > summary:hover { color:var(--tx); }
+.edit-diff-more > .edit-diff-orig { padding-top:0; }
+.comment.collapsed > .edit-diff { display:none; }

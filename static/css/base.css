@@ -1,0 +1,19 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:   #0c0c0c; --bg2: #141414; --bg3: #1c1c1c;
+  --b:    #242424; --b2:  #2e2e2e;
+  --tx:   #e2e2e2; --tx2: #b0b0b0; --tx3: #878787;
+  --ac:   #4a9eff; --acd: #1a3a66;
+  --up:   #ff6b35;
+  --hdr-bg: rgba(12,12,12,.92); --pvhdr-bg: rgba(12,12,12,.95);
+  --shadow-card: 0 4px 24px rgba(0,0,0,.4); --shadow-dropdown: 0 8px 24px rgba(0,0,0,.5);
+  --serif:'Instrument Serif', Georgia, 'Emoji Fallback', serif;
+  --mono: 'JetBrains Mono', monospace, 'Emoji Fallback';
+  --sans: 'DM Sans', system-ui, sans-serif, 'Emoji Fallback';
+  /* Type scale: --fs-xs is the smallest text size; don't go below it. */
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px;
+}
+/* Phones: the monospace metadata (sort tabs, authors, times, counts) reads small at
+   11px on a handset held further away than a laptop, so the two smallest sizes go
+   up a pixel. */
+@media (max-width:680px) { :root { --fs-xs: 12px; --fs-sm: 13px; } }

@@ -1,0 +1,63 @@
+/* ── Markdown ────────────────────────────────────────────────────────────── */
+.md { word-break:break-word; }
+.md p { margin-bottom:.6em; }
+.md p:last-child { margin-bottom:0; }
+.md a { color:var(--ac); text-decoration:none; }
+.md a:hover { text-decoration:underline; }
+.md strong { color:var(--tx); font-weight:500; }
+.md em { font-style:italic; }
+.md code { font-family:var(--mono); font-size:.88em; background:var(--bg3); padding:1px 5px; border-radius:3px; }
+.md pre { background:var(--bg3); padding:10px 14px; border-radius:4px; overflow-x:auto; margin:.6em 0; }
+.md pre code { background:none; padding:0; font-size:.85em; }
+.md ul,.md ol { padding-left:1.5em; margin:.4em 0; }
+.md li { margin-bottom:.2em; }
+.md blockquote { border-left:2px solid var(--b2); margin:.6em 0; padding:.2em .8em; color:var(--tx3); font-style:italic; }
+.md img, .md video.md-gif-video { max-width:100%; border-radius:4px; margin:6px 0; display:block; }
+.md h1,.md h2,.md h3 { font-family:var(--serif); margin:.8em 0 .3em; color:var(--tx); font-weight:normal; }
+.md hr { border:none; border-top:1px solid var(--b); margin:.8em 0; }
+.md table { border-collapse:collapse; width:100%; margin:.6em 0; font-size:.9em; }
+.md th,.md td { border:1px solid var(--b2); padding:5px 10px; }
+.md th { background:var(--bg3); color:var(--tx2); font-family:var(--mono); font-size:.85em; }
+.md .md-gif-embed { width:100%; max-width:400px; aspect-ratio:16/9; border-radius:4px; overflow:hidden; margin:6px 0; }
+.md .md-gif-embed iframe { width:100%; height:100%; border:none; }
+.md .md-video-embed { width:100%; max-width:480px; border-radius:4px; overflow:hidden; margin:6px 0; border-top:none; border-bottom:none; }
+.md .md-video-embed video { max-height:480px; }
+.md .md-img-block { display:block; }
+.md .md-img-block img, .md .md-img-block video { margin-bottom:2px; }
+.md .md-img-caption { display:block; text-align:center; font-size:.85em; color:var(--tx3); margin:0 0 6px; }
+.spoiler { background:var(--tx); color:var(--tx); border-radius:3px; cursor:pointer; padding:0 2px; user-select:none; transition:background .15s,color .15s; }
+.spoiler.revealed { background:var(--bg3); color:var(--tx); }
+.spoiler a { color:inherit; }
+.spoiler.revealed a { color:var(--ac); }
+.redgifs-wrap video { width:100%; display:block; border-radius:inherit; }
+.rg-loading { width:100%; aspect-ratio:16/9; background:var(--bg2); display:flex; align-items:center; justify-content:center; color:var(--tx3); font-size:.85em; }
+.rg-loading::after { content:'Loading…'; }
+.rg-error { padding:12px; color:var(--tx3); font-size:.85em; text-align:center; }
+.rg-fallback-badge {
+  position:absolute; top:8px; left:8px; z-index:10;
+  background:rgba(0,0,0,.65); color:#e0e0e0; border-radius:4px;
+  padding:3px 8px; font-size:var(--fs-xs); font-family:var(--mono); line-height:1.6;
+  pointer-events:none;
+}
+
+/* ── Devvit (Interactive App) cards ──────────────────────────────────────── */
+.devvit-card { position:relative; width:100%; aspect-ratio:16/9; background:var(--bg2); border-radius:6px; overflow:hidden; display:flex; align-items:flex-end; }
+.devvit-card-full { aspect-ratio:unset; min-height:180px; }
+.devvit-card .devvit-preview { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; filter:brightness(.7); }
+.devvit-overlay { position:relative; z-index:1; width:100%; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:linear-gradient(transparent,rgba(0,0,0,.55)); }
+.devvit-card:not(:has(.devvit-preview)) .devvit-overlay { background:none; padding:16px; }
+.devvit-badge { display:inline-flex; align-items:center; gap:5px; font-size:.78em; font-weight:600; color:#fff; background:rgba(255,69,0,.85); padding:3px 8px; border-radius:12px; white-space:nowrap; }
+.devvit-btns { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.devvit-open-btn { font-size:.8em; font-weight:600; color:#fff; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); padding:5px 12px; border-radius:16px; text-decoration:none; white-space:nowrap; transition:background .15s; }
+.devvit-open-btn:hover { background:rgba(255,255,255,.32); }
+.devvit-try-btn { font-size:.8em; font-weight:600; color:#fff; background:rgba(255,140,0,.8); border:none; padding:5px 12px; border-radius:16px; cursor:pointer; white-space:nowrap; transition:background .15s; }
+.devvit-try-btn:hover:not(:disabled) { background:rgba(255,140,0,1); }
+.devvit-try-btn:disabled { opacity:.6; cursor:default; }
+.devvit-card:not(:has(.devvit-preview)) .devvit-badge { color:var(--tx); background:var(--bg3); }
+.devvit-card:not(:has(.devvit-preview)) .devvit-open-btn { color:var(--ac); background:transparent; border-color:var(--ac); }
+.devvit-card:not(:has(.devvit-preview)) .devvit-try-btn { background:var(--ac); color:#fff; }
+.devvit-iframe { display:block; width:100%; border:none; border-radius:6px; }
+
+/* Comments: keep images compact */
+.pv-comments .md img, .pv-comments .md video.md-gif-video { max-height:300px; width:auto; max-width:100%; }
+.pv-comments .md .md-gif-embed { max-width:360px; }

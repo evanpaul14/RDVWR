@@ -1,0 +1,96 @@
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width:680px) {
+  /* ── Header: only shows logo on mobile; nav moved to bottom bar ── */
+  .header-inner { gap:10px; padding:0 12px; }
+  #subreddit-input, #pv-subreddit-input { padding:12px 4px; }
+  #main-open { display:none; }
+  /* Feeds on mobile: dropdown only (subscribed/popular) — saved lives in the bottom bar */
+  .feeds-menu:not(.has-menu) { display:none; }
+  .feeds-item[data-feed="/saved"] { display:none; }
+  .search-container { display:none; }
+
+  /* ── Feed: extra bottom padding for bottom nav ── */
+  #feed { padding:12px 12px 0; gap:10px; }
+  #feed { padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+  /* ── Sort bar: scrollable so sidebar/scope chips never overflow viewport ── */
+  .sort-bar {
+    padding:0 12px;
+    overflow-x:auto; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none; flex-wrap:nowrap;
+  }
+  .sort-bar::-webkit-scrollbar { display:none; }
+  /* Phones: the header's "about" link opens the sidebar instead (subscribe-btn.js) */
+  .sort-bar .sidebar-toggle { display:none; }
+  .sort-btn, .sidebar-toggle,
+  .time-filter-wrap { flex-shrink:0; }
+
+  /* ── Context info / sidebar ── */
+  /* Stats get the full width beside the icon; the wiki/about/subscribe links go on a
+     row of their own under them, lined up with the stats. */
+  .ctx-info { padding:12px 12px 0; flex-wrap:wrap; row-gap:8px; }
+  .ctx-meta { flex-basis:calc(100% - 50px); }
+  .ctx-links { margin-left:50px; }
+  .ctx-links .ctx-rss { display:none; }
+  .ctx-contrib { display:none; } /* members and visitors fit on one line without it */
+  .ctx-links .ctx-about { display:inline-block; }
+  .ctx-links:empty + .ctx-sub-btn { margin-left:50px; }
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-meta { flex-basis:100%; }
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-links,
+  .ctx-info:has(#ctx-icon-wrap:empty) .ctx-links:empty + .ctx-sub-btn { margin-left:0; }
+  .sidebar-panel { padding:0 12px; }
+  .sidebar-panel.open { padding:12px; }
+
+  /* ── Post view bar: center column expands to fill remaining space ── */
+  .pv-bar { grid-template-columns:auto 1fr auto; padding:0 12px; gap:8px; }
+  .pv-search-container { max-width:none; width:100%; }
+  .pv-search-wrap { max-width:none; }
+  /* The bottom bar already has Home and Search, and "reddit" moves into the
+     post's action line, so the bar keeps just Back. */
+  .pv-open, .pv-home-icon { display:none; }
+  .pv-bar-left { gap:2px; }
+  .pv-back { padding:6px; }
+  .pv-back span { display:none; }
+
+  /* ── Post view content ── */
+  /* 12px sides, like the feed, the headers and the wiki */
+  .pv-wrap { padding:20px 12px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .pv-title { font-size:18px; }
+  /* Cap video height so it doesn't eat the whole screen */
+  .pv-media video { max-height:min(640px, 60vh); }
+
+  /* ── Search type tabs: scrollable in case of overflow ── */
+  .search-type-bar {
+    padding:0 12px;
+    overflow-x:auto; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .search-type-bar::-webkit-scrollbar { display:none; }
+  .search-type-btn { flex-shrink:0; }
+
+  /* ── Touch targets: increase tap area for small interactive elements ── */
+  .comments-link { padding:5px 0; }
+  .post-author    { padding:5px 0; }
+  .gallery-btn      { padding:8px 16px; }
+
+  /* ── Card footer: the upvote-ratio bar is a desktop glance detail; the post view
+     still gives the ratio as a number ── */
+  .post-footer .ratio-bar { display:none; }
+
+  /* ── Comment collapse: a plain −/+ rather than a bordered box, so it doesn't push
+     the author name over; its hit area comes from the touch rules ── */
+  .comment-collapse { border-color:transparent; padding:2px 6px 2px 0; font-size:var(--fs-md); }
+
+  /* ── Comment tree: reduce indent so deep threads don't overflow ── */
+  /* Replies don't add their own right padding: each level took another 16px off the
+     right, so a third-level reply wrapped a third of the screen short. */
+  .comment .comment { padding-right:0; }
+  .comment-replies { margin-left:10px; }
+
+  /* ── Gallery: smaller fixed height on short screens ── */
+  .gallery-stage { height:55vw; min-height:220px; max-height:400px; }
+
+  /* ── Markdown tables: scroll horizontally instead of overflowing ── */
+  .md table { display:block; overflow-x:auto; max-width:100%; }
+
+}

@@ -10,6 +10,7 @@ on:
       - '!static/app.bundle.js'
       - '!static/*.min.js'
       - 'static/style.css'
+      - 'static/css/*.css'
   workflow_dispatch:
 
 concurrency:
@@ -33,7 +34,7 @@ jobs:
       - name: Build
         run: |
           npx --yes esbuild@0.28.2 static/app.js --bundle --minify --outfile=static/app.bundle.js
-          npx --yes esbuild@0.28.2 static/style.css --minify --outfile=static/style.min.css
+          npx --yes esbuild@0.28.2 static/style.css --bundle --external:'*.woff2' --minify --outfile=static/style.min.css
 
       - name: Frontend module tests
         run: node --test tests/*.mjs

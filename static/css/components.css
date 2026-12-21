@@ -1,0 +1,131 @@
+/* ── Awards ─────────────────────────────────────────────────────────────── */
+.awards { display:inline-flex; align-items:center; gap:3px; margin-left:2px; vertical-align:middle; }
+.award-item { display:inline-flex; align-items:center; gap:2px; }
+.award-item img { width:16px; height:16px; object-fit:contain; }
+.award-count { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.02em; }
+.thread-banner {
+  display:flex; align-items:center; gap:8px;
+  padding:8px 12px; margin-bottom:12px;
+  background:var(--acd); border-radius:4px;
+  font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.03em; color:var(--ac);
+}
+.thread-banner a { color:inherit; text-decoration:none; }
+.thread-banner a:hover { text-decoration:underline; }
+.archive-loading-notice { animation:archive-notice-pulse 1.4s ease-in-out infinite; }
+@keyframes archive-notice-pulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
+
+/* ── States ──────────────────────────────────────────────────────────────── */
+.state { padding:80px 24px; text-align:center; }
+.state-icon  { font-family:var(--mono); font-size:32px; margin-bottom:16px; opacity:.3; }
+.state-title { font-family:var(--serif); font-size:22px; font-style:italic; color:var(--tx2); margin-bottom:8px; }
+.state-sub   { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.05em; }
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b2); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+/* ── Cross-post banner ───────────────────────────────────────────────────── */
+.crosspost-embed {
+  margin:0 16px 4px;
+  border:1px solid var(--b); border-radius:6px; overflow:hidden;
+  background:var(--bg3); cursor:pointer;
+  transition:border-color .15s;
+}
+.crosspost-embed:hover { border-color:var(--b2); }
+.crosspost-embed-header {
+  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3);
+  letter-spacing:.03em; padding:8px 12px 4px;
+}
+.crosspost-embed-header a { color:var(--ac); text-decoration:none; }
+.crosspost-embed-header a:hover { text-decoration:underline; }
+.crosspost-embed-title {
+  display:block; font-family:var(--sans); font-size:var(--fs-md); font-weight:500;
+  color:var(--tx2); line-height:1.4; padding:0 12px 8px;
+  text-decoration:none; transition:color .15s;
+}
+.crosspost-embed-title:hover { color:var(--ac); }
+.crosspost-embed .post-media,
+.crosspost-embed .post-video,
+.crosspost-embed .pv-media {
+  border-radius:0; border-left:none; border-right:none;
+  border-top:1px solid var(--b); border-bottom:none; margin-bottom:0;
+}
+#pv-content .crosspost-embed { margin:0 0 16px; }
+.crosspost-embed .post-media img { max-height:400px; }
+.crosspost-embed .xp-excerpt {
+  font-family:var(--sans); font-size:var(--fs-sm); line-height:1.6; color:var(--tx3);
+  padding:4px 12px 10px;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+}
+.crosspost-embed-full .xp-excerpt-full {
+  font-size:14px; line-height:1.7; color:var(--tx);
+  padding:8px 12px 12px;
+  display:block; -webkit-line-clamp:unset; overflow:visible;
+}
+
+/* ── Comment sort bar (inside post view) ─────────────────────────────────── */
+.comment-sort-bar {
+  display:flex; flex-wrap:wrap; gap:0;
+  border-bottom:1px solid var(--b); margin-bottom:16px;
+}
+.comment-sort-bar .sort-btn { padding:8px 12px; font-size:var(--fs-xs); }
+/* Profile: the Hot/New/Top group (and its time filter) after the tabs */
+.profile-sorts { display:flex; align-items:center; gap:2px; border-left:1px solid var(--b); margin-left:4px; padding-left:8px; }
+@media (max-width:680px) {
+  /* Scroll sideways like the feed's sort bar, rather than wrapping a tab onto a
+     line of its own. */
+  .comment-sort-bar { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .comment-sort-bar::-webkit-scrollbar { display:none; }
+  .comment-sort-bar .sort-btn { flex-shrink:0; }
+  /* Profile: tabs on the first row, sorts and time filter on a second */
+  .sort-bar:has(.profile-sorts) { flex-wrap:wrap; overflow-x:visible; }
+  .profile-sorts { flex-basis:100%; border-left:0; margin-left:0; padding-left:0; border-top:1px solid var(--b); }
+  .profile-sorts .time-filter-wrap { margin-left:auto; border-left:0; padding-right:0; }
+}
+
+/* ── Post badges (sticky, OC, spoiler, locked) ───────────────────────────── */
+.badge {
+  font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.06em; text-transform:uppercase;
+  padding:2px 6px; border-radius:2px; flex-shrink:0;
+}
+.badge-sticky  { background:rgba(70,209,96,.15);  color:#46d160; }
+.badge-oc      { background:rgba(74,158,255,.15); color:var(--ac); }
+.badge-spoiler { background:rgba(255,255,255,.08); color:var(--tx3); }
+.badge-locked  { background:rgba(255,195,60,.15); color:#ffc33c; }
+.badge-archived { background:rgba(150,150,170,.15); color:#aab; }
+.badge-poll    { background:rgba(74,158,255,.12); color:var(--ac); }
+
+/* ── Edited timestamp ────────────────────────────────────────────────────── */
+.edited-mark {
+  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); letter-spacing:.03em;
+  opacity:.7; font-style:italic;
+}
+
+/* ── Flair filter (clickable flair in feed) ──────────────────────────────── */
+.flair.flair-clickable { cursor:pointer; transition:opacity .15s; color:inherit; text-decoration:none; }
+.flair.flair-clickable:hover { opacity:.75; }
+
+
+/* ── State retry button ──────────────────────────────────────────────────── */
+.state-retry-btn, .state-continue-btn {
+  display:inline-block; margin-top:16px;
+  background:transparent; border:1px solid var(--b2); color:var(--tx3);
+  font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase;
+  padding:10px 24px; cursor:pointer; border-radius:4px; text-decoration:none;
+  transition:border-color .15s, color .15s;
+}
+.state-retry-btn:hover, .state-continue-btn:hover { border-color:var(--ac); color:var(--ac); }
+
+/* ── Scope checkbox (search within sub) ──────────────────────────────────── */
+.scope-check-label {
+  display:flex; align-items:center; gap:5px; flex-shrink:0;
+  padding:0 4px 0 12px; border-left:1px solid var(--b);
+  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx2); letter-spacing:.04em;
+  cursor:pointer; white-space:nowrap; user-select:none;
+}
+.scope-check-label + .scope-check-label { border-left:0; padding-left:4px; }
+.scope-check-input {
+  accent-color:var(--ac); width:12px; height:12px; cursor:pointer; flex-shrink:0;
+}

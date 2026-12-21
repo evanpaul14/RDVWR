@@ -96,6 +96,6 @@ def test_js_mirrors_colors_and_defaults():
     js = (STATIC / 'custom-theme.js').read_text()
     assert re.findall(r"\['(\w+)', '([^']+)'\]", js) == list(custom_theme.COLORS)
     assert re.findall(r"'(#[0-9a-f]{6})'", js) == list(custom_theme.DEFAULT.values())
-    root = re.search(r':root \{(.*?)\}', (STATIC / 'style.css').read_text(), re.S).group(1)
+    root = re.search(r':root \{(.*?)\}', (STATIC / 'css' / 'base.css').read_text(), re.S).group(1)
     for key, color in custom_theme.DEFAULT.items():
         assert re.search(rf'--{key}:\s*{color}\b', root), key

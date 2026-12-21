@@ -1,0 +1,80 @@
+/* ── Lightbox ────────────────────────────────────────────────────────────── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,.92); align-items:center; justify-content:center;
+  cursor:pointer;
+}
+#lightbox.open { display:flex; }
+#lightbox-img {
+  max-width:94vw; max-height:calc(100vh - 128px); max-height:calc(100dvh - 128px); object-fit:contain;
+  border-radius:4px; cursor:zoom-in; user-select:none;
+  transform-origin:center center;
+}
+#lightbox-img { transition:opacity .15s; }
+#lightbox-video { max-width:94vw; max-height:calc(100dvh - 128px); border-radius:4px; background:#000; cursor:default; }
+#lightbox.lb-video #lightbox-img { display:none; }
+#lightbox.lb-loading #lightbox-img { opacity:0; }
+#lightbox.lb-loading::after {
+  content:''; position:absolute; top:50%; left:50%; width:40px; height:40px; margin:-20px 0 0 -20px;
+  border:3px solid rgba(255,255,255,.25); border-top-color:#fff; border-radius:50%;
+  animation:lb-spin .8s linear infinite; pointer-events:none;
+}
+@keyframes lb-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #lightbox.lb-loading::after { animation-duration:2.4s; } }
+#lightbox-close {
+  position:absolute; z-index:2;
+  top:max(16px, env(safe-area-inset-top)); right:max(20px, env(safe-area-inset-right));
+  background:rgba(255,255,255,.22); border:none; border-radius:50%;
+  color:#fff; width:36px; height:36px; padding:0;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:background .15s;
+}
+#lightbox-close:hover { background:rgba(255,255,255,.35); }
+.lightbox-nav-btn {
+  display:none; position:absolute; top:50%; transform:translateY(-50%);
+  background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.2);
+  color:#fff; line-height:1; padding:0;
+  width:44px; height:44px; border-radius:50%; cursor:pointer; transition:background .15s;
+}
+.lightbox-nav-btn:hover { background:rgba(0,0,0,.8); }
+.lightbox-nav-btn:disabled { opacity:.25; cursor:default; }
+#lightbox-prev { left:16px; }
+#lightbox-next { right:16px; }
+#lightbox-counter {
+  display:none; position:absolute; bottom:20px; left:50%; transform:translateX(-50%);
+  font-family:var(--mono); font-size:var(--fs-sm); color:rgba(255,255,255,.85);
+  background:rgba(0,0,0,.5); padding:4px 10px; border-radius:20px;
+}
+#lightbox.gallery-mode .lightbox-nav-btn,
+#lightbox.gallery-mode #lightbox-counter { display:flex; align-items:center; justify-content:center; }
+#lightbox.gallery-mode #lightbox-counter { display:block; }
+.post-media img, .pv-media img, .md img, .gallery-main-img { cursor:zoom-in; }
+.comment-deleted > .comment-body { color:var(--tx); font-style:italic; }
+.comment.collapsed > .comment-body,
+.comment.collapsed > .comment-replies { display:none; }
+.comment.collapsed > .comment-header { margin-bottom:0; }
+.comment-replies {
+  margin-left:14px; margin-top:6px;
+  border-left:2px solid rgba(255,255,255,.07);
+  padding-left:4px;
+}
+.comment[data-depth="0"] > .comment-replies { border-left-color:rgba(255,107,53,.4); }
+.comment[data-depth="1"] > .comment-replies { border-left-color:rgba(255,195,60,.35); }
+.comment[data-depth="2"] > .comment-replies { border-left-color:rgba(80,205,110,.3); }
+.comment[data-depth="3"] > .comment-replies { border-left-color:rgba(60,175,255,.3); }
+.comment[data-depth="4"] > .comment-replies { border-left-color:rgba(175,95,255,.3); }
+.comment[data-depth="5"] > .comment-replies { border-left-color:rgba(255,80,148,.3); }
+.continue-thread {
+  display:inline-block; font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.03em;
+  color:var(--ac); opacity:.65; text-decoration:none; padding:6px 0;
+  transition:opacity .15s;
+}
+.continue-thread:hover { opacity:1; }
+.more-comments-wrap { padding:6px 0; }
+.load-more-btn {
+  display:inline-block; font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.03em;
+  color:var(--ac); background:none; border:none; cursor:pointer; padding:4px 0;
+  opacity:.7; transition:opacity .15s;
+}
+.load-more-btn:hover:not(:disabled) { opacity:1; }
+.load-more-btn:disabled { opacity:.4; cursor:default; }

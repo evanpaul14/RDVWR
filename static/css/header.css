@@ -1,0 +1,118 @@
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header {
+  position:sticky; top:0; z-index:100;
+  background:var(--hdr-bg); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--b);
+}
+.header-inner {
+  max-width:720px; margin:0 auto; padding:0 20px;
+  height:56px; display:flex; align-items:center; gap:20px;
+}
+.logo {
+  font-family:var(--mono); font-size:var(--fs-md); font-weight:700; color:var(--ac);
+  letter-spacing:.06em; white-space:nowrap; flex-shrink:0;
+  background:none; border:none; cursor:pointer; padding:0; transition:opacity .15s;
+}
+.logo:hover { opacity:.7; }
+.popular-btn {
+  font-family:var(--mono); font-size:var(--fs-xs); font-weight:500; color:var(--tx2);
+  background:none; border:1px solid var(--b2); border-radius:4px; cursor:pointer;
+  padding:3px 8px; white-space:nowrap; flex-shrink:0; transition:color .15s, border-color .15s;
+}
+.popular-btn:hover { color:var(--tx); border-color:var(--tx2); }
+.feeds-menu { position:relative; flex-shrink:0; }
+.feeds-dropdown {
+  position:absolute; top:calc(100% + 6px); left:0; z-index:200; min-width:110px;
+  display:flex; flex-direction:column; padding:4px;
+  background:var(--bg2); border:1px solid var(--b2); border-radius:6px; box-shadow:var(--shadow-dropdown);
+}
+.feeds-dropdown[hidden] { display:none; }
+.feeds-item {
+  font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx2); text-align:left;
+  background:none; border:none; border-radius:4px; padding:6px 8px; cursor:pointer;
+}
+.feeds-item:hover, .feeds-item:focus-visible { color:var(--tx); background:var(--bg3); }
+.feeds-item.active { color:var(--ac); }
+.feeds-item[hidden] { display:none; }
+.search-container { flex:1; position:relative; }
+.pv-search-container { flex:none; width:100%; }
+.search-container .search-wrap { flex:none; width:100%; }
+.autocomplete-dropdown {
+  position:absolute; top:calc(100% + 3px); left:0; right:0; z-index:200;
+  background:var(--bg2); border:1px solid var(--b2); border-radius:6px;
+  overflow:hidden; display:none; box-shadow:var(--shadow-dropdown);
+}
+.autocomplete-dropdown.open { display:block; }
+.autocomplete-item {
+  display:flex; align-items:center; gap:8px; padding:9px 14px;
+  font-family:var(--mono); font-size:var(--fs-sm); color:var(--tx2); letter-spacing:.03em;
+  cursor:pointer; transition:background .1s, color .1s;
+}
+.autocomplete-item:hover, .autocomplete-item.focused { background:var(--bg3); color:var(--tx); }
+.autocomplete-icon { width:18px; height:18px; border-radius:50%; object-fit:cover; flex:none; }
+.autocomplete-icon--placeholder { background:var(--bg3); display:flex; align-items:center; justify-content:center; font-size:7px; font-weight:700; color:var(--tx3); letter-spacing:0; }
+.autocomplete-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.autocomplete-prefix { color:var(--tx3); }
+.autocomplete-subs { color:var(--tx3); font-size:var(--fs-xs); flex:none; }
+
+.search-wrap {
+  display:flex; align-items:stretch;
+  background:var(--bg2); border:1px solid var(--b2);
+  border-radius:6px; overflow:hidden; transition:border-color .15s;
+}
+.search-wrap:focus-within { border-color:var(--ac); }
+.search-prefix {
+  display:flex; align-items:center;
+  font-family:var(--mono); font-size:var(--fs-md); color:var(--ac);
+  padding:0 10px 0 14px; pointer-events:none;
+}
+#subreddit-input, #pv-subreddit-input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:var(--mono); font-size:var(--fs-md); color:var(--tx);
+  padding:10px 4px; min-width:0;
+}
+#subreddit-input::placeholder, #pv-subreddit-input::placeholder { color:var(--tx3); }
+.pv-search-wrap { width:100%; }
+#search-btn, #pv-search-btn, #mobile-search-btn {
+  background:transparent; border:none; border-left:1px solid var(--b2);
+  cursor:pointer; padding:0 14px; align-self:stretch; color:var(--tx2);
+  transition:color .15s,background .15s; display:flex; align-items:center;
+}
+#search-btn:hover, #pv-search-btn:hover, #mobile-search-btn:hover { color:var(--ac); background:var(--bg3); }
+#mobile-search-input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:var(--mono); font-size:var(--fs-md); color:var(--tx);
+  padding:10px 4px; min-width:0;
+}
+#mobile-search-input::placeholder { color:var(--tx3); }
+
+/* ── Time filter (search) ───────────────────────────────────────────────── */
+.time-filter-wrap { display:flex; align-items:center; padding:0 12px; border-left:1px solid var(--b); }
+.time-filter {
+  background:var(--bg2); border:1px solid var(--b2); border-radius:4px;
+  color:var(--tx2); font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.05em;
+  padding:4px 8px; cursor:pointer; outline:none;
+}
+.time-filter:focus { border-color:var(--ac); }
+
+/* ── Sort tabs ───────────────────────────────────────────────────────────── */
+.sort-bar {
+  max-width:720px; margin:0 auto; padding:0 20px;
+  display:flex; border-bottom:1px solid var(--b);
+}
+/* Sideways-scrolling tab rows: fade whichever edge has more past it (scroll-row.js) */
+.fade-end   { -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.fade-start { -webkit-mask-image:linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.fade-start.fade-end {
+  -webkit-mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+.sort-btn {
+  background:none; border:none; border-bottom:2px solid transparent;
+  padding:10px 16px; margin-bottom:-1px;
+  font-family:var(--mono); font-size:var(--fs-xs); font-weight:500;
+  letter-spacing:.08em; color:var(--tx3); cursor:pointer;
+  text-transform:uppercase; transition:color .15s,border-color .15s;
+}
+.sort-btn:hover { color:var(--tx2); }
+.sort-btn.active { color:var(--ac); border-bottom-color:var(--ac); }

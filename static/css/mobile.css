@@ -1,0 +1,69 @@
+/* ── Bottom navigation bar ───────────────────────────────────────────────── */
+.bottom-nav {
+  display:none; /* hidden on desktop */
+}
+@media (max-width:680px) {
+  .bottom-nav {
+    display:flex; align-items:stretch;
+    position:fixed; bottom:0; left:0; right:0; z-index:150;
+    height:56px;
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+    background:var(--hdr-bg); backdrop-filter:blur(12px);
+    border-top:1px solid var(--b);
+  }
+  .bn-btn {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; background:none; border:none; cursor:pointer;
+    color:var(--tx3); transition:color .15s;
+    font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:.02em;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bn-btn:active { background:var(--bg3); }
+  .bn-btn.active { color:var(--ac); }
+  /* Keep the bar reachable over an open post (z 300); search/lightbox/settings still sit above it */
+  body:has(.post-view.open) .bottom-nav { z-index:350; }
+  .bn-btn span { line-height:1; }
+}
+
+/* ── Mobile search overlay ───────────────────────────────────────────────── */
+/* Hidden everywhere by default; only shown on ≤680px when search is open */
+.mobile-search-bar { display:none; }
+
+@media (max-width:680px) {
+  .mobile-search-bar {
+    position:fixed; top:56px; left:0; right:0; z-index:400;
+    padding:8px 12px 10px;
+    background:var(--hdr-bg); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--b);
+  }
+  .mobile-search-bar .search-wrap { width:100%; }
+  body.mobile-search-open .mobile-search-bar { display:block; }
+  /* when post-view is open, position below the handle+pv-bar (20+48=68px) */
+  body:has(#post-view.open) .mobile-search-bar { top:68px; }
+}
+
+
+
+/* ── Post-view drag handle ───────────────────────────────────────────────── */
+.pv-handle-bar {
+  display:none;
+  flex-shrink:0; height:20px;
+  align-items:center; justify-content:center;
+  cursor:grab;
+  background:var(--pvhdr-bg); backdrop-filter:blur(12px);
+}
+.pv-handle-bar::after {
+  content:''; display:block;
+  width:36px; height:4px; border-radius:2px;
+  background:var(--b2);
+}
+@media (max-width:680px) {
+  .pv-handle-bar { display:flex; }
+}
+
+/* ── Post-view swipe-to-dismiss: disable transition while dragging ─────── */
+.post-view.pv-dragging { transition:none !important; }
+
+/* ── Settings panel swipe-to-close: disable transition while dragging ────── */
+.settings-panel.settings-dragging { transition:none !important; }

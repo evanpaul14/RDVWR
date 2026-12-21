@@ -375,7 +375,7 @@ def test_theme_choices_match_js_and_css(client):
     static = Path(__file__).resolve().parent.parent / 'static'
     js = re.findall(r"\['(\w+)', '([^']+)'\]", (static / 'themes.js').read_text())
     assert js == list(config.THEME_CHOICES)
-    css = (static / 'style.css').read_text()
+    css = ''.join(p.read_text() for p in (static / 'css').glob('*.css'))
     for value, _ in config.THEME_CHOICES:
         if value not in ('dark', 'system', 'custom'):
             assert f'body.theme-{value} ' in css, value
