@@ -197,7 +197,7 @@ def download_reddit_video():
             out_path,
         ]
         try:
-            result = subprocess.run(cmd, capture_output=True, timeout=_FFMPEG_TIMEOUT)
+            result = subprocess.run(cmd, capture_output=True, timeout=_FFMPEG_TIMEOUT, check=False)
         finally:
             _ffmpeg_slots.release()
         if result.returncode != 0:

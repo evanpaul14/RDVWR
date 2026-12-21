@@ -22,7 +22,7 @@ def _commit():
     try:
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
-                              text=True, timeout=2).stdout.strip() or None
+                              text=True, timeout=2, check=False).stdout.strip() or None
     except Exception:
         return None
 

@@ -23,7 +23,7 @@ def _read():
 def _describe(fallback):
     try:
         out = subprocess.run(["git", "describe", "--tags", "--match", "v[0-9]*"], cwd=_ROOT,
-                             capture_output=True, text=True, timeout=2).stdout.strip()
+                             capture_output=True, text=True, timeout=2, check=False).stdout.strip()
     except Exception:
         return fallback
     return out[1:] if out.startswith("v") else fallback
