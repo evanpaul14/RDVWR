@@ -30,8 +30,8 @@ def _send(filename, mimetype, blob):
         args = lease['args']
         fields = {f['name']: f['value'] for f in args['fields']}
         asset_id, action = lease['asset']['asset_id'], 'https:' + args['action']
-    except (KeyError, TypeError):
-        raise ActionError("Reddit didn't accept the upload; try again in a moment.")
+    except (KeyError, TypeError) as e:
+        raise ActionError("Reddit didn't accept the upload; try again in a moment.") from e
     form = CurlMime()
     for name, value in fields.items():
         form.addpart(name, data=str(value).encode())
@@ -39,7 +39,7 @@ def _send(filename, mimetype, blob):
     try:
         r = SESSION.post(action, multipart=form, timeout=180)
     except RequestException as e:
-        raise ActionError(f"Couldn't upload the file: {e}")
+        raise ActionError(f"Couldn't upload the file: {e}") from e
     finally:
         form.close()
     if r.status_code not in (200, 201, 204):

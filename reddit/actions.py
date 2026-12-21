@@ -38,7 +38,7 @@ def _post(path, data=None, *, json_body=None, timeout=15, raw=False):
         r = cffi_requests.post(API + path, headers={'Authorization': f'Bearer {token}'},
                                impersonate='chrome131', proxies=PROXIES, timeout=timeout, **body)
     except Exception as e:
-        raise ActionError(f"Couldn't reach Reddit: {e}")
+        raise ActionError(f"Couldn't reach Reddit: {e}") from e
     if r.status_code in (401, 403):
         raise ActionError('Reddit rejected the login; log in again.', 401)
     if r.status_code == 429:
@@ -107,9 +107,9 @@ def comment(parent, text, media_id=None):
         body = _post('/api/comment', {'thing_id': parent, 'text': text})
     try:
         made = body['json']['data']['things'][0]['data']
-    except (KeyError, IndexError, TypeError):
+    except (KeyError, IndexError, TypeError) as e:
         if not (isinstance(body, dict) and body.get('name', '').startswith('t1_')):
-            raise ActionError("Reddit didn't return the new comment.")
+            raise ActionError("Reddit didn't return the new comment.") from e
         made = body   # Reddit sometimes answers with the bare comment
     return _finished_comment(made) if media_id else made
 
@@ -178,5 +178,5 @@ def submit(subreddit, title, kind='self', text='', url='', media=(), flair_id=''
             return _await_new_post(title, started)
     try:
         return body['json']['data']['url']
-    except (KeyError, TypeError):
-        raise ActionError("Reddit didn't confirm the post; check your profile before retrying.")
+    except (KeyError, TypeError) as e:
+        raise ActionError("Reddit didn't confirm the post; check your profile before retrying.") from e

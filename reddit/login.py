@@ -65,8 +65,8 @@ def _whoami(cookies):
         raise ValueError(f'Reddit answered HTTP {r.status_code}.')
     try:
         return (r.json().get('data') or {}).get('name')
-    except ValueError:
-        raise ValueError('Reddit did not return account info (blocked or not signed in).')
+    except ValueError as e:
+        raise ValueError('Reddit did not return account info (blocked or not signed in).') from e
 
 
 def username():

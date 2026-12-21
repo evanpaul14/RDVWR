@@ -101,7 +101,7 @@ def _by_id_post(post_id):
         try:
             return fetch_archived_post(post_id)
         except UpstreamError:
-            raise e
+            raise e from None
 
 
 # "[ Removed by moderator ]", "[ Removed by Reddit ]": the title Reddit gives a removed post.
@@ -208,7 +208,7 @@ def _blocked_comments_fallback(post_id, comment_id):
                     for c in fetch_archived_comment_tree(post_id, comment_id)]
     except Exception as e:
         log.warning("archived comment tree failed post=%s: %s", post_id, e)
-        raise UpstreamError(BLOCKED_COMMENTS_MSG, 403)
+        raise UpstreamError(BLOCKED_COMMENTS_MSG, 403) from e
     if not comments and not comment_id and post_raw.get("num_comments"):
         # Not "no comments" (the count says otherwise) and not a block either: every source
         # that answered had nothing, so the comments were likely removed.
@@ -308,7 +308,7 @@ def fetch_comments(subreddit, post_id, comment_id=None, sort='confidence', timeo
         except Exception:
             posts = []
         if not posts:
-            raise e if isinstance(e, UpstreamError) else UpstreamError("Post not found", 502)
+            raise e if isinstance(e, UpstreamError) else UpstreamError("Post not found", 502) from None
         post_raw, comments, author_fullnames = posts[0], [], {}
         comments_error = _comments_error_message(e)
     if not comments_error and _missing_comments(post_raw, comments, comment_id):
@@ -367,8 +367,8 @@ def fetch_morechildren(post_id, children, sort='confidence', timeout=12, with_av
         # a stub from the GraphQL fallback: its single child id is an encoded cursor
         try:
             roots, author_fullnames = fetch_gql_comments(post_id, sort, after=decode_cursor(children.split(",")[0]))
-        except Exception:
-            raise UpstreamError("Couldn't load these comments", 502)
+        except Exception as e:
+            raise UpstreamError("Couldn't load these comments", 502) from e
         avatar_prefetch = _embed_comment_avatars(roots, author_fullnames) if with_avatars else {}
         return {"comments": roots, "avatar_prefetch": avatar_prefetch}
     return _morechildren_by_id(post_id, children, sort, with_avatars)
@@ -460,7 +460,7 @@ def fetch_restored_comments(ids, timeout=15):
         found = fetch_archived_comment_bodies(wanted, timeout=timeout)
     except Exception as e:
         log.warning("archived comment restore failed ids=%s: %s", ids[:100], e)
-        raise UpstreamError("Couldn't reach the archive", 502)
+        raise UpstreamError("Couldn't reach the archive", 502) from e
     return {cid: {**c, **bot_fields(c["author"]), **(lang_fields(c["body"]) if c["body"] else {})}
             for cid, c in found.items()}
 
@@ -506,7 +506,7 @@ def fetch_original(kind, item_id, timeout=15):
         return fetch_archived_original(kind, item_id, timeout=timeout)
     except Exception as e:
         log.warning("archived original failed %s=%s: %s", kind, item_id, e)
-        raise UpstreamError("Couldn't reach the archive", 502)
+        raise UpstreamError("Couldn't reach the archive", 502) from e
 
 
 @bp.route("/api/archive/original/<kind>/<item_id>")

@@ -132,7 +132,7 @@ def fetch_archived_post(post_id):
         data = resp.json().get("data") or []
     except Exception as e:
         log.warning("archived post fetch failed post=%s: %s", post_id, e)
-        raise UpstreamError("Post not found", 404)
+        raise UpstreamError("Post not found", 404) from e
     if not data or data[0].get("id") != post_id:
         raise UpstreamError("Post not found", 404)
     return {**data[0], "_archived": True}

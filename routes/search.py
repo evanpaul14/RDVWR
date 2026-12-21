@@ -91,8 +91,8 @@ def fetch_search_posts(q, sort='relevance', t='all', sub='', nsfw=False, after='
         raise UpstreamError.from_status(resp.status_code)
     try:
         listing = resp.json()["data"]
-    except (ValueError, KeyError, TypeError):   # an HTML page with a 200 (an unknown multi, say)
-        raise UpstreamError("Reddit returned an unexpected response")
+    except (ValueError, KeyError, TypeError) as e:   # an HTML page with a 200 (an unknown multi, say)
+        raise UpstreamError("Reddit returned an unexpected response") from e
     posts   = extract_posts(listing)
     if nsfw_only:
         posts = [p for p in posts if p.get("over_18")]
