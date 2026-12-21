@@ -56,9 +56,12 @@ def video_poster(blob):
         tmp.write(blob)
         tmp.flush()
         for seek in ('1', '0'):   # a moment in, else the very first frame (very short clips)
-            out = subprocess.run([ffmpeg, '-loglevel', 'error', '-ss', seek, '-i', tmp.name, '-frames:v', '1',
-                                  '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1'],
-                                 capture_output=True, timeout=60).stdout
+            try:
+                out = subprocess.run([ffmpeg, '-loglevel', 'error', '-ss', seek, '-i', tmp.name, '-frames:v', '1',
+                                      '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1'],
+                                     capture_output=True, timeout=60, check=False).stdout
+            except (subprocess.TimeoutExpired, OSError) as e:
+                raise ActionError("Couldn't read a frame from that video.") from e
             if out:
                 return out
     raise ActionError("Couldn't read a frame from that video.")
