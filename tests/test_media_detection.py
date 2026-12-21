@@ -462,7 +462,6 @@ class TestProcessPost:
     # Poll
 
     def test_poll_parsed(self):
-        import time as _time
         p = _post(poll_data={
             "options": [
                 {"id": "1", "text": "Yes", "vote_count": 42},

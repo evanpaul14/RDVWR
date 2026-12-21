@@ -43,7 +43,7 @@ def checked_url_host(url, schemes=('http', 'https')):
     try:
         parsed = urlsplit(url)
         host = parsed.hostname
-        parsed.port   # raises ValueError on a malformed port
+        _ = parsed.port   # raises ValueError on a malformed port
         host = host and _idna_host(host)
     except ValueError:
         return None

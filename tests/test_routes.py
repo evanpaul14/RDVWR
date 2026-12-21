@@ -317,7 +317,6 @@ class TestComments:
         mock_get.return_value = _session_get(self._comments_response())
         resp = client.get("/api/r/testsubreddit/comments/abc123?sort=bogus")
         assert resp.status_code == 200
-        url_called = mock_get.call_args[0][0]
         # sort param defaults — check 'confidence' was used in the params dict
         params_used = mock_get.call_args[1].get("params", {})
         assert params_used.get("sort") == "confidence"
@@ -325,7 +324,7 @@ class TestComments:
     @patch.object(reddit_client.SESSION, "get")
     def test_valid_sort_passed_through(self, mock_get, client):
         mock_get.return_value = _session_get(self._comments_response())
-        resp = client.get("/api/r/testsubreddit/comments/abc123?sort=top")
+        client.get("/api/r/testsubreddit/comments/abc123?sort=top")
         params_used = mock_get.call_args[1].get("params", {})
         assert params_used.get("sort") == "top"
 
@@ -447,14 +446,14 @@ class TestSearch:
     @patch.object(reddit_client.SESSION, "get")
     def test_invalid_sort_defaults_to_relevance(self, mock_get, client):
         mock_get.return_value = _session_get(_make_listing([]))
-        resp = client.get("/api/search?q=test&sort=bogus")
+        client.get("/api/search?q=test&sort=bogus")
         params_used = mock_get.call_args[1].get("params", {})
         assert params_used.get("sort") == "relevance"
 
     @patch.object(reddit_client.SESSION, "get")
     def test_sub_restricts_search(self, mock_get, client):
         mock_get.return_value = _session_get(_make_listing([]))
-        resp = client.get("/api/search?q=test&sub=python")
+        client.get("/api/search?q=test&sub=python")
         url_called = mock_get.call_args[0][0]
         assert "/r/python/" in url_called
 
@@ -1445,7 +1444,7 @@ class TestParseShredditCrosspost:
         return parse_html(html).css_first('shreddit-post')
 
     def test_video_crosspost_media_populated(self):
-        from parsing.shreddit import _parse_shreddit_post, parse_html
+        from parsing.shreddit import _parse_shreddit_post
         inner = '''
         <div slot="post-media-container">
           <div class="crosspost-credit-bar"><a href="/r/orig/">r/orig</a></div>
@@ -1467,7 +1466,7 @@ class TestParseShredditCrosspost:
         assert post["linked_post"] is None
 
     def test_image_crosspost_media_populated(self):
-        from parsing.shreddit import _parse_shreddit_post, parse_html
+        from parsing.shreddit import _parse_shreddit_post
         inner = '''
         <div slot="post-media-container">
           <div class="crosspost-credit-bar"><a href="/r/orig/">r/orig</a></div>

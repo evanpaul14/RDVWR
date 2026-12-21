@@ -87,7 +87,7 @@ def test_fetch_cache_normalizes_defaults_and_copies_results():
 @pytest.mark.parametrize('fails', [False, True])
 def test_fetch_cache_coalesces_concurrent_results_and_failures(fails):
     from concurrent.futures import ThreadPoolExecutor, Future
-    from threading import Event, Barrier, Lock
+    from threading import Event, Barrier
     cache._fetch_cache.clear()
     entered, release = Event(), Event()
     followers = Barrier(4)

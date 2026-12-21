@@ -1,5 +1,4 @@
 """Combined feeds' New and Rising: post ids scraped from the listing page when the JSON API refuses."""
-from unittest.mock import patch
 
 from reddit import scrape
 from routes import subreddit as subreddit_routes

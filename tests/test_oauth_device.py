@@ -168,7 +168,6 @@ class TestResetIdentity:
 
     def test_user_agent_updated(self):
         d = _OAuthDevice()
-        old_ua = d.user_agent
         # reset_identity may pick the same version by chance, so check format
         d.reset_identity()
         assert "Reddit/" in d.user_agent
