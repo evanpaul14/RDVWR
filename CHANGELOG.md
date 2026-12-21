@@ -8,6 +8,8 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+## 1.0.2 - 2026-12-20
+
 - Feeds load heavy media in order of need: gif videos, redgifs videos, HLS players and gallery gif previews start downloading just before they scroll into view (on screen first, then what is ahead in the scroll direction), and wait out a fast fling instead of loading everything passed. Gallery gif previews wait until everything else nearby has loaded. Once a gallery slide has loaded, the next one is fetched quietly (in the post view, only after you start moving through it). With Save-Data on, only what is on screen loads; nothing speculative loads while the image viewer is open.
 - Fixed the image viewer on mobile: the image no longer covers the close button.
 - Switching gallery images in the lightbox now hides the previous image and shows a spinner until the next one loads, and preloads the neighbouring images.
