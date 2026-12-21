@@ -1265,6 +1265,8 @@ body.pagination-mode #scroll-sentinel { height:auto; padding:16px 0; }
   transform-origin:center center;
 }
 #lightbox-img { transition:opacity .15s; }
+#lightbox-video { max-width:94vw; max-height:calc(100dvh - 128px); border-radius:4px; background:#000; cursor:default; }
+#lightbox.lb-video #lightbox-img { display:none; }
 #lightbox.lb-loading #lightbox-img { opacity:0; }
 #lightbox.lb-loading::after {
   content:''; position:absolute; top:50%; left:50%; width:40px; height:40px; margin:-20px 0 0 -20px;

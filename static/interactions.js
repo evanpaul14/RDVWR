@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { openLightbox } from './lightbox.js';
+import { openLightbox, openLightboxVideo } from './lightbox.js';
 import { cardContent } from './hibernate.js';
 import { toggleSaved, saveBtnLabel } from './saved.js';
 import { CHECK_ICON } from './icons.js';
@@ -225,11 +225,14 @@ document.addEventListener('click', e => {
 
 document.addEventListener('click', e => {
   if (e.target.closest('.spoiler-veil, .nsfw-veil')) return;
-  const thumb = e.target.closest('.thumb-lightbox[data-lightbox]');
+  const thumb = e.target.closest('.thumb-lightbox[data-lightbox], .thumb-lightbox[data-video]');
   if (!thumb) return;
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   e.stopPropagation();
+  if (thumb.dataset.video) {
+    try { openLightboxVideo(JSON.parse(thumb.dataset.video)); return; } catch {}
+  }
   if (thumb.dataset.gallery) {
     try { openLightbox(JSON.parse(thumb.dataset.gallery), 0); return; } catch {}
   }

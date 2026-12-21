@@ -1,3 +1,7 @@
+import { setupHls } from './media-video.js';
+import { resolveRedgifs } from './media-loaders.js';
+import { disposeMedia } from './media-lifecycle.js';
+
 const lightbox        = document.getElementById('lightbox');
 const lightboxImg     = document.getElementById('lightbox-img');
 const lightboxPrev    = document.getElementById('lightbox-prev');
@@ -52,8 +56,54 @@ export function openLightbox(src, index = 0, alt = '') {
   _lbPrevFocus = document.activeElement;
   document.getElementById('lightbox-close').focus();
 }
+let _lbVideo = null;
+function _lbDropVideo() {
+  if (!_lbVideo) return;
+  _lbVideo.pause();
+  disposeMedia(_lbVideo);
+  _lbVideo.removeAttribute('src'); _lbVideo.load();
+  _lbVideo.remove();
+  _lbVideo = null;
+}
+
+// Plays a feed video ({hls, src, audio}) in the lightbox, with native controls.
+export function openLightboxVideo({ hls = '', src = '', audio = '', rgid = '' }) {
+  _lbDropVideo();
+  _lbGallery = null;
+  lightbox.classList.remove('gallery-mode', 'lb-loading');
+  lightbox.classList.add('open', 'lb-video');
+  const v = _lbVideo = document.createElement('video');
+  v.id = 'lightbox-video';
+  v.controls = true; v.playsInline = true; v.autoplay = true;
+  v.addEventListener('click', e => e.stopPropagation());
+  lightbox.insertBefore(v, lightboxImg);
+  if (rgid) {
+    // RedGifs: resolve the playable URL first, else Reddit's mirrored copy if it has one.
+    lightbox.classList.add('lb-loading');
+    resolveRedgifs(rgid).then(data => {
+      lightbox.classList.remove('lb-loading');
+      if (_lbVideo !== v) return;
+      const url = data && (data.hd || data.sd);
+      if (url) v.src = url;
+      else if (hls || src) { setupHls(v, hls, src, '').then(() => { if (_lbVideo === v) { v.pause(); v.play().catch(() => {}); } }); return; }
+      else return;
+      v.play().catch(() => {});
+    });
+    _lbPrevFocus = document.activeElement;
+    document.getElementById('lightbox-close').focus();
+    return;
+  }
+  if (hls || audio) {
+    // setupHls attaches its play/pause listeners asynchronously, so replay once it
+    // is ready: otherwise its 'play' event has already fired and HLS never starts loading.
+    setupHls(v, hls, src, audio).then(() => { if (_lbVideo === v) { v.pause(); v.play().catch(() => {}); } });
+  } else { v.src = src; v.play().catch(() => {}); }
+  _lbPrevFocus = document.activeElement;
+  document.getElementById('lightbox-close').focus();
+}
 export function closeLightbox() {
-  lightbox.classList.remove('open', 'lb-loading');
+  _lbDropVideo();
+  lightbox.classList.remove('open', 'lb-loading', 'lb-video');
   lightboxImg.src = ''; lightboxImg.alt = ''; _lbReset();
   _lbGallery = null; _lbAlts = [];
   if (_lbPrevFocus?.isConnected) _lbPrevFocus.focus();

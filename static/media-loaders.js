@@ -26,6 +26,12 @@ function _prefetchRedgifs(id) {
   _rgCache.set(id, fetch(`/api/redgifs/${id}`).then(r => r.ok ? r.json() : null).catch(() => null));
 }
 
+// Resolved playable URLs for a redgifs id ({hd, sd, poster} or null), for the lightbox.
+export function resolveRedgifs(id) {
+  if (!_rgCache.has(id)) _prefetchRedgifs(id);
+  return _rgCache.get(id);
+}
+
 const _rgPrefetchObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting && !mediaDisposed(entry.target) && !mediaSleeping(entry.target)) _prefetchRedgifs(entry.target.dataset.rgid);
