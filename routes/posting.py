@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlsplit
 from flask import Blueprint, jsonify, redirect, render_template, request
 from core.config import DISABLE_DOWNLOADS
-from core.helpers import api_errors, SUBREDDIT_RE, UpstreamError, validate_params
+from core.helpers import api_errors, SUBREDDIT_RE, UpstreamError, log, validate_params
 from reddit.client import reddit_get
 from reddit import actions as reddit_actions
 from reddit import media as reddit_media
@@ -38,8 +38,8 @@ def fetch_flairs(subreddit, timeout=10):
     try:
         reqs = reddit_get(f"https://www.reddit.com/api/v1/{subreddit}/post_requirements", timeout=timeout)
         required = bool(reqs.ok and reqs.json().get("is_flair_required"))
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("post requirements failed sub=%s: %s", subreddit, e)
     return {"flairs": flairs, "required": required}
 
 
@@ -125,8 +125,8 @@ def _render_submit(values, error=None, status=200):
     if SUBREDDIT_RE.match(sub) and '+' not in sub:
         try:
             flairs = fetch_flairs(sub)
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("flairs failed sub=%s: %s", sub, e)
     ctx = {"ns_view": "submit", "page_title": "New post — RDVWR",
            "page": {"form": values, "error": error, "flairs": flairs["flairs"], "flair_required": flairs["required"]}}
     return render_template("index.html", disable_downloads=DISABLE_DOWNLOADS, **ctx), status, {'Cache-Control': 'no-store'}

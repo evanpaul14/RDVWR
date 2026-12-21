@@ -193,7 +193,7 @@ def get_user_avatars():
                 icon = None
                 try:
                     icon = fut.result()
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.debug("avatar fetch failed user=%s: %s", futures[fut], e)
                 result[futures[fut]] = icon
     return cached_json(result, 3600)
