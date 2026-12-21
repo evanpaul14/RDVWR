@@ -1,7 +1,7 @@
 // Galleries: markup, prev/next/thumbnail navigation and swipe.
 import { escHtml, GALLERY_SWIPE_MIN } from './utils.js';
 import { chevronLeft, chevronRight } from './icons.js';
-import { scheduleLoad, cancelLoad } from './media-priority.js';
+import { scheduleLoad, cancelLoad, prefetchAllowed } from './media-priority.js';
 import { dlOk, dlHref, dlFilenamePos } from './media-download.js';
 
 // Post-view images open the lightbox on click; these make them reachable and
@@ -79,7 +79,10 @@ function _swapTile(tile, img) {
 // quietly so "next" is instant. Only for galleries being looked at, not every card in a feed.
 const _prefetched = new Set();
 function _prefetchNext(gallery) {
-  if (!gallery) return;
+  if (!gallery || !prefetchAllowed()) return;
+  // The post view's slides are originals, often megabytes: wait until the reader has
+  // actually moved through the gallery before spending that on the next one.
+  if (gallery.closest('.pv-media') && !gallery.dataset.navigated) return;
   const r = gallery.getBoundingClientRect();
   if (r.bottom < 0 || r.top > window.innerHeight) return;
   const thumbs = gallery.querySelectorAll('.gallery-thumb');
@@ -124,6 +127,7 @@ document.addEventListener('click', e => {
   e.stopPropagation();
 
   const gallery  = target.closest('.gallery');
+  gallery.dataset.navigated = '1';
   const thumbs   = [...gallery.querySelectorAll('.gallery-thumb')];
   const mainImg  = gallery.querySelector('.gallery-main-img');
   const counter  = gallery.querySelector('.gallery-counter');

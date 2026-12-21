@@ -26,7 +26,7 @@ global.Hls = class {
 const stub = source => 'data:text/javascript,' + encodeURIComponent(source);
 const imports = {
   './media-lifecycle.js': new URL('../static/media-lifecycle.js', import.meta.url).href,
-  './media-priority.js': stub('export function scheduleLoad(el, start) { (globalThis.__jobs ??= []).push({ el, start }); }'),
+  './media-priority.js': stub('export function scheduleLoad(el, start) { (globalThis.__jobs ??= []).push({ el, start }); } export function whenSettled(fn) { fn(); }'),
   './state.js': stub('export const state = {}; export function setMutePref() {} export function setVolumePref() {}'),
   './settings.js': stub('export const settings = {};'),
   './utils.js': stub('export const BASE="", GALLERY_SWIPE_MIN=30; export const escHtml=x=>x, evictMap=()=>{}, renderPoll=()=>{}, veilWrap=()=>{}, realMediaUrl=x=>x, isLocalUrl=()=>true;'),

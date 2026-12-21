@@ -20,7 +20,8 @@ const FAILSAFE_MS   = 12000;  // a job that never reports done stops holding a s
 // ── DOM side ───────────────────────────────────────────────────────────────
 const pending = new Map();    // el -> { start, low, since } waiting near the screen
 const inflight = new Map();   // el -> { low } started, not yet done
-let lastY = 0, down = true, lastScrollAt = 0, fast = false;
+let lastY = 0, down = true, lastScrollAt = 0, fast = false, fastEvents = 0;
+const settledCallbacks = [];
 let pumpTimer = 0, settleTimer = 0;
 
 const lightboxOpen = () => !!document.getElementById('lightbox')?.classList.contains('open');
@@ -100,10 +101,12 @@ function runJob(el) {
 window.addEventListener('scroll', () => {
   const now = performance.now(), y = window.scrollY, dt = Math.max(now - lastScrollAt, 1);
   if (y !== lastY) down = y > lastY;
-  fast = Math.abs(y - lastY) / dt > FAST_SCROLL && dt < 100;
+  // One big jump (j/k, a scrollbar click) is not a fling; it takes two fast events in a row.
+  fastEvents = Math.abs(y - lastY) / dt > FAST_SCROLL && dt < 100 ? fastEvents + 1 : 0;
+  fast = fastEvents >= 2;
   lastY = y; lastScrollAt = now;
   clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => { fast = false; schedulePump(0); }, SETTLE_MS);
+  settleTimer = setTimeout(() => { fast = false; fastEvents = 0; schedulePump(0); settledCallbacks.splice(0).forEach(fn => fn()); }, SETTLE_MS);
   if (!fast) schedulePump(POLL_MS / 2);
 }, { passive: true });
 
@@ -128,3 +131,11 @@ export function cancelLoad(el) {
   pending.delete(el);
   unobserveMedia(_observer, el);
 }
+
+/** Run `fn` now, or once the page stops being flung past. */
+export function whenSettled(fn) {
+  if (!fast) fn(); else settledCallbacks.push(fn);
+}
+
+/** Speculative loads (prefetching what the reader may open next) must respect these. */
+export const prefetchAllowed = () => !saveData() && !lightboxOpen() && !fast;

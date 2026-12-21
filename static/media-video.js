@@ -2,7 +2,7 @@
 // audio tracks kept in sync, the shared mute/volume preference, and pausing or
 // unloading animated media that scrolls out of view.
 import { ownMedia, observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './media-lifecycle.js';
-import { scheduleLoad } from './media-priority.js';
+import { scheduleLoad, whenSettled } from './media-priority.js';
 import { state, setMutePref, setVolumePref } from './state.js';
 import { BASE } from './utils.js';
 
@@ -159,13 +159,19 @@ export async function setupHls(videoEl, hlsUrl, fallback, audioSrc) {
   }
 }
 
+// play() starts a download by itself, so it waits out a fling like the queued loads do.
+const _gifInView = new WeakSet();
 const _gifObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     const v = entry.target;
     if (mediaDisposed(v) || mediaSleeping(v)) return;
     if (entry.isIntersecting) {
-      if (!_reduceMotion()) v.play().catch(() => {});
+      _gifInView.add(v);
+      whenSettled(() => {
+        if (_gifInView.has(v) && !mediaDisposed(v) && !mediaSleeping(v) && !_reduceMotion()) v.play().catch(() => {});
+      });
     } else {
+      _gifInView.delete(v);
       v.pause();
     }
   });
@@ -230,8 +236,17 @@ export function warmVideo(v, preload = 'auto') {
   return new Promise(resolve => {
     if (!v.isConnected || !v.src) { resolve(); return; }
     const events = [preload === 'auto' ? 'canplay' : 'loadedmetadata', 'error', 'suspend', 'abort', 'emptied'];
-    const finish = () => { events.forEach(e => v.removeEventListener(e, finish)); resolve(); };
+    let timer = 0, probe = 0;
+    const finish = () => {
+      events.forEach(e => v.removeEventListener(e, finish));
+      clearTimeout(timer); clearTimeout(probe);
+      resolve();
+    };
     events.forEach(e => v.addEventListener(e, finish, { once: true }));
+    // A slow source shouldn't hold a queue slot for long; a browser that ignored the
+    // preload change (iOS Safari) never loads at all, so don't wait for it.
+    timer = setTimeout(finish, preload === 'auto' ? 8000 : 4000);
+    probe = setTimeout(() => { if (v.networkState === 0 || v.networkState === 3) finish(); }, 1500);
     v.preload = preload;
   });
 }
