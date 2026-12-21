@@ -202,6 +202,12 @@ function renderLinkedPostEmbed(linked, full=false) {
 
 export function renderLinkedPostFull(linked) { return renderLinkedPostEmbed(linked, true); }
 
+// Video posts get a play badge on their compact/minimal thumbnail, like the gallery count badge.
+function _isVideoPost(m) {
+  return !!(m.is_video || m.youtube_id || m.tiktok_id || m.redgifs_id || m.streamable_id || (m.gif_url && m.gif_is_video));
+}
+const VIDEO_BADGE = '<span class="gallery-badge video-badge" aria-label="video"><svg width="12" height="12" viewBox="0 0 16 16" fill="#fff" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>video</span>';
+
 // ── Compact mode row ─────────────────────────────────────────────────────────
 function _compactThumbSrc(m) {
   const src = (m.gallery?.[0] && galleryMini(m.gallery[0])) ?? m.thumb_url ?? m.preview_img ?? null;
@@ -302,17 +308,17 @@ function renderCompactRow(p, { sub, id, delay, visitedClass, nsfwAttr, metaTop, 
   let thumbHtml = '';
   if (imgSrc) {
     const thumbContent = _veiledThumb(p, imgSrc);
-    const galleryBadge = galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '';
+    const galleryBadge = (galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '') + (_isVideoPost(mediaSrc) ? VIDEO_BADGE : '');
     if (_isSingleStaticImage(mediaSrc) && _lightboxOk(mediaSrc)) {
       thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(_fullImgSrc(mediaSrc))}">${thumbContent}</a>`;
     } else if (_videoLightbox(mediaSrc)) {
-      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-video="${_videoLightbox(mediaSrc)}">${thumbContent}</a>`;
+      thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-video="${_videoLightbox(mediaSrc)}">${thumbContent}${galleryBadge}</a>`;
     } else if (mediaSrc.gallery?.length > 1 && _lightboxOk(mediaSrc)) {
       thumbHtml = `<a class="post-compact-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(mediaSrc.gallery[0].url)}" data-gallery="${escHtml(JSON.stringify(_galleryUrls(mediaSrc)))}">${thumbContent}${galleryBadge}</a>`;
     } else {
       thumbHtml = _compactHasMedia(mediaSrc) && !linksOutMedia(mediaSrc)
         ? `<a class="post-compact-thumb" href="${postNav}" data-nav="${postNav}">${thumbContent}${galleryBadge}</a>`
-        : `<a class="post-compact-thumb" href="${escHtml(linksOutMedia(mediaSrc) ? mediaLinkHref(mediaSrc) : mediaSrc.url)}" target="_blank" rel="noopener">${thumbContent}</a>`;
+        : `<a class="post-compact-thumb" href="${escHtml(linksOutMedia(mediaSrc) ? mediaLinkHref(mediaSrc) : mediaSrc.url)}" target="_blank" rel="noopener">${thumbContent}${galleryBadge}</a>`;
     }
   } else if (!mediaSrc.is_self && mediaSrc.url && /^https?:\/\//.test(mediaSrc.url) && settings.layout !== 'minimal' && !_isVReddIt(mediaSrc.url)) {
     thumbHtml = _ogPlaceholder(mediaSrc.url, p.over_18);
@@ -334,9 +340,9 @@ function renderMinimalRow(p, { sub, id, visitedClass, nsfwAttr, showSub }) {
       let thumbContent = `<img src="${escHtml(imgSrc)}" loading="lazy" alt="" data-onerror="remove-parent">`;
       if (p.is_spoiler) thumbContent = veilWrap('spoiler', thumbContent, 'thumb');
       if (p.over_18)    thumbContent = veilWrap('nsfw', thumbContent, 'thumb');
-      const galleryBadge = galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '';
+      const galleryBadge = (galleryCount ? `<span class="gallery-badge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="4.5" width="9" height="9" rx="1.3" stroke="#fff" stroke-width="1.3"/><path d="M2.5 11.5v-7a2 2 0 0 1 2-2h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>${galleryCount}</span>` : '') + (_isVideoPost(mediaSrc) ? VIDEO_BADGE : '');
       thumbHtml = _videoLightbox(mediaSrc)
-        ? `<a class="min-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-video="${_videoLightbox(mediaSrc)}">${thumbContent}</a>`
+        ? `<a class="min-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-video="${_videoLightbox(mediaSrc)}">${thumbContent}${galleryBadge}</a>`
         : _isSingleStaticImage(mediaSrc) && _lightboxOk(mediaSrc)
         ? `<a class="min-thumb thumb-lightbox" href="${postNav}" data-nav="${postNav}" data-lightbox="${escHtml(_fullImgSrc(mediaSrc))}">${thumbContent}</a>`
         : mediaSrc.gallery?.length > 1 && _lightboxOk(mediaSrc)

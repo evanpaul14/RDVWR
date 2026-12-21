@@ -9,6 +9,7 @@ Add a line under **Unreleased** with each user-visible change.
 ## Unreleased
 
 - Clicking a Reddit-hosted video, RedGifs video or video-file gif thumbnail in compact and minimal feeds now plays it in the lightbox.
+- Video posts now carry a "video" badge on their thumbnail in compact and minimal feeds, like the count badge on galleries.
 
 ## 1.0.2 - 2026-12-20
 
