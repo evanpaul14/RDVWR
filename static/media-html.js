@@ -150,7 +150,7 @@ export function mediaHtml(p, full = false) {
     html = `<div class="${vc}">${content}</div>`;
   } else if (p.gif_url) {
     html = p.gif_is_video
-      ? `<div class="${vc}"><video src="${escHtml(p.gif_url)}" controls autoplay loop muted playsinline></video></div>`
+      ? `<div class="${vc}"><video src="${escHtml(p.gif_url)}" controls autoplay loop muted playsinline${full ? '' : ' preload="none"'}></video></div>`
       : `<div class="${ic}"><img src="${escHtml(p.gif_url)}"${full ? zoomAttrs(_imgAlt(p, full)) : ''} loading="lazy" alt="${escHtml(_imgAlt(p, full))}" data-onerror="no-media"></div>`;
   } else if (p.gallery?.length > (full ? 0 : 1)) {
     html = renderGallery(p.gallery, full, p.title);

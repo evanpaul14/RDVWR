@@ -1,9 +1,10 @@
 // Media resolved after render: redgifs videos, Imgur albums, and og:image previews
 // and descriptions for link posts.
+import { scheduleLoad } from './media-priority.js';
 import { observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './media-lifecycle.js';
 import { settings } from './settings.js';
 import { escHtml, evictMap, veilWrap, isLocalUrl } from './utils.js';
-import { setupHls, trackVideoMute } from './media-video.js';
+import { setupHls, trackVideoMute, warmVideo } from './media-video.js';
 import { renderGallery, zoomAttrs } from './media-gallery.js';
 import { dlOk, dlHref, dlFilename, dlFilenamePos, DL_ICON } from './media-download.js';
 
@@ -35,7 +36,7 @@ export function observeRedgifsPrefetch(container) {
   container.querySelectorAll('.redgifs-wrap[data-rgid]:not([data-rg-prefetch])').forEach(w => {
     w.dataset.rgPrefetch = '1';
     observeMedia(_rgPrefetchObserver, w);
-    observeMedia(_rgBuildObserver, w);
+    scheduleLoad(w, done => _queueRgBuild(w, done));
   });
 }
 
@@ -74,9 +75,10 @@ async function _buildRedgifsWrap(wrap) {
       wrap.innerHTML = `<div class="rg-fallback-badge" title="Original video was removed from RedGifs — playing Reddit's mirrored copy, which has no audio" hidden>fallback · no audio</div><video controls preload="metadata" playsinline muted></video>`;
       const video = wrap.querySelector('video');
       if (wrap.dataset.poster) video.poster = wrap.dataset.poster;
-      setupHls(video, fbHls, fbSrc, null);
+      const ready = setupHls(video, fbHls, fbSrc, null);
       trackVideoMute(video);
       _noteMissingAudio(video, wrap.querySelector('.rg-fallback-badge'));
+      return ready;
     } else {
       wrap.innerHTML = `<div class="rg-error">Could not load video</div>`;
     }
@@ -86,8 +88,9 @@ async function _buildRedgifsWrap(wrap) {
   const rgFname = videoSrc.split('/').pop().split('?')[0] || 'video.mp4';
   // Safari paints nothing for a video that hasn't played and has no poster.
   const poster = data.poster || wrap.dataset.poster;
-  wrap.innerHTML = `<video controls playsinline preload="metadata" muted`+(poster?` poster="${escHtml(poster)}"`:'')+` src="${escHtml(videoSrc)}"></video>`;
-  trackVideoMute(wrap.querySelector('video'));
+  wrap.innerHTML = `<video controls playsinline preload="none" muted`+(poster?` poster="${escHtml(poster)}"`:'')+` src="${escHtml(videoSrc)}"></video>`;
+  const rgVideo = wrap.querySelector('video');
+  trackVideoMute(rgVideo);
   // Activate the pv-meta placeholder if present
   const placeholder = document.querySelector(`[data-rg-dl="${CSS.escape(id)}"]`);
   if (placeholder) {
@@ -100,6 +103,7 @@ async function _buildRedgifsWrap(wrap) {
     a.innerHTML = `${DL_ICON}<span class="pv-lbl">download</span>`;
     placeholder.replaceWith(a);
   }
+  return warmVideo(rgVideo, 'metadata');
 }
 
 // Batches wraps that become near-visible within the same tick into one call to
@@ -111,7 +115,7 @@ async function _buildRedgifsWrap(wrap) {
 let _rgBuildQueue = [];
 let _rgBuildScheduled = false;
 function _flushRgBuildQueue() {
-  const wraps = _rgBuildQueue;
+  const queued = _rgBuildQueue, wraps = queued.map(q => q.wrap);
   _rgBuildQueue = [];
   _rgBuildScheduled = false;
   (async () => {
@@ -125,25 +129,23 @@ function _flushRgBuildQueue() {
         }
       } catch {}
     }
-    wraps.forEach(_buildRedgifsWrap);
+    // A slot frees once the video has warmed (or failed), not when it is merely created.
+    queued.forEach(({ wrap, done }) => _buildRedgifsWrap(wrap).catch(() => {}).finally(done));
   })();
 }
 
-const _rgBuildObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (!entry.isIntersecting || mediaDisposed(entry.target) || mediaSleeping(entry.target)) return;
-    const wrap = entry.target;
-    if (wrap.dataset.rgInit) return;
-    wrap.dataset.rgInit = '1';
-    unobserveMedia(_rgBuildObserver, wrap);
-    unobserveMedia(_rgPrefetchObserver, wrap);
-    _rgBuildQueue.push(wrap);
-    if (!_rgBuildScheduled) {
-      _rgBuildScheduled = true;
-      setTimeout(_flushRgBuildQueue, 0);
-    }
-  });
-}, { rootMargin: '200px' });
+// Building a redgifs video fetches its first bytes, so it waits its turn in the media
+// priority queue: on screen first, then what is ahead, none of it while flinging past.
+function _queueRgBuild(wrap, done) {
+  if (wrap.dataset.rgInit) { done(); return; }
+  wrap.dataset.rgInit = '1';
+  unobserveMedia(_rgPrefetchObserver, wrap);
+  _rgBuildQueue.push({ wrap, done });
+  if (!_rgBuildScheduled) {
+    _rgBuildScheduled = true;
+    setTimeout(_flushRgBuildQueue, 0);
+  }
+}
 
 export async function initImgurAlbums(container) {
   const wraps = [...container.querySelectorAll('.imgur-album-wrap[data-iaid]:not([data-ia-init])')];

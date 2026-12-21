@@ -39,7 +39,7 @@ function isMp4Preview(href) {
     return /^(?:cf\.|external-)?preview\.redd\.it$/i.test(u.hostname) && u.searchParams.get('format') === 'mp4';
   } catch (_) { return false; }
 }
-const _gifVideo = src => `<video class="md-gif-video" src="${src}" autoplay loop muted playsinline></video>`;
+const _gifVideo = src => `<video class="md-gif-video" src="${src}" autoplay loop muted playsinline preload="none"></video>`;
 
 let _markedReady = false;
 function _isImagePath(href) {

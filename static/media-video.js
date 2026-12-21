@@ -2,6 +2,7 @@
 // audio tracks kept in sync, the shared mute/volume preference, and pausing or
 // unloading animated media that scrolls out of view.
 import { ownMedia, observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './media-lifecycle.js';
+import { scheduleLoad } from './media-priority.js';
 import { state, setMutePref, setVolumePref } from './state.js';
 import { BASE } from './utils.js';
 
@@ -222,39 +223,55 @@ export function initGifImages(container) {
   });
 }
 
+// Start a video's download ahead of its being played, so it is ready on arrival: 'auto'
+// buffers the start (gif videos), 'metadata' just enough to size it and show a frame.
+// Resolves once the browser has what it asked for (or given up), freeing the scheduler's slot.
+export function warmVideo(v, preload = 'auto') {
+  return new Promise(resolve => {
+    if (!v.isConnected || !v.src) { resolve(); return; }
+    const events = [preload === 'auto' ? 'canplay' : 'loadedmetadata', 'error', 'suspend', 'abort', 'emptied'];
+    const finish = () => { events.forEach(e => v.removeEventListener(e, finish)); resolve(); };
+    events.forEach(e => v.addEventListener(e, finish, { once: true }));
+    v.preload = preload;
+  });
+}
+
 export function initGifVideos(container) {
   container.querySelectorAll('video[autoplay]:not([data-gif-obs])').forEach(v => {
     v.dataset.gifObs = '1';
     v.removeAttribute('autoplay');
     observeMedia(_gifObserver, v);
+    if (v.getAttribute('preload') === 'none') {
+      if (_reduceMotion()) v.preload = 'metadata';   // stays paused: just show its first frame
+      else scheduleLoad(v, done => warmVideo(v).then(done));
+    }
+
   });
 }
 
-function _buildHlsWrap(wrap) {
+async function _buildHlsWrap(wrap) {
   if (wrap.dataset.hlsInit) return;
   wrap.dataset.hlsInit = '1';
   const v = wrap.querySelector('video');
   if (v) {
-    setupHls(v, wrap.dataset.hls, wrap.dataset.src, wrap.dataset.audio);
     if (wrap.dataset.poster) v.poster = wrap.dataset.poster;
+    await setupHls(v, wrap.dataset.hls, wrap.dataset.src, wrap.dataset.audio);
   }
 }
 
-// Feed and comment videos only attach HLS near the viewport. Attaching even
-// with autoStartLoad disabled fetches a manifest, so defer the player itself.
-const _hlsBuildObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting && !mediaDisposed(entry.target) && !mediaSleeping(entry.target)) {
-      unobserveMedia(_hlsBuildObserver, entry.target);
-      _buildHlsWrap(entry.target);
-    }
+// Feed and comment videos only attach HLS when their turn comes in the media priority
+// queue. Attaching even with autoStartLoad disabled fetches a manifest (and the first
+// time, hls.js itself), so defer the player until the video is on screen or about to be.
+function _scheduleHlsBuild(wrap) {
+  scheduleLoad(wrap, done => {
+    if (mediaDisposed(wrap) || mediaSleeping(wrap)) { done(); return; }
+    _buildHlsWrap(wrap).then(done, done);
   });
-}, { rootMargin: '300px' });
-
+}
 export function initVideos(container) {
   container.querySelectorAll('[data-hls]:not([data-hls-init]):not([data-hls-obs])').forEach(wrap => {
     wrap.dataset.hlsObs = '1';
-    observeMedia(_hlsBuildObserver, wrap);
+    _scheduleHlsBuild(wrap);
   });
   container.querySelectorAll('video').forEach(trackVideoMute);
 }

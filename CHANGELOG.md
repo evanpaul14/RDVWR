@@ -8,6 +8,7 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+- Feeds load heavy media in order of need: gif videos start downloading just before they scroll into view (what is on screen first, then what is ahead in the scroll direction, none while flinging past), gallery gif previews wait until everything else nearby has loaded, and the next gallery slide is fetched quietly once the current one is shown. Nothing new loads while the image viewer is open or on Save-Data.
 - Fixed the image viewer on mobile: the image no longer covers the close button.
 - Switching gallery images in the lightbox now hides the previous image and shows a spinner until the next one loads, and preloads the neighbouring images.
 - The subreddit sidebar's About section has a translate button.

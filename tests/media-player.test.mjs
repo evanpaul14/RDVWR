@@ -26,6 +26,7 @@ global.Hls = class {
 const stub = source => 'data:text/javascript,' + encodeURIComponent(source);
 const imports = {
   './media-lifecycle.js': new URL('../static/media-lifecycle.js', import.meta.url).href,
+  './media-priority.js': stub('export function scheduleLoad(el, start) { (globalThis.__jobs ??= []).push({ el, start }); }'),
   './state.js': stub('export const state = {}; export function setMutePref() {} export function setVolumePref() {}'),
   './settings.js': stub('export const settings = {};'),
   './utils.js': stub('export const BASE="", GALLERY_SWIPE_MIN=30; export const escHtml=x=>x, evictMap=()=>{}, renderPoll=()=>{}, veilWrap=()=>{}, realMediaUrl=x=>x, isLocalUrl=()=>true;'),
@@ -52,19 +53,19 @@ test('feed players initialize near the viewport, resume after sleep, and dispose
   const { wrap, video, container } = card();
   initVideos(container);
   assert.equal(players.length, 0, 'offscreen cards must not fetch manifests');
-  const observer = observers.find(o => o.options.rootMargin === '300px');
-  assert.equal(observer.targets.has(wrap), true);
-  observer.callback([{ target: wrap, isIntersecting: true }]);
+  const job = globalThis.__jobs.find(j => j.el === wrap);
+  assert.ok(job, 'the player waits for its turn in the media priority queue');
+  let freed = 0;
+  job.start(() => freed++);
   await flush();
   assert.equal(players.length, 1);
-  assert.equal(observer.targets.has(wrap), false);
+  assert.equal(freed, 1, 'the queue slot frees once the player is built');
   const player = players[0];
   video.dispatchEvent(new Event('play'));
   assert.equal(player.starts, 1);
   suspendMedia(wrap);
   assert.ok(player.stops > 0);
   resumeMedia(wrap);
-  assert.equal(observer.targets.has(wrap), false, 'completed initialization stays unobserved');
   video.dispatchEvent(new Event('play'));
   assert.equal(player.starts, 2);
   disposeMedia(wrap);
@@ -77,7 +78,7 @@ test('queued visibility callbacks cannot initialize removed or sleeping cards', 
     const { wrap, container } = card();
     initVideos(container);
     action(wrap);
-    observers.find(o => o.options.rootMargin === '300px').callback([{ target: wrap, isIntersecting: true }]);
+    globalThis.__jobs.find(j => j.el === wrap).start(() => {});
     await flush();
     assert.equal(players.length, 1);
   }

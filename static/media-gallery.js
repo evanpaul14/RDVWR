@@ -1,6 +1,7 @@
 // Galleries: markup, prev/next/thumbnail navigation and swipe.
 import { escHtml, GALLERY_SWIPE_MIN } from './utils.js';
 import { chevronLeft, chevronRight } from './icons.js';
+import { scheduleLoad, cancelLoad } from './media-priority.js';
 import { dlOk, dlHref, dlFilenamePos } from './media-download.js';
 
 // Post-view images open the lightbox on click; these make them reachable and
@@ -52,73 +53,44 @@ export function renderGallery(images, full = true, title = '') {
 }
 
 // ── Deferred gif previews in gallery strips ─────────────────────────────────
-// Even Reddit's smallest animated copy of a gif can weigh megabytes, so these yield to
-// the page's other media: they start as their tile nears the screen (the strip's own
-// scroll still clips it), but only once the images and gif videos on screen have
-// loaded, a few at a time, at low fetch priority. The tile stays until its gif loads.
-const GIF_PREVIEW_CONCURRENCY = 3;
-const GIF_PREVIEW_POLL        = 150;    // ms between checks while other media loads
-const GIF_PREVIEW_MAX_WAIT    = 3000;   // ms; a stalled video can't hold them off forever
-const _gifPending = new Set();   // tiles near the screen waiting for a slot, oldest first
-let _gifLoading = 0;
-let _gifPumpQueued = false;
-
-const _gifTileObserver = new IntersectionObserver(entries => {
-  for (const { target, isIntersecting } of entries) {
-    if (isIntersecting) _gifPending.add(target); else _gifPending.delete(target);
-  }
-  _queueGifPump();
-}, { rootMargin: '400px 0px' });
-
-// Other media on screen that is still loading.
-function _otherMediaLoading() {
-  const vh = window.innerHeight;
-  for (const el of document.querySelectorAll('img:not(.gallery-thumb), video[autoplay]')) {
-    const busy = el.tagName === 'IMG' ? !el.complete : el.readyState < 3 && !el.paused;
-    if (!busy) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width && r.bottom > 0 && r.top < vh) return true;
-  }
-  return false;
-}
-
-function _queueGifPump() {
-  if (_gifPumpQueued || !_gifPending.size || _gifLoading >= GIF_PREVIEW_CONCURRENCY) return;
-  _gifPumpQueued = true;
-  const since = performance.now();
-  const go = () => {
-    if (_otherMediaLoading() && performance.now() - since < GIF_PREVIEW_MAX_WAIT) { setTimeout(go, GIF_PREVIEW_POLL); return; }
-    _gifPumpQueued = false;
-    _pumpGifPreviews();
-  };
-  setTimeout(go, 0);
-}
-
-function _pumpGifPreviews() {
-  while (_gifLoading < GIF_PREVIEW_CONCURRENCY && _gifPending.size) {
-    const tile = _gifPending.values().next().value;
-    _gifPending.delete(tile);
-    if (!tile.isConnected || !tile.dataset.gif) continue;
-    _gifTileObserver.unobserve(tile);
-    _gifLoading++;
-    const img = new Image();
-    img.fetchPriority = 'low';
-    img.decoding = 'async';
-    const done = () => { _gifLoading--; _queueGifPump(); };
-    img.onload = () => { if (tile.isConnected) _swapTile(tile, img); done(); };
-    img.onerror = () => { delete tile.dataset.gif; done(); };   // keep the tile
-    img.src = tile.dataset.gif;
-  }
+// Even Reddit's smallest animated copy of a gif can weigh megabytes, so these are the
+// lowest-priority loads on the page (media-priority.js): they start only when their tile is
+// near the screen and nothing else near it is still loading. The tile stays until its gif loads.
+function _loadGifPreview(tile, done) {
+  if (!tile.isConnected || !tile.dataset.gif) { done(); return; }
+  const img = new Image();
+  img.fetchPriority = 'low';
+  img.decoding = 'async';
+  img.onload = () => { if (tile.isConnected) _swapTile(tile, img); done(); };
+  img.onerror = () => { delete tile.dataset.gif; done(); };   // keep the tile
+  img.src = tile.dataset.gif;
 }
 
 // Replace a gif's tile with `img` (already loaded), keeping the tile's data and state.
 function _swapTile(tile, img) {
-  _gifTileObserver.unobserve(tile);
-  _gifPending.delete(tile);
+  cancelLoad(tile);
   for (const a of tile.attributes) if (a.name !== 'data-gif') img.setAttribute(a.name, a.value);
   img.classList.remove('gallery-thumb-gif');
   img.alt = tile.dataset.alt || '';
   tile.replaceWith(img);
+}
+
+// The next slide is what a viewer asks for next: once the one on screen has loaded, fetch it
+// quietly so "next" is instant. Only for galleries being looked at, not every card in a feed.
+const _prefetched = new Set();
+function _prefetchNext(gallery) {
+  if (!gallery) return;
+  const r = gallery.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return;
+  const thumbs = gallery.querySelectorAll('.gallery-thumb');
+  const cur = [...thumbs].findIndex(t => t.classList.contains('active'));
+  const src = thumbs[cur + 1]?.dataset.main;
+  if (!src || _prefetched.has(src)) return;
+  _prefetched.add(src);
+  if (_prefetched.size > 200) _prefetched.delete(_prefetched.values().next().value);
+  const img = new Image();
+  img.fetchPriority = 'low';
+  img.src = src;
 }
 
 // Once the stage has loaded a gif whose strip thumbnail is still a tile (its preview
@@ -127,6 +99,7 @@ function _swapTile(tile, img) {
 document.addEventListener('load', e => {
   const stage = e.target;
   if (!(stage instanceof HTMLImageElement) || !stage.classList.contains('gallery-main-img')) return;
+  _prefetchNext(stage.closest('.gallery'));
   const tile = stage.closest('.gallery')?.querySelector('.gallery-thumb-gif.active');
   if (!tile || new URL(tile.dataset.main || '', location.href).href !== stage.src) return;
   const img = new Image();
@@ -135,7 +108,10 @@ document.addEventListener('load', e => {
 }, true);
 
 export function initGifPreviews(container) {
-  container.querySelectorAll('.gallery-thumb-gif[data-gif]').forEach(t => _gifTileObserver.observe(t));
+  container.querySelectorAll('.gallery-thumb-gif[data-gif]:not([data-gif-queued])').forEach(t => {
+    t.dataset.gifQueued = '1';
+    scheduleLoad(t, done => _loadGifPreview(t, done), { low: true });
+  });
 }
 
 // ── Gallery event delegation ─────────────────────────────────────────────────
