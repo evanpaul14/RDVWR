@@ -11,7 +11,7 @@ import { loadProfile } from './profile.js';
 import { loadSearch, searchTypeBar } from './search.js';
 import { loadWikiPage } from './wiki.js';
 import { loadLiveThread, cancelLivePoll } from './live.js';
-import { loadPostView, closePostView } from './postview.js';
+import { loadPostView, closePostView, reopenPostView, parkPostFrames } from './postview.js';
 import { closeSidebar } from './sidebar.js';
 
 const feed = document.getElementById('feed');
@@ -55,7 +55,7 @@ export function goBack() {
 
 let _isBootRender = true;
 
-export async function renderRoute(route, { restoreScroll=0, restorePvScroll=0 }={}) {
+export async function renderRoute(route, { restoreScroll=0, restorePvScroll=0, fromHistory=false }={}) {
   state.navigationGen++;
   const isCurrent = navigationGuard();
   const isBoot = _isBootRender;
@@ -115,7 +115,9 @@ export async function renderRoute(route, { restoreScroll=0, restorePvScroll=0 }=
     case 'post':
       if (!feed.querySelector('.post')) loadSubreddit(route.sub, state.currentSort);
       _markPostVisited(route.postId);
-      await loadPostView(route.sub, route.postId, route.commentId||'', restorePvScroll, isBoot);
+      if (!(fromHistory && reopenPostView())) {
+        await loadPostView(route.sub, route.postId, route.commentId||'', restorePvScroll, isBoot);
+      }
       break;
     case 'user':
       closePostView();
@@ -173,7 +175,7 @@ window.addEventListener('popstate', (e) => {
   // Stop anything playing in the view being left (the new route re-renders its own media).
   document.querySelectorAll('video, audio').forEach(m => { if (!m.paused) m.pause(); });
   if (route.type !== 'post') {
-    document.querySelectorAll('#post-view iframe').forEach(f => f.setAttribute('src', 'about:blank'));
+    parkPostFrames();
     closePostView();
   }
   const under = _feedUnderPost;
@@ -202,5 +204,5 @@ window.addEventListener('popstate', (e) => {
     window.scrollTo({top: savedScroll, behavior: 'instant'});
     return;
   }
-  renderRoute(route, { restoreScroll: savedScroll, restorePvScroll: savedPvScroll });
+  renderRoute(route, { restoreScroll: savedScroll, restorePvScroll: savedPvScroll, fromHistory: true });
 });

@@ -298,7 +298,36 @@ function openPostView(skipAnim=false) {
   if (focusEl) focusEl.focus();
 }
 
+// The post still rendered in the closed post view, so history can reopen it as it was left:
+// scroll position, expanded and collapsed comments, comment sort.
+let _rendered = null;
+const _here = () => location.pathname + location.search;
+
+export function reopenPostView() {
+  // A changed setting (layout, avatars, …) needs a fresh render.
+  if (_rendered?.url !== _here() || _rendered.settings !== JSON.stringify(settings)) return false;
+  swapFrames('data-parked-src', 'src');
+  document.title = _rendered.title;
+  openPostView();
+  pvScroll.scrollTop = _rendered.scrollTop;
+  return true;
+}
+
+// Stops embedded players when history leaves the post. Each iframe is replaced rather than
+// re-pointed: changing a loaded iframe's src adds a history entry, which drops Forward.
+export function parkPostFrames() { swapFrames('src', 'data-parked-src'); }
+
+function swapFrames(from, to) {
+  pvContent.querySelectorAll(`iframe[${from}]`).forEach(frame => {
+    const copy = frame.cloneNode(false);
+    copy.setAttribute(to, frame.getAttribute(from));
+    copy.removeAttribute(from);
+    frame.replaceWith(copy);
+  });
+}
+
 export function closePostView() {
+  if (_rendered && postView.classList.contains('open')) _rendered.scrollTop = pvScroll.scrollTop;
   postView.classList.remove('open');
   postView.style.transform = '';
   postView.style.transition = '';
@@ -383,6 +412,8 @@ export async function changeCommentSort(sort) {
 export async function loadPostView(sub, postId, commentId='', restorePvScroll=0, skipAnim=false) {
   state._pvSub = sub; state._pvPostId = postId; state._pvCommentId = commentId; state._pvShowingContext = false;
   state.currentCommentSort = settings.commentSort;
+  const url = _here();
+  _rendered = null;
   pvContent.innerHTML = '<div class="pv-loader"></div>';
   document.dispatchEvent(new CustomEvent('pv-load'));
   pvScroll.scrollTop = 0;
@@ -497,6 +528,7 @@ export async function loadPostView(sub, postId, commentId='', restorePvScroll=0,
     initGifImages(pvContent);
     try { initCommentAvatars(pvContent, data.avatar_prefetch); } catch {}
     if (restorePvScroll) pvScroll.scrollTop = restorePvScroll;
+    _rendered = { url, title: document.title, settings: JSON.stringify(settings), scrollTop: pvScroll.scrollTop };
   } catch (e) {
     pvContent.innerHTML = errState('Failed to load post', 'post', escHtml(e?.message || 'Unknown error'));
   }

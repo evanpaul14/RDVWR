@@ -51,7 +51,7 @@ const navUrl = await adapted('../static/nav.js', {
   './search.js': moduleUrl('export const searchTypeBar={style:{}}, loadSearch=async()=>{};'),
   './wiki.js': moduleUrl('export const loadWikiPage=async()=>{};'),
   './live.js': moduleUrl('export const loadLiveThread=async()=>{}, cancelLivePoll=()=>{};'),
-  './postview.js': moduleUrl('export const loadPostView=async()=>{}, closePostView=()=>{};'),
+  './postview.js': moduleUrl('export const loadPostView=async()=>{}, closePostView=()=>{}, reopenPostView=()=>false, parkPostFrames=()=>{};'),
   './sidebar.js': moduleUrl('export const closeSidebar=()=>{};'),
 });
 const { renderRoute } = await import(navUrl);

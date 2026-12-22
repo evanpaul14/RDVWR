@@ -50,7 +50,7 @@ const stubs = {
     export const loadSearch=async()=>{ globalThis.__calls.push('search'); state.feedGen++; state.searchMode=true; };`),
   './wiki.js': mod('export const loadWikiPage=async()=>{};'),
   './live.js': mod('export const loadLiveThread=async()=>{}, cancelLivePoll=()=>{};'),
-  './postview.js': mod(`export const loadPostView=async()=>{ globalThis.__calls.push('post'); }, closePostView=()=>{ globalThis.__calls.push('close'); };`),
+  './postview.js': mod(`export const loadPostView=async()=>{ globalThis.__calls.push('post'); }, closePostView=()=>{ globalThis.__calls.push('close'); }, reopenPostView=()=>{ globalThis.__calls.push('reopen'); return globalThis.__canReopen; }, parkPostFrames=()=>{};`),
   './sidebar.js': mod('export const closeSidebar=()=>{};'),
 };
 for (const [from, to] of Object.entries(stubs)) source = source.replaceAll(`'${from}'`, JSON.stringify(to));
@@ -101,4 +101,14 @@ test('a feed replaced since the post opened is loaded again', async () => {
   calls.length = 0;
   await back();
   assert.ok(calls.includes('search'));
+});
+
+test('forward to a post reopens it as it was left instead of loading it again', async () => {
+  for (const canReopen of [true, false]) {
+    globalThis.__canReopen = canReopen;
+    setUrl('/r/pics/comments/abc');
+    calls.length = 0;
+    await back(); // popstate covers Back and Forward
+    assert.deepEqual(calls, canReopen ? ['reopen'] : ['reopen', 'post']);
+  }
 });
