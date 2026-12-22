@@ -10,6 +10,7 @@ Add a line under **Unreleased** with each user-visible change.
 
 - Clicking a Reddit-hosted video, RedGifs video or video-file gif thumbnail in compact and minimal feeds now plays it in the lightbox.
 - Video posts now carry a "video" badge on their thumbnail in compact and minimal feeds, like the count badge on galleries.
+- Fixed the duplicates page always failing with a 403: Reddit now blocks that endpoint, so it is answered by a search for the post's link.
 
 ## 1.0.2 - 2026-12-20
 

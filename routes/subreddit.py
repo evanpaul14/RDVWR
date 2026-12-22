@@ -9,6 +9,7 @@ from parsing.rtjson import body_markdown
 from reddit import login as reddit_login
 from reddit.client import reddit_get
 from reddit.scrape import fetch_listing_ids
+from gql.duplicates import fetch_gql_duplicates
 from gql.posts import fetch_gql_feed, fetch_gql_multireddit
 from gql.subreddit import fetch_gql_about, fetch_gql_rules, fetch_gql_extras
 from gql.wiki import fetch_gql_wiki
@@ -368,23 +369,39 @@ def get_rules(subreddit):
 @budgeted
 def fetch_duplicates(subreddit, post_id, after='', timeout=10):
     """Other posts linking to the same URL: {"post" (the original), "posts", "after"}."""
+    def result(raw, posts, next_after):
+        post = process_post(raw) if raw else None
+        if post:
+            post["selftext"] = body_markdown(raw.get("selftext", ""))
+        hydrate_linked_posts(([post] if post else []) + posts)
+        return {"post": post, "posts": posts, "after": next_after}
+
+    def via_gql():
+        found = fetch_gql_duplicates(post_id, after, timeout)
+        return result(found["post"], found["posts"], found["after"])
+    # GraphQL answers first, except for pages of a REST listing (their cursor is a post fullname)
+    first = GqlFirst(via_gql, "duplicates", run=not after.startswith("t3_"))
+    if first.ok:
+        return first.value
     params = {"raw_json": 1, "limit": 25}
     if after:
         params["after"] = after
     resp = reddit_get(
         f"https://old.reddit.com/r/{subreddit}/duplicates/{post_id}.json",
-        params=params, timeout=timeout)
+        params=params, timeout=timeout, waf_key="duplicates")
+    if is_waf_block(resp) and not after.startswith("t3_") and first.waf_fallback():
+        try:
+            return via_gql()
+        except UpstreamError:
+            raise
+        except Exception as e:
+            log.warning("gql duplicates failed id=%s: %s", post_id, e)
     if resp.status_code != 200:
         raise UpstreamError.from_status(resp.status_code, "Post not found")
     data = resp.json()
-    orig_children = data[0]["data"]["children"]
-    post = process_post(orig_children[0]["data"]) if orig_children else None
-    if post:
-        post["selftext"] = body_markdown(orig_children[0]["data"].get("selftext", ""))
+    originals = data[0]["data"]["children"]
     listing = data[1]["data"]
-    posts = extract_posts(listing)
-    hydrate_linked_posts(([post] if post else []) + posts)
-    return {"post": post, "posts": posts, "after": listing.get("after")}
+    return result(originals[0]["data"] if originals else None, extract_posts(listing), listing.get("after"))
 
 
 @bp.route("/api/r/<subreddit>/duplicates/<post_id>")
