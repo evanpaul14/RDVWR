@@ -20,17 +20,64 @@ def test_link_key_differs():
     assert link_key("/r/x/comments/1") == link_key(None) == ""
 
 
-def test_keeps_only_other_posts_of_the_same_link():
+def _found(*posts, after=None):
+    return {"posts": [{"id": i, "url": u, "num_comments": n} for i, u, n in posts], "after": after}
+
+
+@pytest.fixture
+def searches():
     post = {"id": "orig", "url": "https://www.example.com/a", "is_self": False}
-    found = {"posts": [{"id": "orig", "url": "https://example.com/a"},
-                       {"id": "dup", "url": "https://example.com/a?utm_source=x"},
-                       {"id": "longer", "url": "https://example.com/a/b"}], "after": "cur"}
     with patch("gql.duplicates.fetch_gql_post", return_value=post), \
-         patch("gql.duplicates.fetch_gql_search_posts", return_value=found) as search:
-        data = fetch_gql_duplicates("orig")
-    assert search.call_args.args[0] == 'url:"example.com/a"'
+         patch("gql.duplicates.fetch_gql_search_posts", return_value=_found()) as main, \
+         patch("gql.duplicates.fetch_gql_search_posts_nsfw", return_value=_found()) as over_18:
+        yield main, over_18
+
+
+def test_keeps_only_other_posts_of_the_same_link(searches):
+    main, _ = searches
+    main.return_value = _found(("orig", "https://example.com/a", 9), ("dup", "https://example.com/a?utm_source=x", 1),
+                               ("longer", "https://example.com/a/b", 5))
+    data = fetch_gql_duplicates("orig")
+    assert main.call_args.args[0] == 'url:"example.com/a"'
     assert [p["id"] for p in data["posts"]] == ["dup"]
-    assert data["after"] == "cur"
+    assert data["after"] is None
+
+
+def test_merges_the_searches_most_commented_first(searches):
+    main, over_18 = searches
+    main.return_value = _found(("a", "https://example.com/a", 2))
+    over_18.side_effect = lambda q, sort, *_: {
+        "comments": _found(("b", "https://example.com/a", 7)),
+        "relevance": _found(("b", "https://example.com/a", 7), ("c", "https://example.com/a", 1)),
+        "top": _found()}[sort]
+    assert [p["id"] for p in fetch_gql_duplicates("orig")["posts"]] == ["b", "a", "c"]
+    assert over_18.call_args.args[0] == 'url:"example.com/a" nsfw:yes'
+
+
+def test_next_page_only_asks_the_searches_with_more(searches):
+    main, over_18 = searches
+    main.return_value = _found(after="next")
+    after = fetch_gql_duplicates("orig")["after"]
+    over_18.reset_mock()
+    fetch_gql_duplicates("orig", after)
+    assert main.call_args.args[4] == "next"
+    over_18.assert_not_called()
+
+
+def test_one_failed_search_is_survived_but_not_all(searches):
+    main, over_18 = searches
+    main.side_effect = RuntimeError("x")
+    over_18.return_value = _found(("b", "https://example.com/a", 7))
+    assert [p["id"] for p in fetch_gql_duplicates("orig")["posts"]] == ["b"]
+    over_18.side_effect = RuntimeError("x")
+    with pytest.raises(RuntimeError):
+        fetch_gql_duplicates("orig")
+
+
+@pytest.mark.parametrize("after", ["junk", "[1]", "{}", '{"other":"x"}', '{"main":1}'])
+def test_bad_cursor(after):
+    with pytest.raises(UpstreamError):
+        fetch_gql_duplicates("orig", after)
 
 
 def test_text_post_has_none_and_is_not_searched():
@@ -56,13 +103,3 @@ def test_route_blocked_rest_reports_the_missing_post(client):  # noqa: F811
     with patch("routes.subreddit.fetch_gql_duplicates", side_effect=UpstreamError("Post not found", 404)), \
          patch.object(reddit_client.SESSION, "get", return_value=blocked):
         assert client.get("/api/r/testsubreddit/duplicates/missing1").status_code == 404
-
-
-def test_over_18_post_uses_the_search_that_returns_them():
-    post = {"id": "x", "url": "https://example.com/a", "over_18": True}
-    with patch("gql.duplicates.fetch_gql_post", return_value=post), \
-         patch("gql.duplicates.fetch_gql_search_posts") as plain, \
-         patch("gql.duplicates.fetch_gql_search_posts_nsfw", return_value={"posts": [], "after": None}) as other:
-        fetch_gql_duplicates("x")
-    other.assert_called_once()
-    plain.assert_not_called()

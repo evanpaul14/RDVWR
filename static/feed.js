@@ -505,8 +505,9 @@ export async function loadMultireddit(username, multiname, sort='hot', time='all
 }
 
 // ── Duplicates ────────────────────────────────────────────────────────────────
-export async function loadDuplicatesPage(sub, postId, after=null, append=false) {
-  return runListing(append, async myGen => {
+const DUPES_MAX_CHAINED = 3;
+export async function loadDuplicatesPage(sub, postId, after=null, append=false, chained=0) {
+  await runListing(append, async myGen => {
     state.duplicatesMode   = true;
     state.duplicatesSub    = sub;
     state.duplicatesPostId = postId;
@@ -550,11 +551,22 @@ export async function loadDuplicatesPage(sub, postId, after=null, append=false) 
         return;
       }
     }
-    const startIdx = append ? feed.querySelectorAll('.post').length : 0;
-    feed.insertAdjacentHTML('beforeend', data.posts.map((p, i) => renderPost(p, startIdx + i, true)).join(''));
+    // A later page can repeat posts of an earlier one: it merges several searches.
+    const shown = new Set([...feed.querySelectorAll('.post')].map(el => el.dataset.postId));
+    const startIdx = shown.size;
+    const posts = data.posts.filter(p => !shown.has(String(p.id)));
+    feed.insertAdjacentHTML('beforeend', posts.map((p, i) => renderPost(p, startIdx + i, true)).join(''));
     initMedia(feed);
     initGifVideos(feed);
     state.duplicatesAfter = data.after;
     sentinel.classList.remove('loading');
   });
+  // The scroll observer only fires when the sentinel comes into view, so a page that added
+  // little or nothing (all repeats) would end the scrolling: go on from here instead.
+  if (append && chained < DUPES_MAX_CHAINED && !settings.pagination && !state.loading
+      && state.duplicatesMode && state.duplicatesPostId === postId
+      && state.duplicatesAfter && state.duplicatesAfter !== after
+      && sentinel.getBoundingClientRect().top < innerHeight + 300) {
+    await loadDuplicatesPage(sub, postId, state.duplicatesAfter, true, chained + 1);
+  }
 }
