@@ -90,7 +90,7 @@ document.addEventListener('touchend', e => {
   if (e.target.tagName === 'IMG' && e.target.closest('.md, .pv-media, .post-media')) return;
   if (e.target.closest('.spoiler:not(.revealed)')) return;
   const a = e.target.closest('a[data-nav], a[href]');
-  if (!a || a.getAttribute('target') === '_blank') return;
+  if (!a || a.getAttribute('target') === '_blank' || a.hasAttribute('download')) return;
   if (a.classList.contains('thumb-lightbox') && (a.hasAttribute('data-lightbox') || a.hasAttribute('data-video'))) return;
   if (interceptNavLink(a, e)) _navFromTouch = true;
 }, { passive: false });
