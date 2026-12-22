@@ -8,6 +8,7 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+- Security: replaced the `orjson` library, which has unfixed memory-safety flaws, with `jiter`. If you run your own instance, also uninstall it: `pip uninstall orjson`.
 - Going back from a post and then forward again now returns you to the same place in its comments, with threads still expanded or collapsed as you left them.
 - Fixed download buttons on touch devices closing the post instead of downloading.
 - Clicking a Reddit-hosted video, RedGifs video or video-file gif thumbnail in compact and minimal feeds now plays it in the lightbox.

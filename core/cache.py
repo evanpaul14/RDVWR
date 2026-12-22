@@ -11,10 +11,10 @@ from concurrent.futures import Future, TimeoutError as FutureTimeout
 from functools import wraps
 from inspect import signature
 
-import orjson
 from curl_cffi.requests.exceptions import Timeout
 from flask import Response, jsonify, make_response, request
 
+from core import fastjson
 from core.config import REDIS_URL
 from reddit import login as reddit_login
 from reddit.budget import remaining
@@ -37,13 +37,13 @@ def _redis_cache_encode(value):
     decode knows whether to parse it back."""
     if isinstance(value, bytes):
         return b'B' + value
-    return b'J' + orjson.dumps(value)
+    return b'J' + fastjson.dumps(value)
 
 
 def _redis_cache_decode(raw):
     if raw[:1] == b'B':
         return raw[1:]
-    return orjson.loads(raw[1:])
+    return fastjson.loads(raw[1:])
 
 
 CACHE_MISS = object()

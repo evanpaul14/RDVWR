@@ -9,12 +9,12 @@ from core import static_compress
 from core.cache import CACHE_TTL_STATIC
 from core.config import PROXY_MEDIA
 from core.helpers import is_same_site_request
-from core.json_provider import OrjsonProvider
+from core.json_provider import FastJSONProvider
 from routes import register_all
 from core import lang as _lang
 
 
-Flask.json_provider_class = OrjsonProvider
+Flask.json_provider_class = FastJSONProvider
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = CACHE_TTL_STATIC
 # Route Reddit/Imgur media through /api/m/ instead of letting the browser hit the CDNs.
