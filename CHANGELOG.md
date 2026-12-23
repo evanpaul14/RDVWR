@@ -8,6 +8,8 @@ Add a line under **Unreleased** with each user-visible change.
 
 ## Unreleased
 
+- The "↗ reddit" link on top-level comments is now a setting, off by default (Settings → Comments). `RDVWR_DEFAULT_SHOW_COMMENT_REDDIT=1` turns it on by default for an instance.
+
 ## 1.0.3 - 2026-12-22
 
 - Security: replaced the `orjson` library, which has unfixed memory-safety flaws, with `jiter`. If you run your own instance, also uninstall it: `pip uninstall orjson`.

@@ -29,6 +29,7 @@ PREFS = {
     'popular_region':      Pref('ns_popular_region', 'popularRegion', POPULAR_REGIONS),
     'show_avatars':        Pref('ns_show_avatars', 'showAvatars', None),
     'show_awards':         Pref('ns_show_awards', 'showAwards', None),
+    'show_comment_reddit': Pref('ns_show_comment_reddit', 'showCommentReddit', None),
     'show_banners':        Pref('ns_show_banners', 'showBanners', None),
     'link_external_media': Pref('ns_link_external_media', 'linkExternalMedia', None),
     'nsfw_blur':           Pref('ns_nsfw_blur', 'nsfwBlur', None),

@@ -290,6 +290,20 @@ def test_privacy_allows_local_proxy_media_and_minimal_layout_uses_plain_video_li
     assert html.select_one('.pv-article-link') is not None
 
 
+def test_comment_reddit_link_is_off_by_default_and_follows_the_setting(client, monkeypatch):
+    monkeypatch.setitem(config.DEFAULT_SETTINGS, 'showCommentReddit', False)
+    reply = _parse_comment_fields({'id': 'reply1', 'author': 'person', 'body': 'reply'})
+    comment = {**_parse_comment_fields({'id': 'def123', 'author': 'person', 'body': 'hi'}), 'replies': [reply]}
+    monkeypatch.setattr(page_data, 'fetch_comments', Mock(return_value={'post': post(), 'comments': [comment]}))
+    url = '/r/testsub/comments/abc123'
+    assert not soup(client.get(url)).select('.comment-reddit')
+    monkeypatch.setitem(config.DEFAULT_SETTINGS, 'showCommentReddit', True)
+    links = soup(client.get(url)).select('.comment-reddit')
+    assert [a['href'] for a in links] == ['https://www.reddit.com/r/testsub/comments/abc123/_/def123']
+    client.set_cookie('ns_show_comment_reddit', '0')  # the visitor's choice beats the default
+    assert not soup(client.get(url)).select('.comment-reddit')
+
+
 def test_hide_filter_and_award_setting_apply_to_own_profile_posts(client, logged_in, monkeypatch):
     client.set_cookie('ns_nsfw_hide', '1')
     client.set_cookie('ns_show_awards', '0')

@@ -31,6 +31,7 @@ a.comment-time {
 a.comment-time:hover { color:var(--ac); }
 .comment-reddit { font-family:var(--mono); font-size:var(--fs-xs); color:var(--tx3); text-decoration:none; transition:color .12s; }
 .comment-reddit:hover { color:var(--ac); }
+.hide-comment-reddit .comment-reddit { display:none; }
 
 /* ── Wiki ─────────────────────────────────────────────────────────────────── */
 .wiki-page { max-width:760px; margin:0 auto; padding:24px 16px 48px; }

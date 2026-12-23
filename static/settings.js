@@ -25,6 +25,7 @@ export const DEFAULTS = {
   layout: 'card',
   showAvatars: false,
   showAwards: true,
+  showCommentReddit: false,
   showBanners: false,
   linkExternalMedia: false,
   translateButton: 'auto',
@@ -74,6 +75,7 @@ export function applySettings() {
   document.body.classList.toggle('minimal-mode', settings.layout === 'minimal');
   document.body.classList.toggle('translate-always', settings.translateButton === 'always');
   document.body.classList.toggle('translate-never', settings.translateButton === 'never');
+  document.body.classList.toggle('hide-comment-reddit', !settings.showCommentReddit);
   const theme = THEMES.includes(settings.theme) ? settings.theme : 'dark';
   for (const t of THEMES) document.body.classList.toggle(`theme-${t}`, t === theme);
   applyCustomTheme(theme === 'custom' ? normalizeCustomTheme(settings.customTheme) || DEFAULT_CUSTOM_THEME : null);

@@ -105,6 +105,7 @@ function _settingsHtml(importCode = '') {
     <label class="settings-row"><span class="settings-label">Default sort</span>${sel('s-comment-sort', csortOpts, settings.commentSort)}</label>
     <label class="settings-row"><span class="settings-label">Show profile pictures</span>${chk('s-show-avatars', settings.showAvatars)}</label>
     <label class="settings-row"><span class="settings-label">Show awards</span>${chk('s-show-awards', settings.showAwards)}</label>
+    <label class="settings-row"><span class="settings-label">Show "open on Reddit" links</span>${chk('s-show-comment-reddit', settings.showCommentReddit)}</label>
     <label class="settings-row"><span class="settings-label">Translate button</span>${sel('s-translate-button', [['auto','Only for other languages'],['always','Always'],['never','Never']], settings.translateButton || 'auto')}</label>
   </div>
   <div class="settings-section">
@@ -225,6 +226,7 @@ function bindSettingEvents() {
     saveSettings();
     retryFeedLoad();
   });
+  settingsBody.querySelector('#s-show-comment-reddit').addEventListener('change', e => { settings.showCommentReddit = e.target.checked; saveSettings(); });
   settingsBody.querySelector('#s-link-external-media').addEventListener('change', e => {
     settings.linkExternalMedia = e.target.checked;
     saveSettings();
