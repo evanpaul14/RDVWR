@@ -409,6 +409,12 @@ def _linked_post(p):
     }
 
 
+def _oc_badge(p):
+    """Whether to show the OC badge: not when the post's flair already says OC."""
+    flair = re.sub(r":[^:\s]+:", "", p.get("link_flair_text") or "")   # drop :emoji: codes
+    return bool(p.get("is_original_content")) and flair.strip(" []").lower() != "oc"
+
+
 def process_post(p):
     """Normalise a raw Reddit post dict into our API shape."""
     is_self = p.get("is_self", False)
@@ -474,7 +480,7 @@ def process_post(p):
         "crosspost_from": crosspost_from,
         "linked_post":    None if crosspost_from else _linked_post(p),
         "is_stickied":    p.get("stickied", False),
-        "is_oc":          p.get("is_original_content", False),
+        "is_oc":          _oc_badge(p),
         "is_spoiler":     p.get("spoiler", False),
         "locked":         p.get("locked", False),
         "edited_utc":     edited if isinstance(edited, (int, float)) and edited else None,

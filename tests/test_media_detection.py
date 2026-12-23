@@ -543,3 +543,11 @@ def test_banner_url_drops_reddit_resize_query():
     assert banner_url("https://styles.redditmedia.com/t5_x/styles/b.jpg?width=4000&amp;s=abc") == "https://styles.redditmedia.com/t5_x/styles/b.jpg"
     assert banner_url("https://b.thumbs.redditmedia.com/x.png") == "https://b.thumbs.redditmedia.com/x.png"
     assert banner_url(None) == "" and banner_url("") == ""
+
+
+def test_oc_badge_skipped_when_flair_already_says_oc():
+    def is_oc(flair, original=True):
+        return process_post({"id": "abc", "is_original_content": original, "link_flair_text": flair})["is_oc"]
+    assert [is_oc(f) for f in ("OC", "[oc]", ":star: OC")] == [False] * 3
+    assert is_oc(None) and is_oc("Data") and is_oc("OC Art")
+    assert not is_oc(None, original=False)
