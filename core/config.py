@@ -105,6 +105,10 @@ POPULAR_REGIONS = {value for value, _ in POPULAR_REGION_CHOICES}
 BASE_PATH = os.environ.get('BASE_PATH', '').strip().strip('/')
 # Route Reddit/Imgur media through /api/m/ instead of letting the browser hit the CDNs.
 PROXY_MEDIA = os.environ.get('PROXY_MEDIA', '0') == '1'
+# Let browsers fetch Reddit video segments from v.redd.it itself instead of through this server:
+# faster when the link to the server is the slow part (a VPN, Tailscale, a home upload), at the
+# cost of the CDN seeing the visitor's IP. PROXY_MEDIA promises the opposite, so it wins.
+DIRECT_VIDEO = bool_env('DIRECT_VIDEO', False) and not PROXY_MEDIA
 # Share cache and rate-limit state across processes through Redis; unset keeps it in-process.
 REDIS_URL = os.environ.get('REDIS_URL', '').strip()
 

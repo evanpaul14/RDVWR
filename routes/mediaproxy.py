@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlparse
 from flask import Blueprint, current_app, request, Response
 from core.base_path import app_path
 from reddit.client import SESSION, HEADERS
-from core.helpers import STREAM_CHUNK_SIZE, log, stream_response
+from core.helpers import MEDIA_HEADERS, STREAM_CHUNK_SIZE, log, open_media_stream, range_headers, stream_response
 
 bp = Blueprint("mediaproxy", __name__)
 
@@ -53,13 +53,12 @@ def proxy_media(host, rest):
     if request.query_string:
         url += "?" + request.query_string.decode("utf-8", "replace")
     # Accept */* so i.redd.it serves the file instead of redirecting to its HTML viewer.
-    headers = {**HEADERS, 'Referer': 'https://www.reddit.com/', 'Accept': '*/*'}
-    if 'Range' in request.headers:
-        headers['Range'] = request.headers['Range']
+    headers = {**HEADERS, 'Referer': 'https://www.reddit.com/', 'Accept': '*/*',
+               **range_headers(request.headers)}
     try:
         # Follow redirects by hand so a hop off the allowlist is never fetched server-side.
         for _ in range(MEDIA_PROXY_MAX_REDIRECTS + 1):
-            upstream = SESSION.get(url, headers=headers, stream=True, timeout=20, allow_redirects=False)
+            upstream = open_media_stream(SESSION.get, url, headers=headers, timeout=20, allow_redirects=False)
             if upstream.status_code not in _REDIRECT_CODES:
                 break
             upstream.close()
@@ -90,7 +89,7 @@ def proxy_media(host, rest):
         resp_headers['Cache-Control'] = 'public, max-age=300'
         return Response(text, status=upstream.status_code, headers=resp_headers)
 
-    for h in ('Content-Length', 'Content-Range'):
+    for h in MEDIA_HEADERS:
         if h in upstream.headers:
             resp_headers[h] = upstream.headers[h]
     return stream_response(upstream, status=upstream.status_code, headers=resp_headers, direct_passthrough=True)

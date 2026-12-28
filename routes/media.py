@@ -4,11 +4,12 @@ import json
 import time
 import threading
 from urllib.parse import urljoin, urlparse
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 from core.base_path import app_path
 from reddit.client import SESSION, HEADERS
 from core.cache import CACHE_TTL_SUBREDDIT, cached_json, server_cache
-from core.helpers import REDGIFS_TOKEN_TTL, error_response, log, stream_response
+from core.helpers import (MEDIA_HEADERS, REDGIFS_TOKEN_TTL, error_response, log, open_media_stream,
+                          range_headers, stream_response)
 from core.urls import checked_url_host
 from core.config import IMGUR_CLIENT_ID
 
@@ -125,16 +126,19 @@ def proxy_redgifs_media(filename):
         "Referer":  "https://www.redgifs.com/",
         "Origin":   "https://www.redgifs.com",
         "Accept":   "*/*",
+        **range_headers(request.headers),
     }
-    if "Range" in request.headers:
-        proxy_headers["Range"] = request.headers["Range"]
     try:
-        upstream = SESSION.get(url, headers=proxy_headers, stream=True, timeout=20)
+        upstream = open_media_stream(SESSION.get, url, headers=proxy_headers, timeout=20)
+        if upstream.status_code >= 400:
+            # Never cached: one bad moment upstream would leave the video broken for a week.
+            upstream.close()
+            return Response(b"", status=upstream.status_code, headers={"Cache-Control": "no-store"})
         resp_headers = {
             "Content-Type":  upstream.headers.get("Content-Type", "image/jpeg" if filename.endswith(".jpg") else "video/mp4"),
             "Accept-Ranges": "bytes",
         }
-        for h in ("Content-Length", "Content-Range"):
+        for h in MEDIA_HEADERS:
             if h in upstream.headers:
                 resp_headers[h] = upstream.headers[h]
         resp_headers["Cache-Control"] = "public, max-age=604800, immutable"

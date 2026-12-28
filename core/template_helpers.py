@@ -371,7 +371,8 @@ def register(app):
     @app.context_processor
     def _inject_globals():
         prefs = all_prefs()
-        return dict(base_path=BASE_PATH, asset_v=asset_v, proxy_media=app.config['PROXY_MEDIA'], csp_nonce=g.get('csp_nonce', ''),
+        return dict(base_path=BASE_PATH, asset_v=asset_v, proxy_media=app.config['PROXY_MEDIA'],
+                    direct_video=app.config['DIRECT_VIDEO'], csp_nonce=g.get('csp_nonce', ''),
                     default_settings=DEFAULT_SETTINGS, theme_choices=THEME_CHOICES, popular_region_choices=POPULAR_REGION_CHOICES, reddit_login=reddit_login.login_status(), disable_personalized_home=DISABLE_PERSONALIZED_HOME,
                     nsfw_only_search=NSFW_ONLY_SEARCH and not DISABLE_NSFW, disable_nsfw=DISABLE_NSFW,
                     ns=prefs, custom_theme_css=_custom_theme_css(prefs['theme']))

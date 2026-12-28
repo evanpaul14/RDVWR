@@ -140,6 +140,7 @@ python3 -m pytest tests/
 | `GITHUB_DISPATCH_TOKEN` | _(unset)_ | Fine-grained GitHub token (Actions read/write on the repo). When comment loading fails, the server uses it to run the `update-gql-hash` workflow right away instead of waiting for its daily run. |
 | `BASE_PATH` | _(unset)_ | Serve the app under a URL prefix, e.g. `/rdvwr`, behind a reverse proxy that strips it (such as Caddy's `handle_path`). Routes stay root-relative; only the URLs the app emits are prefixed. |
 | `PROXY_MEDIA` | `0` | Set to `1` to route media through the server (see below). |
+| `DIRECT_VIDEO` | `0` | Set to `1` to let browsers download Reddit video directly from `v.redd.it` (see [Slow connections](#slow-connections-and-tailscale)). Ignored with `PROXY_MEDIA=1`. |
 | `DISABLE_NSFW` | `0` | Set to `1` to strip over-18 posts/communities from every response and 404 direct links to them. |
 | `RDVWR_ENABLE_NSFW_ONLY_SEARCH` | `0` | Set to `1` to offer an "NSFW only" checkbox in search (next to the "limit to r/sub" one) that limits results to over-18 posts. Adds a matching toggle to the settings panel, on by default; hidden while this is `0` or `DISABLE_NSFW=1`. The checkbox is also hidden when the visitor hides NSFW posts. |
 | `DISABLE_DOWNLOADS` | `0` | Set to `1` to 403 the `/api/download*` endpoints (including the ffmpeg-based reddit-video merge). |
@@ -220,6 +221,14 @@ Set `REDDIT_LOGIN=1` to add a "Reddit account" section to settings. Reddit no lo
 
 > [!WARNING]
 > All media bandwidth then flows through the server.
+
+## Slow connections and Tailscale
+
+Reddit video is streamed through the server by default, even with `PROXY_MEDIA=0`. Over Tailscale (above all when it falls back to a relay) or a slow home upload, that link is usually the bottleneck.
+
+`DIRECT_VIDEO=1` makes the player fetch video segments straight from Reddit's CDN, and go back through the server by itself if the CDN can't be reached. Reddit's CDN then sees the visitor's IP address, as it already does for images unless `PROXY_MEDIA=1`. Visitors who turn on "link external media" keep getting video through the server. RedGifs videos always go through the server.
+
+Run the app with gunicorn (the Docker image does) rather than `python app.py`, which opens a new connection for every video segment. `tailscale status` shows whether a device is connected `direct` or through a `relay`.
 
 ## Health check
 
