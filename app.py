@@ -7,7 +7,7 @@ from core import base_path
 from core import ratelimit
 from core import static_compress
 from core.cache import CACHE_TTL_STATIC
-from core.config import PROXY_MEDIA
+from core.config import DIRECT_VIDEO, PROXY_MEDIA
 from core.helpers import is_same_site_request
 from core.json_provider import FastJSONProvider
 from routes import register_all
@@ -19,6 +19,7 @@ app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = CACHE_TTL_STATIC
 # Route Reddit/Imgur media through /api/m/ instead of letting the browser hit the CDNs.
 app.config['PROXY_MEDIA'] = PROXY_MEDIA
+app.config['DIRECT_VIDEO'] = DIRECT_VIDEO
 Compress(app)
 # Registered after Compress so it runs first; see core/static_compress.py.
 static_compress.register(app)
@@ -67,7 +68,8 @@ def _gate_api():
 # inline event-handler attributes. This is the main defense against exfiltrating
 # page state (e.g. localStorage) through an injected <script> if an XSS bug is
 # ever found: the browser refuses to run anything not from 'self' or nonced,
-# and connect-src 'self' blocks fetch()/XHR exfil to an attacker-controlled host.
+# and connect-src 'self' (plus Reddit's video CDN with DIRECT_VIDEO=1) blocks fetch()/XHR
+# exfil to an attacker-controlled host.
 # img-src/media-src/frame-src stay open to https: since posts embed arbitrary
 # third-party media/oEmbed hosts by design.
 # Double-submit cookie for the same-site gate: app.js echoes this back as a request
@@ -103,7 +105,7 @@ def _set_csp_header(resp):
         f"media-src 'self' https: blob:; "
         f"worker-src 'self' blob:; "
         f"font-src 'self'; "
-        f"connect-src 'self'; "
+        f"connect-src 'self'{' https://v.redd.it' if app.config['DIRECT_VIDEO'] else ''}; "
         f"frame-src https:; "
         f"object-src 'none'; "
         f"base-uri 'self'; "

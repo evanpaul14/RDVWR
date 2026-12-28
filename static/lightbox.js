@@ -1,5 +1,6 @@
 import { setupHls } from './media-video.js';
 import { resolveRedgifs } from './media-loaders.js';
+import { playFile, startSource } from './media-progressive.js';
 import { disposeMedia } from './media-lifecycle.js';
 
 const lightbox        = document.getElementById('lightbox');
@@ -83,8 +84,8 @@ export function openLightboxVideo({ hls = '', src = '', audio = '', rgid = '' })
     resolveRedgifs(rgid).then(data => {
       lightbox.classList.remove('lb-loading');
       if (_lbVideo !== v) return;
-      const url = data && (data.hd || data.sd);
-      if (url) v.src = url;
+      const url = data && startSource(data);
+      if (url) playFile(v, url, { lower: data.sd });
       else if (hls || src) { setupHls(v, hls, src, '').then(() => { if (_lbVideo === v) { v.pause(); v.play().catch(() => {}); } }); return; }
       else return;
       v.play().catch(() => {});
@@ -97,7 +98,7 @@ export function openLightboxVideo({ hls = '', src = '', audio = '', rgid = '' })
     // setupHls attaches its play/pause listeners asynchronously, so replay once it
     // is ready: otherwise its 'play' event has already fired and HLS never starts loading.
     setupHls(v, hls, src, audio).then(() => { if (_lbVideo === v) { v.pause(); v.play().catch(() => {}); } });
-  } else { v.src = src; v.play().catch(() => {}); }
+  } else { playFile(v, src); v.play().catch(() => {}); }
   _lbPrevFocus = document.activeElement;
   document.getElementById('lightbox-close').focus();
 }

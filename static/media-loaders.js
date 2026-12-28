@@ -5,6 +5,7 @@ import { observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './me
 import { settings } from './settings.js';
 import { escHtml, evictMap, veilWrap, isLocalUrl } from './utils.js';
 import { setupHls, trackVideoMute, warmVideo } from './media-video.js';
+import { playFile, startSource } from './media-progressive.js';
 import { renderGallery, zoomAttrs } from './media-gallery.js';
 import { dlOk, dlHref, dlFilename, dlFilenamePos, DL_ICON } from './media-download.js';
 
@@ -90,12 +91,13 @@ async function _buildRedgifsWrap(wrap) {
     }
     return;
   }
-  const videoSrc = data.hd || data.sd;
+  const videoSrc = data.hd || data.sd;   // the download link: always the best file
   const rgFname = videoSrc.split('/').pop().split('?')[0] || 'video.mp4';
   // Safari paints nothing for a video that hasn't played and has no poster.
   const poster = data.poster || wrap.dataset.poster;
-  wrap.innerHTML = `<video controls playsinline preload="none" muted`+(poster?` poster="${escHtml(poster)}"`:'')+` src="${escHtml(videoSrc)}"></video>`;
+  wrap.innerHTML = `<video controls playsinline preload="none" muted`+(poster?` poster="${escHtml(poster)}"`:'')+`></video>`;
   const rgVideo = wrap.querySelector('video');
+  playFile(rgVideo, startSource(data), { lower: data.sd });
   trackVideoMute(rgVideo);
   // Activate the pv-meta placeholder if present
   const placeholder = document.querySelector(`[data-rg-dl="${CSS.escape(id)}"]`);

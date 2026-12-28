@@ -994,6 +994,24 @@ class TestMediaProxy:
         assert mock_get.call_args.kwargs["headers"]["Range"] == "bytes=0-2"
         assert mock_get.call_args.kwargs["allow_redirects"] is False
 
+    @patch.object(reddit_client.SESSION, "get")
+    def test_transient_failure_retried_and_validators_kept(self, mock_get, client):
+        ok = MockResponse(status_code=206, headers={"Content-Type": "video/mp4", "ETag": '"v1"'}, raw_bytes=b"abc")
+        for first in (ConnectionError("reset"), MockResponse(status_code=503)):
+            mock_get.reset_mock()
+            mock_get.side_effect = [first, ok]
+            resp = client.get("/api/m/v.redd.it/xyz/a.ts", headers={"Range": "bytes=0-2", "If-Range": '"v1"'})
+            assert resp.status_code == 206 and resp.headers["ETag"] == '"v1"'
+            assert mock_get.call_count == 2
+            assert mock_get.call_args.kwargs["headers"]["If-Range"] == '"v1"'
+
+    def test_direct_video_opens_csp_and_tells_the_page(self, client):
+        assert "v.redd.it" not in client.get("/settings").headers["Content-Security-Policy"]
+        with patch.dict(app.config, DIRECT_VIDEO=True):
+            resp = client.get("/settings")
+            assert "connect-src 'self' https://v.redd.it;" in resp.headers["Content-Security-Policy"]
+            assert "rdvwr-direct-video" in resp.get_data(as_text=True)
+
     def test_disallowed_host_rejected(self, client):
         assert client.get("/api/m/evil.com/x.jpg").status_code == 403
 
@@ -1225,6 +1243,13 @@ class TestRedgifs:
 # ── /api/redgifs/media/<filename> ────────────────────────────────────────────
 
 class TestRedgifsMedia:
+    @patch.object(reddit_client.SESSION, "get")
+    def test_errors_are_not_cached(self, mock_get, client):
+        mock_get.return_value = MockResponse(status_code=403)
+        resp = client.get("/api/redgifs/media/MyGif.mp4")
+        assert resp.status_code == 403
+        assert resp.headers["Cache-Control"] == "no-store"
+
     def test_invalid_filename_rejected(self, client):
         resp = client.get("/api/redgifs/media/../../etc/passwd")
         assert resp.status_code in (400, 404)

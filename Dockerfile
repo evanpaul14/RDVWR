@@ -38,4 +38,7 @@ EXPOSE 8002
 # in-process cache/rate-limit state — so raising this past 1 only makes sense once
 # REDIS_URL points at a shared Redis instance (see helpers.py).
 ENV WEB_CONCURRENCY=1
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:8002 --workers ${WEB_CONCURRENCY} --threads 16 --timeout 200 app:app"]
+# Threads: a video streamed to a slow client holds one for the whole transfer.
+# Keep-alive: gunicorn's 2s default makes a player reconnect for nearly every segment, which is
+# slow over a high-latency link; idle connections don't hold a thread.
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:8002 --workers ${WEB_CONCURRENCY} --threads 32 --keep-alive 75 --timeout 200 app:app"]

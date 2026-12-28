@@ -4,7 +4,9 @@
 import { ownMedia, observeMedia, unobserveMedia, mediaDisposed, mediaSleeping } from './media-lifecycle.js';
 import { scheduleLoad, whenSettled } from './media-priority.js';
 import { state, setMutePref, setVolumePref } from './state.js';
-import { BASE } from './utils.js';
+import { BASE, directVideoUrl } from './utils.js';
+import { bandwidthEstimate, recordBandwidth, pickStartLevel, saveData } from './net-speed.js';
+import { playFile } from './media-progressive.js';
 
 export function trackVideoMute(v) {
   if (v.dataset.muteTracked) return;
@@ -32,6 +34,8 @@ export function trackVideoMute(v) {
   });
 }
 
+const MAX_AUDIO_DRIFT = 0.3;  // seconds
+
 export function syncAudio(videoEl, audioSrc) {
   const audio = new Audio(audioSrc);
   audio.preload = 'none';
@@ -41,9 +45,19 @@ export function syncAudio(videoEl, audioSrc) {
     suspend: () => audio.pause(),
     dispose: () => { audio.pause(); audio.removeAttribute('src'); audio.load(); },
   });
-  videoEl.addEventListener('play',         () => { audio.currentTime = videoEl.currentTime; audio.play().catch(()=>{}); });
-  videoEl.addEventListener('pause',        () => audio.pause());
-  videoEl.addEventListener('seeked',       () => { audio.currentTime = videoEl.currentTime; });
+  const follow = () => {
+    // Seeking drops the audio's buffer, so only do it when the two have really drifted apart.
+    if (Math.abs(audio.currentTime - videoEl.currentTime) > MAX_AUDIO_DRIFT) audio.currentTime = videoEl.currentTime;
+  };
+  const play = () => { follow(); audio.play().catch(() => {}); };
+  videoEl.addEventListener('play', play);
+  // A video that runs out of data stalls without pausing: hold the audio until it resumes.
+  videoEl.addEventListener('waiting', () => audio.pause());
+  videoEl.addEventListener('playing', play);
+  videoEl.addEventListener('pause', () => audio.pause());
+  videoEl.addEventListener('seeked', () => { audio.currentTime = videoEl.currentTime; });
+  videoEl.addEventListener('timeupdate', () => { if (!audio.paused && !audio.seeking && audio.readyState >= 3) follow(); });
+  videoEl.addEventListener('ratechange', () => { audio.playbackRate = videoEl.playbackRate; });
   videoEl.addEventListener('volumechange', () => { audio.volume = videoEl.volume; audio.muted = videoEl.muted; });
 }
 
@@ -51,7 +65,7 @@ let _hlsPromise = null;
 function _ensureHls() {
   if (typeof Hls !== 'undefined') return Promise.resolve();
   if (_hlsPromise) return _hlsPromise;
-  _hlsPromise = new Promise((resolve, reject) => {
+  const load = () => new Promise((resolve, reject) => {
     const s = document.createElement('script');
     // Cache-busted via mtime so a deploy that changes hls.min.js (e.g. swapping the
     // vendored build) doesn't keep serving stale bytes to browsers that already
@@ -59,49 +73,161 @@ function _ensureHls() {
     const v = window.__HLS_JS_V__;
     s.src = v ? `${BASE}/static/hls.min.js?v=${encodeURIComponent(v)}` : `${BASE}/static/hls.min.js`;
     s.onload = resolve;
-    s.onerror = reject;
+    s.onerror = () => { s.remove(); reject(new Error('hls.js failed to load')); };
     document.head.appendChild(s);
   });
+  // One dropped request must not leave every later video without a player.
+  _hlsPromise = load().catch(() => new Promise(r => setTimeout(r, 1000)).then(load))
+    .catch(e => { _hlsPromise = null; throw e; });
   return _hlsPromise;
+}
+
+const MAX_NETWORK_RETRIES = 5;    // per outage; loading a segment resets the count
+const MAX_MANIFEST_RETRIES = 2;   // then the mp4, which may come from another host
+const MAX_MEDIA_RECOVERIES = 2;
+const DIRECT_RETRY_MS = 5 * 60 * 1000;
+let _directFailedAt = -Infinity;  // when Reddit's CDN last couldn't be reached directly
+
+const _bufferingPaused = new Map();  // video -> stop(), players still downloading while paused
+const _pausedObserver = new IntersectionObserver(entries => {
+  // Paused and scrolled away (or its view was hidden): stop spending bandwidth on it.
+  entries.forEach(e => { if (!e.isIntersecting && e.target.paused) _bufferingPaused.get(e.target)?.(); });
+}, { rootMargin: '1000px 0px' });
+
+const directSource = url => performance.now() - _directFailedAt > DIRECT_RETRY_MS ? directVideoUrl(url) : null;
+
+function hlsConfig() {
+  return {
+    autoStartLoad: false,
+    // hls.js keeps everything already played by default, so a long video would hold its
+    // whole decoded-so-far length in memory.
+    backBufferLength: 30,
+    // The start level is set from this (see pickStartLevel), so skip hls.js's own test, which
+    // downloads the first segment twice.
+    testBandwidth: false,
+    abrEwmaDefaultEstimate: bandwidthEstimate(),
+    // As hls.js's defaults, but patient with the first byte: aborting a request that was
+    // only queued behind others on a slow or relayed link makes the congestion worse.
+    fragLoadPolicy: { default: {
+      maxTimeToFirstByteMs: 20000, maxLoadTimeMs: 120000,
+      timeoutRetry: { maxNumRetry: 4, retryDelayMs: 0, maxRetryDelayMs: 0 },
+      errorRetry: { maxNumRetry: 6, retryDelayMs: 1000, maxRetryDelayMs: 8000 },
+    } },
+    // With DIRECT_VIDEO=1, segments come straight from Reddit's CDN instead of crossing the
+    // link to this server, unless that has just failed.
+    xhrSetup: (xhr, url) => {
+      const direct = directSource(url);
+      if (direct) xhr.open('GET', direct, true);
+    },
+  };
 }
 
 export async function setupHls(videoEl, hlsUrl, fallback, audioSrc) {
   if (hlsUrl) {
-    await _ensureHls();
+    try { await _ensureHls(); } catch { /* native HLS or the mp4 below */ }
   }
   if (mediaDisposed(videoEl)) return;
+  const playFallback = (time, playing) => {
+    playFile(videoEl, fallback, { time, playing });
+    if (audioSrc) syncAudio(videoEl, audioSrc);
+  };
   if (hlsUrl && typeof Hls !== 'undefined' && Hls.isSupported()) {
-    // backBufferLength: hls.js keeps everything already played by default, so a long
-    // video would hold its whole decoded-so-far length in memory.
-    const hls = new Hls({ autoStartLoad: false, startLevel: 999, backBufferLength: 30 });
-    let active = true;
-    const start = () => { if (active && !mediaSleeping(videoEl)) hls.startLoad(); };
-    const stop = () => { if (active) hls.stopLoad(); };
+    const hls = new Hls(hlsConfig());
+    let active = true, loading = false, manifestFailed = false;
+    let networkRetries = 0, mediaRecoveries = 0, retryTimer = 0;
+    const clearRetry = () => {
+      clearTimeout(retryTimer); retryTimer = 0;
+      globalThis.removeEventListener?.('online', retry);
+    };
+    const load = () => {
+      clearRetry();
+      if (manifestFailed) { manifestFailed = false; hls.loadSource(hlsUrl); }
+      loading = true;
+      hls.startLoad();
+    };
+    function retry() {
+      if (!active || mediaSleeping(videoEl)) return;
+      if (loading) load();
+      else if (manifestFailed) { clearRetry(); manifestFailed = false; hls.loadSource(hlsUrl); }
+    }
+    const start = () => {
+      if (!active || mediaSleeping(videoEl)) return;
+      // The video being watched gets the bandwidth, not ones left paused.
+      for (const [v, stopOther] of [..._bufferingPaused]) if (v !== videoEl) stopOther();
+      _bufferingPaused.delete(videoEl);
+      // Restarting a running load would throw away the segment being downloaded.
+      if (!loading || retryTimer) load();
+    };
+    const stop = () => {
+      if (!active) return;
+      _bufferingPaused.delete(videoEl);
+      loading = false;
+      clearRetry();
+      hls.stopLoad();
+    };
+    // Pausing to let a video buffer is how people cope with a slow connection, so keep going.
+    const onPause = () => {
+      if (!active || !loading) return;
+      if (saveData()) stop(); else _bufferingPaused.set(videoEl, stop);
+    };
     const destroy = () => {
       if (!active) return;
+      stop();
       active = false;
+      unobserveMedia(_pausedObserver, videoEl);
       videoEl.removeEventListener('play', start);
-      videoEl.removeEventListener('pause', stop);
+      videoEl.removeEventListener('pause', onPause);
       hls.destroy();
     };
     videoEl.addEventListener('play', start);
-    videoEl.addEventListener('pause', stop);
+    videoEl.addEventListener('pause', onPause);
+    observeMedia(_pausedObserver, videoEl);
     ownMedia(videoEl, {
       suspend: stop,
       dispose: destroy,
     });
     hls.loadSource(hlsUrl); hls.attachMedia(videoEl);
+    hls.on(Hls.Events.FRAG_BUFFERED, () => {
+      networkRetries = 0;
+      recordBandwidth(hls.bandwidthEstimate);
+    });
+    // True when the player can carry on; false when only the mp4 is left.
+    const recover = (data, wasDirect) => {
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && hls.levels.length && mediaRecoveries < MAX_MEDIA_RECOVERIES) {
+        mediaRecoveries++;
+        const playing = !videoEl.paused;   // recovering re-attaches the video, which pauses it
+        hls.recoverMediaError();
+        if (playing) videoEl.play().catch(() => {});
+        return true;
+      }
+      if (data.type !== Hls.ErrorTypes.NETWORK_ERROR) return false;
+      const code = data.response?.code;
+      if (!wasDirect && code >= 400 && code < 500 && code !== 408 && code !== 429) return false;   // it's gone
+      manifestFailed = !hls.levels.length;
+      const offline = globalThis.navigator?.onLine === false;
+      if (!offline && networkRetries >= (manifestFailed ? MAX_MANIFEST_RETRIES : MAX_NETWORK_RETRIES)) return false;
+      clearRetry();
+      retryTimer = setTimeout(retry, Math.min(1000 * 2 ** networkRetries, 15000));
+      if (!offline) networkRetries++;
+      globalThis.addEventListener?.('online', retry);
+      return true;
+    };
     hls.on(Hls.Events.ERROR, (_ev, data) => {
-      if (!data.fatal) return;
+      const wasDirect = data.type === Hls.ErrorTypes.NETWORK_ERROR && !!data.frag && !!directSource(data.frag.url);
+      // Being offline says nothing about the CDN; otherwise the retry goes through this server.
+      if (wasDirect && globalThis.navigator?.onLine !== false) _directFailedAt = performance.now();
+      if (!data.fatal || recover(data, wasDirect)) return;
+      // Destroying the player resets the video, so note where it was first.
+      const time = videoEl.currentTime, playing = !videoEl.paused;
       destroy();
       if (fallback) {
         const wrap = videoEl.closest('[data-hls]');
         if (wrap) wrap.querySelectorAll('.hls-quality-btn, .hls-quality-menu').forEach(el => el.remove());
-        const wasPlaying = !videoEl.paused;
-        videoEl.src = fallback;
-        if (wasPlaying) videoEl.play().catch(() => {});
-        if (audioSrc) syncAudio(videoEl, audioSrc);
+        playFallback(time, playing);
       }
+    });
+    hls.on(Hls.Events.MANIFEST_PARSED, (_ev, data) => {
+      hls.startLevel = pickStartLevel(data.levels, saveData() ? 0 : bandwidthEstimate());
     });
     hls.on(Hls.Events.MANIFEST_PARSED, (_ev, data) => {
       if (data.levels.length < 2) return;
@@ -141,7 +267,8 @@ export async function setupHls(videoEl, hlsUrl, fallback, audioSrc) {
         const ql = e.target.closest('.hls-ql');
         if (!ql) return;
         const lvl = parseInt(ql.dataset.level, 10);
-        hls.currentLevel = lvl;
+        // Back to auto: keep what is already buffered instead of downloading it again.
+        if (lvl === -1) hls.loadLevel = -1; else hls.currentLevel = lvl;
         menu.querySelectorAll('.hls-ql').forEach(b => b.classList.toggle('active', b === ql));
         btn.textContent = lvl === -1 ? 'auto' : (labelByIdx.get(lvl) ?? 'auto');
         menu.classList.remove('open');
@@ -152,10 +279,14 @@ export async function setupHls(videoEl, hlsUrl, fallback, audioSrc) {
       });
     });
   } else if (hlsUrl && videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+    if (fallback) {
+      videoEl.addEventListener('error', () => {
+        if (!mediaDisposed(videoEl)) playFallback(videoEl.currentTime, !videoEl.paused);
+      }, { once: true });
+    }
     videoEl.src = hlsUrl;
   } else if (fallback) {
-    videoEl.src = fallback;
-    if (audioSrc) syncAudio(videoEl, audioSrc);
+    playFallback(0, !videoEl.paused);
   }
 }
 

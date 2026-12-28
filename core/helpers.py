@@ -6,6 +6,7 @@ URL checks in core/urls.py."""
 import re
 import secrets
 import logging
+import time
 import contextvars
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
@@ -22,6 +23,35 @@ from reddit.client import reddit_get
 FEED_LIMIT           = 25
 COMMENTS_LIMIT       = 200
 STREAM_CHUNK_SIZE    = 65536
+
+
+_RETRY_STATUSES = (500, 502, 503, 504)
+_RETRY_WITHIN = 5   # seconds; after a slower failure the player has moved on or will ask again
+
+# Validators let the browser cache partial (206) responses, so a replay or a seek back doesn't
+# download the same range again.
+MEDIA_HEADERS = ('Content-Length', 'Content-Range', 'ETag', 'Last-Modified')
+
+
+def range_headers(request_headers):
+    """The client's partial-download headers, to pass on to the media host."""
+    return {h: request_headers[h] for h in ('Range', 'If-Range') if h in request_headers}
+
+
+def open_media_stream(get, url, **kwargs):
+    """`get(url, stream=True, ...)`, tried again once when it fails quickly (a dropped
+    connection or a CDN hiccup), which a video player would otherwise show as a stall."""
+    started = time.monotonic()
+    try:
+        upstream = get(url, stream=True, **kwargs)
+        if upstream.status_code not in _RETRY_STATUSES or time.monotonic() - started > _RETRY_WITHIN:
+            return upstream
+        upstream.close()
+    except Exception as e:
+        if time.monotonic() - started > _RETRY_WITHIN:
+            raise
+        log.info("media fetch failed, retrying once: %s", e)
+    return get(url, stream=True, **kwargs)
 
 
 def stream_response(upstream, **kwargs):

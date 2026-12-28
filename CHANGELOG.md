@@ -10,6 +10,10 @@ Add a line under **Unreleased** with each user-visible change.
 
 - Posts flaired OC no longer show a second OC badge next to the flair.
 - The "↗ reddit" link on top-level comments is now a setting, off by default (Settings → Comments). `RDVWR_DEFAULT_SHOW_COMMENT_REDDIT=1` turns it on by default for an instance.
+- Videos play better on slow connections: they start at a quality the connection can sustain instead of always the highest, keep buffering while paused, and recover from dropped connections where they were instead of restarting from the beginning. RedGifs videos switch to the smaller file when the connection is slow or playback stalls.
+- `DIRECT_VIDEO=1` lets browsers download Reddit video straight from Reddit's CDN, for when the link to the server is the slow part (such as Tailscale).
+- Fixed a RedGifs error being cached for a week, which left that video broken.
+- The Docker image keeps connections open between video segments and handles more slow downloads at once.
 
 ## 1.0.3 - 2026-12-22
 

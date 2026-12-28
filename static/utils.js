@@ -73,6 +73,16 @@ export function proxyHls(url) {
   } catch {}
   return url;
 }
+// DIRECT_VIDEO=1 on the server adds this meta tag: video segments may then be fetched from
+// v.redd.it itself. Playlists stay on /api/m/ (see proxy_hls). Returns null when not allowed,
+// which includes visitors who asked for no third-party contact (`linkExternalMedia`).
+const _DIRECT_VIDEO = document.querySelector('meta[name="rdvwr-direct-video"]')?.content === '1';
+const _DIRECT_RE = /\/api\/m\/(v\.redd\.it\/[^?#]+\.(?:ts|mp4|m4s|aac))(?:[?#]|$)/;
+export function directVideoUrl(url) {
+  if (!_DIRECT_VIDEO || settings.linkExternalMedia) return null;
+  const m = _DIRECT_RE.exec(url || '');
+  return m && `https://${m[1]}`;
+}
 // Same-origin (proxied or local) URL — loading it never contacts a third party.
 export function isLocalUrl(url) {
   return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//');
