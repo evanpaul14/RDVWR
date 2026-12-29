@@ -314,15 +314,31 @@ def https_url(url):
     return 'https://' + url[7:] if url and url[:7].lower() == 'http://' else url
 
 
-def _gif(post_url):
-    """(gif_url, gif_is_video) for direct .gif/.gifv links and bare imgur image pages."""
+_NO_GIF = {"gif_url": None, "gif_is_video": False, "gif_file": None}
+
+
+def _gif_mp4(p):
+    """Reddit's video copy of a posted gif: same size and frames at a fraction of the bytes
+    (a 22 MB gif is a 1.3 MB mp4)."""
+    image = ((p.get("preview") or {}).get("images") or [None])[0] or {}
+    mp4 = (image.get("variants") or {}).get("mp4") or {}
+    return clean_url((mp4.get("source") or {}).get("url"))
+
+
+def _gif(p):
+    """gif_url and gif_is_video for direct .gif/.gifv links and bare imgur image pages.
+    gif_file is the original .gif when gif_url is Reddit's video copy of it."""
+    post_url = p.get("url", "")
     lower_url = post_url.lower().split("?")[0]
     if lower_url.endswith(".gif"):
-        return https_url(post_url), False
+        original, mp4 = https_url(post_url), _gif_mp4(p)
+        if mp4:
+            return {"gif_url": mp4, "gif_is_video": True, "gif_file": original}
+        return {**_NO_GIF, "gif_url": original}
     if lower_url.endswith(".gifv"):
-        return https_url(GIFV_RE.sub(".mp4", post_url)), True
+        return {**_NO_GIF, "gif_url": https_url(GIFV_RE.sub(".mp4", post_url)), "gif_is_video": True}
     imgur_id = _first_group(IMGUR_DIRECT_RE, post_url)
-    return (f"https://i.imgur.com/{imgur_id}.jpg" if imgur_id else None), False
+    return {**_NO_GIF, "gif_url": f"https://i.imgur.com/{imgur_id}.jpg" if imgur_id else None}
 
 
 def _media(p):
@@ -362,9 +378,9 @@ def _media(p):
     media.update(_NO_EMBED if has_embed_player else _embed(p))
     media["imgur_album_id"] = None if playable else _first_group(IMGUR_ALBUM_RE, url)
     if playable or media["embed_url"] or media["imgur_album_id"]:
-        media["gif_url"], media["gif_is_video"] = None, False
+        media.update(_NO_GIF)
     else:
-        media["gif_url"], media["gif_is_video"] = _gif(url)
+        media.update(_gif(p))
     return media
 
 
@@ -460,6 +476,7 @@ def process_post(p):
         "redgifs_fallback_hls": media["redgifs_fallback_hls"],
         "gif_url":        media["gif_url"],
         "gif_is_video":   media["gif_is_video"],
+        "gif_file":       media["gif_file"],
         "imgur_album_id": media["imgur_album_id"],
         "post_hint":      p.get("post_hint", ""),
         "over_18":        p.get("over_18", False),

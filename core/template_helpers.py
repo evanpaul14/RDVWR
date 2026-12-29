@@ -217,7 +217,7 @@ def media_link(p):
     if p.get('is_video'):
         return 'video', real_media_url(p.get('video_url')) or p.get('url')
     if p.get('gif_url'):
-        return 'gif', real_media_url(p['gif_url'])
+        return 'gif', real_media_url(p.get('gif_file') or p['gif_url'])
     return 'media', p.get('url') or p.get('embed_url') or p.get('permalink')
 
 
@@ -272,7 +272,9 @@ def download_url(p):
     if p.get('is_video') and p.get('video_url'):
         url, filename = p['video_url'], f"{p['id']}.mp4"
     elif p.get('gif_url'):
-        url, filename = p['gif_url'], f"{p['id']}.{'mp4' if p.get('gif_is_video') else 'gif'}"
+        original = p.get('gif_file')
+        url = original or p['gif_url']
+        filename = f"{p['id']}.{'mp4' if p.get('gif_is_video') and not original else 'gif'}"
     elif not any(p.get(k) for k in ('youtube_id', 'tiktok_id', 'streamable_id', 'embed_url', 'is_self')) \
             and p.get('preview_img'):
         url = real_media_url(p['preview_img'])

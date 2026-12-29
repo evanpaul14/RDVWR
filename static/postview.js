@@ -48,7 +48,7 @@ function buildDownloadBtn(p) {
     }
     url = p.video_url; filename = `${p.id}.mp4`;
   } else if (p.gif_url) {
-    url = p.gif_url; filename = `${p.id}.${p.gif_is_video ? 'mp4' : 'gif'}`;
+    url = p.gif_file || p.gif_url; filename = `${p.id}.${p.gif_is_video && !p.gif_file ? 'mp4' : 'gif'}`;
   } else if (!p.youtube_id && !p.tiktok_id && !p.streamable_id && !p.embed_url && !p.is_self && p.preview_img) {
     const rawImg = realMediaUrl(p.preview_img);
     url = rawImg; filename = `${p.id}.${_pvDlExt(rawImg)}`;

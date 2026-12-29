@@ -38,7 +38,7 @@ export function openOnReddit(href) {
 const _PROXY_MEDIA = document.querySelector('meta[name="rdvwr-proxy-media"]')?.content === '1';
 // Keep in sync with MEDIA_PROXY_HOSTS in routes/mediaproxy.py.
 const _PROXY_HOSTS = new Set([
-  'i.redd.it', 'v.redd.it', 'preview.redd.it', 'external-preview.redd.it',
+  'i.redd.it', 'v.redd.it', 'preview.redd.it', 'cf.preview.redd.it', 'external-preview.redd.it',
   'a.thumbs.redditmedia.com', 'b.thumbs.redditmedia.com', 'c.thumbs.redditmedia.com',
   'd.thumbs.redditmedia.com', 'e.thumbs.redditmedia.com',
   'styles.redditmedia.com', 'emoji.redditmedia.com', 'www.redditstatic.com',
@@ -127,6 +127,16 @@ export function escHtml(s) {
 // The 'error' event doesn't bubble, so this has to listen on the capture phase.
 document.addEventListener('error', (e) => {
   const img = e.target;
+  // Reddit's video copy of a gif didn't load: show the gif itself.
+  if (img instanceof HTMLVideoElement && img.dataset.gifFile) {
+    const gif = new Image();
+    gif.alt = '';
+    gif.dataset.onerror = 'no-media';
+    gif.src = img.dataset.gifFile;
+    img.parentElement?.classList.replace('post-video', 'post-media');
+    img.replaceWith(gif);
+    return;
+  }
   if (!(img instanceof HTMLImageElement) || !img.dataset.onerror) return;
   switch (img.dataset.onerror) {
     case 'hide':          img.style.display = 'none'; break;

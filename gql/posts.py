@@ -50,15 +50,16 @@ def _renditions(media):
     return sorted(out, key=lambda r: r["x"])
 
 
-def _preview(still):
-    """A REST `preview` block from `media.still`."""
+def _preview(still, mp4=None):
+    """A REST `preview` block from `media.still`, with `mp4` (a gif's video copy) as its variant."""
     source = (still or {}).get("source")
     if not _url(source):
         return None
     return {"images": [{"source": {"url": source["url"], "width": source["dimensions"]["width"],
                                    "height": source["dimensions"]["height"]},
                         "resolutions": [{"url": r["u"], "width": r["x"], "height": r["y"]}
-                                        for r in _renditions(still)]}]}
+                                        for r in _renditions(still)],
+                        "variants": {"mp4": {"source": {"url": mp4}}} if mp4 else {}}]}
 
 
 def _gallery(items):
@@ -156,7 +157,7 @@ def gql_post_to_rest(n):
                                               or _url(a["award"].get("static_icon_24")) or ""}
                           for a in n.get("awardings") or [] if a.get("award")],
     }
-    preview = _preview(media.get("still"))
+    preview = _preview(media.get("still"), _url((media.get("animated") or {}).get("mp4_source")))
     if preview:
         p["preview"] = preview
     alt = ((media.get("still") or {}).get("altText") or "").strip()

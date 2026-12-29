@@ -85,10 +85,18 @@ def test_reddit_video_gets_hls_and_muxed_fallback():
     assert out["video_url"] == "https://packaged-media.redd.it/abc/m.mp4"
 
 
-def test_gif_is_served_from_its_url_not_as_video():
-    media = {"typeHint": "GIFVIDEO", "animated": {"mp4_source": {"url": "https://preview.redd.it/g.gif?format=mp4"}}}
+def test_gif_plays_reddits_mp4_copy_and_keeps_the_original():
+    mp4 = "https://preview.redd.it/g.gif?format=mp4"
+    media = {"typeHint": "GIFVIDEO", "still": {"source": source(600, 690)}, "animated": {"mp4_source": {"url": mp4}}}
     out = process_post(gql_post_to_rest(gql_post(url="https://i.redd.it/g.gif", media=media)))
-    assert out["gif_url"] == "https://i.redd.it/g.gif" and not out["is_video"]
+    assert (out["gif_url"], out["gif_is_video"], out["gif_file"]) == (mp4, True, "https://i.redd.it/g.gif")
+    assert not out["is_video"]
+
+
+def test_gif_without_an_mp4_copy_is_served_from_its_url():
+    media = {"typeHint": "GIFVIDEO", "still": {"source": source(600, 690)}, "animated": {"mp4_source": None}}
+    out = process_post(gql_post_to_rest(gql_post(url="https://i.redd.it/g.gif", media=media)))
+    assert (out["gif_url"], out["gif_is_video"], out["gif_file"]) == ("https://i.redd.it/g.gif", False, None)
 
 
 def test_reddit_copy_of_external_clip_is_a_preview_not_a_video_post():

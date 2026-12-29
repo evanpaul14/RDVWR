@@ -12,7 +12,7 @@ function _mediaLink(p) {
   if (p.imgur_album_id)  return { label: 'Imgur album ↗', href: `https://imgur.com/a/${p.imgur_album_id}` };
   if (p.streamable_id)   return { label: 'Streamable video ↗', href: `https://streamable.com/${p.streamable_id}` };
   if (p.embed_url)       return { label: 'embedded media ↗', href };
-  if (p.gif_url)         return { label: 'gif ↗', href: realMediaUrl(p.gif_url) };
+  if (p.gif_url)         return { label: 'gif ↗', href: realMediaUrl(p.gif_file || p.gif_url) };
   if (p.gallery?.length) return { label: `gallery (${p.gallery.length}) ↗`, href };
   return { label: 'image ↗', href: realMediaUrl(href) };
 }
@@ -76,7 +76,7 @@ function _minimalMediaHtml(p, full) {
   else if (p.imgur_album_id)       { label = 'Imgur album ↗'; }
   else if (p.streamable_id)        { label = 'video ↗'; }
   else if (p.embed_url)            { label = 'embedded media ↗'; }
-  else if (p.gif_url && p.gif_is_video) { label = 'gif ↗'; href = p.gif_url; }
+  else if (p.gif_url && p.gif_is_video) { label = 'gif ↗'; href = p.gif_file || p.gif_url; }
   else if (p.gif_url)              { return `<div class="${ic}"><img src="${escHtml(p.gif_url)}" loading="lazy" alt=""></div>`; }
   else if (p.gallery?.length > 1)  {
     const imgs = p.gallery.map(img => `<img src="${escHtml(full ? img.url : galleryThumb(img))}" loading="lazy" alt="${escHtml(img.caption||'')}">`).join('');
@@ -149,8 +149,10 @@ export function mediaHtml(p, full = false) {
       : frame;
     html = `<div class="${vc}">${content}</div>`;
   } else if (p.gif_url) {
+    const poster = full ? p.preview_img : (p.thumb_url ?? p.preview_img);
+    const attrs = (poster ? ` poster="${escHtml(poster)}"` : '') + (p.gif_file ? ` data-gif-file="${escHtml(p.gif_file)}"` : '');
     html = p.gif_is_video
-      ? `<div class="${vc}"><video src="${escHtml(p.gif_url)}" controls autoplay loop muted playsinline${full ? '' : ' preload="none"'}></video></div>`
+      ? `<div class="${vc}"><video src="${escHtml(p.gif_url)}"${attrs} controls autoplay loop muted playsinline${full ? '' : ' preload="none"'}></video></div>`
       : `<div class="${ic}"><img src="${escHtml(p.gif_url)}"${full ? zoomAttrs(_imgAlt(p, full)) : ''} loading="lazy" alt="${escHtml(_imgAlt(p, full))}" data-onerror="no-media"></div>`;
   } else if (p.gallery?.length > (full ? 0 : 1)) {
     html = renderGallery(p.gallery, full, p.title);

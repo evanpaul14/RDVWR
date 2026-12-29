@@ -4,6 +4,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import pytest
+from core.template_helpers import download_url, media_link
 from parsing.media_detection import (
     clean_url,
     proxy_hls,
@@ -437,6 +438,17 @@ class TestProcessPost:
         assert result["gif_url"] == "https://example.com/animated.gif"
         assert result["gif_is_video"] is False
 
+    def test_gif_with_mp4_variant_plays_the_mp4(self):
+        p = _post(url="https://i.redd.it/anim.gif", preview={"images": [{
+            "source": {"url": "https://preview.redd.it/anim.gif?format=png8&amp;s=a"},
+            "variants": {"mp4": {"source": {"url": "https://preview.redd.it/anim.gif?format=mp4&amp;s=b"}}}}]})
+        result = process_post(p)
+        assert result["gif_url"] == "https://preview.redd.it/anim.gif?format=mp4&s=b"
+        assert result["gif_is_video"] is True and result["is_video"] is False
+        assert result["gif_file"] == "https://i.redd.it/anim.gif"
+        assert media_link(result) == ("gif", "https://i.redd.it/anim.gif")
+        assert "anim.gif" in download_url(result) and "filename=abc123.gif" in download_url(result)
+
     def test_gifv_converted_to_mp4(self):
         p = _post(url="https://i.imgur.com/Abc.gifv")
         result = process_post(p)
@@ -551,3 +563,10 @@ def test_oc_badge_skipped_when_flair_already_says_oc():
     assert [is_oc(f) for f in ("OC", "[oc]", ":star: OC")] == [False] * 3
     assert is_oc(None) and is_oc("Data") and is_oc("OC Art")
     assert not is_oc(None, original=False)
+
+
+def test_every_reddit_preview_host_is_proxied_by_the_media_proxy():
+    """A gif's mp4 copy comes from any of these; PROXY_MEDIA must cover them all."""
+    from parsing.media_detection import REDDIT_PREVIEW_HOSTS
+    from routes.mediaproxy import MEDIA_PROXY_HOSTS
+    assert set(REDDIT_PREVIEW_HOSTS) <= MEDIA_PROXY_HOSTS

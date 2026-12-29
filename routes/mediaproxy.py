@@ -17,7 +17,7 @@ bp = Blueprint("mediaproxy", __name__)
 
 # Keep in sync with _PROXY_HOSTS in static/utils.js.
 MEDIA_PROXY_HOSTS = frozenset({
-    'i.redd.it', 'v.redd.it', 'preview.redd.it', 'external-preview.redd.it',
+    'i.redd.it', 'v.redd.it', 'preview.redd.it', 'cf.preview.redd.it', 'external-preview.redd.it',
     'a.thumbs.redditmedia.com', 'b.thumbs.redditmedia.com', 'c.thumbs.redditmedia.com',
     'd.thumbs.redditmedia.com', 'e.thumbs.redditmedia.com',
     'styles.redditmedia.com', 'emoji.redditmedia.com', 'www.redditstatic.com',
